@@ -1,5 +1,7 @@
 # CFDAutoPipe
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 **A deterministic local CFD workflow toolkit: validation, planning, run records, structured results, report export, document normalization, community problem/recipe libraries and a read-only workbench.**
 
 CFDAutoPipe keeps the numerical workflow explicit: validate inputs, prepare a
@@ -59,6 +61,12 @@ an LLM or chat service.
 - The public UI plugin is a browser module for its host runtime; no build step
   or extra JavaScript package is required. Its isolated browser QA uses a local
   Node.js, Microsoft Edge and React runtime (not bundled in this source tree).
+- **Dependency version note (as of 2026-12-22):** PyFluent's latest release is
+  `ansys-fluent-core` 0.45.1, which requires Python ≥3.12. This project pins
+  0.42.1, verified against Fluent 2025 R1; 0.43.1 is the highest release
+  compatible with the current Python 3.11 environment. PyWorkbench
+  (`ansys-workbench-core`) latest is 0.15.0 (Python ≥3.12) and is not a current
+  runtime dependency. Upgrade only after a separate compatibility regression.
 
 ## Quick start
 
