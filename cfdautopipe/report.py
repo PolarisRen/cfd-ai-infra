@@ -44,6 +44,45 @@ def _read_json(path: Path) -> Optional[Any]:
         return None
 
 
+def _simulated_marker(cfg: SimulationConfig) -> Optional[Dict[str, Any]]:
+    """Return provenance when this run's artifacts came from the fake backend."""
+    if str(getattr(cfg, "_cfa_solver_backend", "") or "").lower() == "fake":
+        return {"scenario": getattr(cfg, "_cfa_fake_scenario", None)}
+    out_dir = Path(cfg.output_dir)
+    meta = _read_json(out_dir / f"{cfg.name}_residuals.meta.json")
+    if isinstance(meta, dict) and (meta.get("simulated") is True
+                                   or str(meta.get("backend") or "") == "fake"):
+        return {"scenario": meta.get("scenario")}
+    snaps = sorted(
+        out_dir.glob(f"{cfg.name}*result_snapshot*.json"),
+        key=lambda p: p.stat().st_mtime if p.stat().st_size >= 0 else 0,
+        reverse=True)
+    for snap_path in snaps:
+        snap = _read_json(snap_path)
+        if not isinstance(snap, dict):
+            continue
+        prov = snap.get("provenance") if isinstance(snap.get("provenance"), dict) else {}
+        if snap.get("simulated") is True or prov.get("simulated") is True:
+            scenario = snap.get("scenario") or prov.get("scenario")
+            return {"scenario": scenario}
+    result_json = _read_json(out_dir / f"{cfg.name}.result.json")
+    if isinstance(result_json, dict) and result_json.get("simulated") is True:
+        return {"scenario": result_json.get("scenario")}
+    return None
+
+
+def _simulated_banner(info: Dict[str, Any], *, lang: str = "zh") -> List[str]:
+    scenario = info.get("scenario")
+    extra = f"；场景 scenario={scenario}" if scenario else ""
+    if lang == "en":
+        return ["> **SIMULATED RUN (not a real CFD solve)** — backend=fake"
+                + (f", scenario={scenario}" if scenario else "")
+                + ". Results are for development/testing only and must NOT be used as verification results.",
+                ""]
+    return [f"> **模拟运行（非真实求解）** — backend=fake{extra}。"
+            "结果仅用于开发/测试，不可作为验证结果或正式交付依据。", ""]
+
+
 def _mesh_section(cfg: SimulationConfig,
                   notices: Optional[List[str]] = None,
                   seen: Optional[set] = None) -> List[str]:
@@ -956,6 +995,7 @@ def _build_report_en(cfg: SimulationConfig, no_timestamp: bool = False,
     notices: List[str] = []
     seen: set = set()
     figures = build_figures(cfg, notices, seen, lang="en")
+    sim_info = _simulated_marker(cfg)
 
     sections: List[Any] = []
     sections.append(("Overview", [
@@ -1026,6 +1066,10 @@ def _build_report_en(cfg: SimulationConfig, no_timestamp: bool = False,
     lines: List[str] = [
         "# CFD Simulation Report",
         "",
+    ]
+    if sim_info:
+        lines += _simulated_banner(sim_info, lang="en")
+    lines += [
         "| Item | Value |",
         "|---|---|",
         f"| Case name | {cfg.name} |",
@@ -1076,6 +1120,7 @@ def build_report(cfg: SimulationConfig, lang: Optional[str] = None,
     notices: List[str] = []
     seen: set = set()
     figures = build_figures(cfg, notices, seen)
+    sim_info = _simulated_marker(cfg)
 
     # Build only the sections that have data (empty ones are omitted).
     sections: List[Any] = []
@@ -1148,6 +1193,10 @@ def build_report(cfg: SimulationConfig, lang: Optional[str] = None,
     lines: List[str] = [
         "# CFD 仿真报告",
         "",
+    ]
+    if sim_info:
+        lines += _simulated_banner(sim_info, lang="zh")
+    lines += [
         "| 项 | 值 |",
         "|---|---|",
         f"| 案例名称 | {cfg.name} |",

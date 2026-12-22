@@ -10,9 +10,9 @@
 | 字段 | 默认值 | 接线状态(机器) | 施加站点(示例) |
 |---|---|---|---|
 | `boundary.boundaries` | {} | applied | iter@planner.py:277 |
-| `boundary.missing_boundary_names` | [] | applied | arg@solve.py:1480 |
-| `boundary.missing_boundary_policy` | fail | applied | assign@solve.py:1479 |
-| `boundary.use_case_bcs` | False | gate | branch@solve.py:1354 |
+| `boundary.missing_boundary_names` | [] | applied | arg@solve.py:1536 |
+| `boundary.missing_boundary_policy` | fail | applied | assign@solve.py:1535 |
+| `boundary.use_case_bcs` | False | gate | branch@solve.py:1397 |
 | `case_file` | None | applied | assign@planner.py:252 |
 | `dimension` | 3d | applied | arg@planner.py:316 |
 | `fluid.acoustics_fwh` | False | reserved | - |
@@ -34,26 +34,26 @@
 | `fluid.viscosity` | None | applied | assign@planner.py:257 |
 | `fluid.viscosity_model` | laminar | applied | assign@planner.py:263 |
 | `geometry.domain_type` | with_farfield | dead | - |
-| `geometry.file` |  | applied | branch@solve.py:314 |
+| `geometry.file` |  | applied | branch@solve.py:333 |
 | `geometry.parametric` | {} | reserved | - |
 | `geometry.reference_length` | None | dead | - |
-| `geometry.units` | mm | applied | arg@solve.py:1525 |
-| `mesh.bl_first_height` | None | applied | read@mesh.py:481 |
-| `mesh.bl_growth` | 1.2 | applied | read@mesh.py:483 |
-| `mesh.bl_target_y_plus` | None | applied | assign@mesh.py:302 |
-| `mesh.bl_walls` | [] | applied | arg@mesh.py:68 |
-| `mesh.body_name_expr` | * | applied | assign@mesh.py:344 |
-| `mesh.domain_size` | None | applied | assign@mesh.py:410 |
-| `mesh.engine` | auto | applied | assign@mesh.py:218 |
-| `mesh.growth_rate` | 1.2 | applied | arg@mesh.py:313 |
-| `mesh.inflation_layers` | 0 | applied | read@mesh.py:229 |
-| `mesh.level` | medium | applied | assign@mesh.py:303 |
-| `mesh.method` | auto | applied | arg@mesh.py:313 |
-| `mesh.quality_targets` | QualityTargetsConfig(min_orthogonality=0.1, max_skewness=0.85) | applied | arg@mesh.py:587 |
-| `mesh.refinement` | {} | reference-only | branch@solve.py:1351 |
-| `mesh.refinements` | [] | applied | arg@mesh.py:399 |
-| `mesh.stage_timeout_sec` | 600 | applied | assign@mesh.py:60 |
-| `mesh.target_size` | None | applied | assign@mesh.py:99 |
+| `geometry.units` | mm | applied | arg@solve.py:1581 |
+| `mesh.bl_first_height` | None | applied | read@mesh.py:549 |
+| `mesh.bl_growth` | 1.2 | applied | read@mesh.py:551 |
+| `mesh.bl_target_y_plus` | None | applied | assign@mesh.py:369 |
+| `mesh.bl_walls` | [] | applied | arg@mesh.py:103 |
+| `mesh.body_name_expr` | * | applied | assign@mesh.py:412 |
+| `mesh.domain_size` | None | applied | assign@mesh.py:477 |
+| `mesh.engine` | auto | applied | assign@mesh.py:279 |
+| `mesh.growth_rate` | 1.2 | applied | arg@mesh.py:380 |
+| `mesh.inflation_layers` | 0 | applied | read@mesh.py:290 |
+| `mesh.level` | medium | applied | assign@mesh.py:370 |
+| `mesh.method` | auto | applied | arg@mesh.py:380 |
+| `mesh.quality_targets` | QualityTargetsConfig(min_orthogonality=0.1, max_skewness=0.85) | applied | arg@mesh.py:655 |
+| `mesh.refinement` | {} | reference-only | branch@solve.py:1394 |
+| `mesh.refinements` | [] | applied | arg@mesh.py:466 |
+| `mesh.stage_timeout_sec` | 600 | applied | assign@mesh.py:95 |
+| `mesh.target_size` | None | applied | assign@mesh.py:135 |
 | `mesh_mode` | auto | gate | - |
 | `name` | _ | applied | arg@planner.py:315 |
 | `output_dir` | output | applied | arg@planner.py:247 |
@@ -67,13 +67,13 @@
 | `report.auto` | True | applied | assign@report_hook.py:123 |
 | `report.format` | docx | applied | assign@report_hook.py:166 |
 | `report.language` | zh | applied | assign@report_hook.py:140 |
-| `results.contours` | {} | applied | assign@solve.py:1107 |
+| `results.contours` | {} | applied | assign@solve.py:1140 |
 | `results.export_formats` | ['csv', 'png'] | applied | iter@results.py:51 |
-| `results.fields` | ['velocity', 'pressure'] | applied | iter@results.py:76 |
-| `results.force_zone_ids` | [] | applied | assign@solve.py:686 |
+| `results.fields` | ['velocity', 'pressure'] | applied | iter@results.py:81 |
+| `results.force_zone_ids` | [] | applied | assign@solve.py:719 |
 | `results.forces` | [] | applied | read@planner.py:158 |
-| `results.moment_center` | [0.0, 0.0, 0.0] | applied | arg@solve.py:839 |
-| `results.moments` | [] | applied | arg@solve.py:991 |
+| `results.moment_center` | [0.0, 0.0, 0.0] | applied | arg@solve.py:872 |
+| `results.moments` | [] | applied | arg@solve.py:1024 |
 | `results.pressure_plane` | {} | applied | read@planner.py:160 |
 | `results.reference` | {} | applied | dynamic@planner.py:55 |
 | `results.save_format` | ascii | applied | arg@planner.py:250 |
@@ -85,9 +85,9 @@
 | `solve.max_iterations` | 200 | applied | arg@planner.py:304 |
 | `solve.monitors` | [] | applied | arg@planner.py:293 |
 | `solve.p_v_coupling` |  | applied | branch@planner.py:294 |
-| `solve.parallel` | 0 | applied | arg@solve.py:1471 |
+| `solve.parallel` | 0 | applied | arg@solve.py:1527 |
 | `solve.pyfluent_overrides` | {} | applied | arg@planner.py:300 |
 | `solve.restart_file` | None | applied | branch@planner.py:270 |
 | `solve.stall_timeout_sec` | 300 | applied | arg@planner.py:305 |
 | `solve.transient_time_step` | None | applied | branch@planner.py:282 |
-| `solve.urf` | UrfConfig(pressure=None, momentum=None) | applied | branch@solve.py:2197 |
+| `solve.urf` | UrfConfig(pressure=None, momentum=None) | applied | branch@solve.py:2255 |

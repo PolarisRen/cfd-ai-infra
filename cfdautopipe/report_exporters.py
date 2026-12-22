@@ -1048,12 +1048,27 @@ def _render_legacy_sections_en(ctx: Mapping[str, Any]) -> List[str]:
     return lines
 
 
+def _simulated_cases(ctx: Mapping[str, Any]) -> List[Mapping[str, Any]]:
+    cases = ctx.get("cases") if isinstance(ctx.get("cases"), list) else []
+    return [c for c in cases
+            if isinstance(c, Mapping)
+            and (c.get("simulated") is True
+                 or str(c.get("backend") or "") == "fake")]
+
+
 def _render_markdown_en(ctx: Mapping[str, Any], language: str) -> str:
     meta = ctx.get("meta") if isinstance(ctx.get("meta"), Mapping) else {}
     lines: List[str] = []
     title_id = ctx.get("case_id") or "report-context"
     lines.append(f"# CFD Research Report Summary: {title_id}")
     lines.append("")
+    simulated = _simulated_cases(ctx)
+    if simulated:
+        scenario = simulated[0].get("scenario")
+        lines.append("> **SIMULATED RUN (not a real CFD solve)** — backend=fake"
+                     + (f", scenario={scenario}" if scenario else "")
+                     + ". Results are for development/testing only and must NOT be used as verification results.")
+        lines.append("")
     lines.append(f"- Generated at (context meta.generated_at): {_line_value(meta.get('generated_at'))}")
     lines.append(f"- Context schema version: {_line_value(ctx.get('schema_version'))}")
     lines.append(f"- Domain / analysis_type: {_line_value(ctx.get('domain'))} / {_line_value(ctx.get('analysis_type'))}")
@@ -1108,6 +1123,13 @@ def render_markdown(context: Mapping[str, Any], language: Optional[str] = None) 
     title_id = ctx.get("case_id") or "report-context"
     lines.append(f"# CFD 研究报告摘要：{title_id}")
     lines.append("")
+    simulated = _simulated_cases(ctx)
+    if simulated:
+        scenario = simulated[0].get("scenario")
+        lines.append("> **模拟运行（非真实求解）** — backend=fake"
+                     + (f"，场景 scenario={scenario}" if scenario else "")
+                     + "。结果仅用于开发/测试，不可作为验证结果或正式交付依据。")
+        lines.append("")
     lines.append(f"- 生成日期（context meta.generated_at）: {_line_value(meta.get('generated_at'))}")
     lines.append(f"- Context schema version: {_line_value(ctx.get('schema_version'))}")
     lines.append(f"- Domain / analysis_type: {_line_value(ctx.get('domain'))} / {_line_value(ctx.get('analysis_type'))}")
@@ -1943,6 +1965,14 @@ def export_report(
     manifest["context_hash_declared"] = declared_hash
     manifest["context_hash_matches"] = bool(declared_hash == computed_hash) if declared_hash is not None else (ctx.get("schema_version") == "1.0")
     manifest["quality_status"] = ctx.get("status")
+    _sim_cases = [c for c in (ctx.get("cases") or [])
+                  if isinstance(c, Mapping)
+                  and (c.get("simulated") is True or str(c.get("backend") or "") == "fake")]
+    manifest["simulated"] = bool(_sim_cases)
+    if _sim_cases:
+        manifest["simulated_cases"] = [
+            {"case_id": c.get("case_id"), "scenario": c.get("scenario")}
+            for c in _sim_cases]
     manifest["snapshot_hashes"] = _snapshot_hash_entries(ctx)
     manifest["plan_hash"] = (ctx.get("provenance") or {}).get("plan_hash") if isinstance(ctx.get("provenance"), Mapping) else None
     if declared_hash is not None and not manifest["context_hash_matches"]:

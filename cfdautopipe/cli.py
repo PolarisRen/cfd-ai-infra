@@ -154,6 +154,11 @@ def result_summary(report: dict, cfg) -> dict:
         out["snapshot_path"] = report.get("snapshot_path")
     if report.get("snapshot_error"):
         out["snapshot_error"] = report.get("snapshot_error")
+    if report.get("simulated"):
+        out["simulated"] = True
+        out["backend"] = report.get("backend") or "fake"
+        if report.get("scenario"):
+            out["scenario"] = report.get("scenario")
     return out
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -201,6 +206,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     print("\n=== CFDAutoPipe run report ===")
     print(f"name    : {report.get('name', cfg.name)}")
     print(f"success : {report.get('success')}")
+    if report.get("simulated"):
+        print(f"simulated: true (backend={report.get('backend') or 'fake'}"
+              + (f", scenario={report.get('scenario')}" if report.get("scenario") else "")
+              + "；模拟运行，非真实求解)")
     print(f"message : {report.get('message')}")
     print(f"files   : {report.get('files') or '-'}")
     auto_info = report.get("auto_report")
@@ -381,9 +390,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("yaml", help="path to simulation YAML")
     p_run.add_argument(
         "--backend",
-        choices=["auto", "pyfluent", "journal"],
+        choices=["auto", "pyfluent", "journal", "fake", "mock"],
         default="auto",
-        help="fluent solve backend (default: auto)",
+        help="fluent solve backend (default: auto). DEV/TEST ONLY: fake/mock runs "
+             "a deterministic simulated session and marks all results simulated; "
+             "auto never resolves to fake",
     )
     p_run.add_argument(
         "--auto-mesh",

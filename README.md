@@ -53,8 +53,9 @@ an LLM or chat service.
 - Python 3.10 or newer (Windows is the primary tested platform).
 - Core dependencies: PyYAML, NumPy and NiceGUI (see `pyproject.toml`).
 - Optional extras: `.[ansys]`, `.[prime]`, `.[mechanical]`, `.[mcp]`,
-  `.[report]`, `.[viz]`. ANSYS packages require a separately licensed local
-  installation and are not bundled here.
+  `.[report]`, `.[viz]`, `.[dev]` (pytest/ruff only; no ANSYS packages). ANSYS
+  packages require a separately licensed local installation and are not
+  bundled here.
 - Document metadata extraction can optionally use `python-docx`, `pypdf` or
   `PyPDF2` when already installed; the normalizer degrades gracefully when they
   are absent.
@@ -89,6 +90,29 @@ The MCP server entry point is `cfdautopipe-mcp` (install the `mcp` extra first).
 `examples/pipe_flow.yaml` expects a user-supplied CAD file; see the comments in
 the example and the configuration reference in the package.
 
+### Development without ANSYS (explicit fake backend)
+
+For bug fixes, UI/CLI/MCP debugging and CI on machines without ANSYS, install
+core + dev extras only (`pip install -e ".[dev]"`) and explicitly select the
+deterministic fake backend:
+
+```powershell
+python -m cfdautopipe run case.yaml --backend mock   # or --backend fake
+$env:CFDAUTOPIPE_SOLVER_BACKEND = "fake"              # also for WebUI/MCP subprocesses
+python scripts/dev_env.py --print                     # isolated .tmp/ dev paths
+python scripts/dev_env.py --webui                     # workbench with fake backend
+python scripts/dev_env.py --run-yaml case.yaml --auto-mesh
+python -u scripts/run_all_tests.py --jobs 4           # unit + fake-integration layers
+```
+
+`auto` never resolves to fake; without ANSYS it still returns `need_install`.
+Simulated runs are marked `simulated` / `backend=fake` in snapshots, results,
+reports, run history, workbench and job-progress records, and use isolated
+`.tmp/` data paths by default. The fake backend verifies orchestration and
+data contracts only, not numerical accuracy. See
+[docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md) for the full guide, scenario
+matrix, real-Fluent release smoke checklist and CI layers.
+
 ## Repository layout
 
 | Path | Purpose |
@@ -111,11 +135,16 @@ the example and the configuration reference in the package.
 .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
 ```
 
-The offline test runner executes the bundled `tests/test_*.py` scripts and
-writes a machine-readable record under `output/` (ignored by Git). Some tests
-are opt-in slow tests or need optional packages/local solver fixtures; they
-skip when those prerequisites are absent. No test in this repository starts a
-solver without an explicit opt-in.
+The offline test runner executes the bundled `tests/test_*.py` scripts in
+parallel and writes a machine-readable record under `output/` (ignored by Git).
+Tests declare `# layer: unit|fake-integration|real-solver`; the default run
+executes `unit + fake-integration`, and scripts may exit with code 77 to record
+an explicit skip (missing optional dependency or real solver package). Some
+tests are opt-in slow tests or need optional packages/local solver fixtures;
+they skip when those prerequisites are absent. No test in this repository starts
+a solver without an explicit opt-in. See
+[docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md) for fake-backend development
+and real-solver contract checks.
 
 ## Security
 

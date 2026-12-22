@@ -1233,14 +1233,14 @@ def index() -> None:
                 This is the ONLY place the WebUI may start Fluent from the advanced panel, and it is
                 explicit (a button), because a launch costs about 50 s.
                 """
-                import ansys.fluent.core as fl
-
+                from cfdautopipe import solver_backend as _sb
                 from cfdautopipe.pyfluent_compat import launch_fluent
 
-                sess = launch_fluent(fl, mode="solver",
-                                     dimension=2 if str(dim).startswith("2") else 3,
-                                     precision="double", processor_count=2,
-                                     start_timeout=600, cleanup_on_exit=True)
+                sess = _sb.launch_session(
+                    None, launch_fn=launch_fluent, mode="solver",
+                    dimension=2 if str(dim).startswith("2") else 3,
+                    precision="double", processor_count=2,
+                    start_timeout=600, cleanup_on_exit=True)
                 try:
                     sess.tui.file.read_case(r'"%s"' % case_path)
                     return fluent_reflect.snapshot(sess)
@@ -2413,13 +2413,13 @@ def index() -> None:
                     ``show_gui`` does not exist in this version. The returned session must be kept - if it
                     is garbage-collected the window can close underneath the user.
                     """
-                    import ansys.fluent.core as fl
-
+                    from cfdautopipe import solver_backend as _sb
                     from cfdautopipe.pyfluent_compat import launch_fluent
 
-                    sess = launch_fluent(fl, mode="solver", ui_mode="gui",
-                                         dimension=2 if str(dim).startswith("2") else 3,
-                                         processor_count=2, start_timeout=600)
+                    sess = _sb.launch_session(
+                        None, launch_fn=launch_fluent, mode="solver", ui_mode="gui",
+                        dimension=2 if str(dim).startswith("2") else 3,
+                        processor_count=2, start_timeout=600)
                     if case_path:
                         try:
                             sess.tui.file.read_case(r'"%s"' % case_path)
@@ -2475,6 +2475,18 @@ def index() -> None:
                 run_iter = ui.label("").classes("text-xs text-slate-500")
                 run_progress = ui.linear_progress(value=0.0, show_value=False) \
                     .classes("flex-1 min-w-24").props("rounded")
+            try:
+                from cfdautopipe import solver_backend as _sb
+
+                _sim_sel = _sb.select_backend(None, None)
+                if _sim_sel.simulated:
+                    ui.label(
+                        "🧪 模拟运行模式（fake backend · scenario="
+                        f"{_sim_sel.scenario or 'steady_converge'}）"
+                        "：结果仅用于开发/测试，不是真实 Fluent 求解"
+                    ).classes("text-xs text-orange-700 font-semibold w-full")
+            except Exception:  # noqa: BLE001
+                pass
 
             # Failure card: deterministic output only; no model diagnosis is built in.
             with ui.card().classes("w-full p-2 border-l-4 border-red-500") as diagnosis_card:
@@ -2878,6 +2890,9 @@ def index() -> None:
                     "iterations": summary.get("iterations"),
                     "max_iterations": summary.get("max_iterations"),
                     "forces_complete": summary.get("forces_complete"),
+                    "simulated": bool(summary.get("simulated")),
+                    "backend": summary.get("backend"),
+                    "scenario": summary.get("scenario"),
                 }
 
             def _show_run_summary(summary: dict) -> None:
@@ -2886,13 +2901,21 @@ def index() -> None:
                 converged = summary.get("converged")
                 iters = summary.get("iterations")
                 max_iters = summary.get("max_iterations")
-                if converged:
+                simulated = bool(summary.get("simulated")
+                                 or str(summary.get("backend") or "") == "fake")
+                if simulated:
+                    head = "🧪 模拟运行完成（非真实求解）"
+                elif converged:
                     head = "✅ 求解完成（已收敛）"
                 else:
                     head = (f"⚠️ 求解完成但**未收敛**"
                             f"（{iters if iters not in (None, '') else '?'}"
                             f"/{max_iters or '?'} 步）")
                 lines = [head]
+                if simulated:
+                    scen = summary.get("scenario") or ""
+                    lines.append("模拟后端：fake" + (f" · 场景：{scen}" if scen else "")
+                                 + "（结果仅用于开发/测试，不可作为验证结果）")
                 if summary.get("CL") is not None:
                     lines.append(f"CL = {float(summary['CL']):.6g}    "
                                  f"CD = {float(summary['CD']):.6g}")
@@ -2904,6 +2927,8 @@ def index() -> None:
                     pass
                 _warn = [str(w) for w in (summary.get("mesh_warnings") or [])]
                 _badges = []
+                if simulated:
+                    _badges.append("🧪 模拟运行（non-real, fake backend）— 结果不可用于验证")
                 if converged is False:
                     _badges.append(f"⚠️ 未收敛（{iters or '?'}/{max_iters or '?'} 步）"
                                    "：CL/CD 不可用于结论")
@@ -2912,7 +2937,8 @@ def index() -> None:
                 run_banner.set_text("\n".join(_badges))
                 run_banner.set_visibility(bool(_badges))
                 status_label.set_text(
-                    ("⚠️ 未收敛" if converged is False else "✅ 执行成功")
+                    ("🧪 模拟运行完成" if simulated else
+                     ("⚠️ 未收敛" if converged is False else "✅ 执行成功"))
                     + f"（{iters or '-'} 步）")
 
             def _apply_run_progress(events) -> None:
@@ -3128,9 +3154,13 @@ def index() -> None:
                 log_view.push(f"events   : {events}")
 
                 try:
+                    from cfdautopipe import solver_backend as _sb
+
+                    _backend = _sb.select_backend(None, None).name
                     state["run"] = start_yaml_run(
                         cfg_path, run_dir=run_dir, out_dir=out_dir,
-                        events_path=events, cwd=Path.cwd(), auto_mesh=True)
+                        events_path=events, cwd=Path.cwd(), auto_mesh=True,
+                        backend=_backend)
                 except Exception as exc:  # noqa: BLE001
                     state["is_running"] = False
                     state["run"] = None

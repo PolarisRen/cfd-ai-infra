@@ -670,6 +670,10 @@ class SimulationConfig:
             boundary=BoundaryConfig(
                 boundaries=boundary_raw.get("boundaries", {}) or {},
                 use_case_bcs=bool(boundary_raw.get("use_case_bcs", False)),
+                missing_boundary_policy=str(
+                    boundary_raw.get("missing_boundary_policy", "fail") or "fail"),
+                missing_boundary_names=[
+                    str(x) for x in (boundary_raw.get("missing_boundary_names", []) or [])],
             ),
             solve=SolveConfig(
                 max_iterations=int(solve_raw.get("max_iterations", 200)),

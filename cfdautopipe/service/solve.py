@@ -22,6 +22,13 @@ _CASE_SUFFIXES = (".cas.h5", ".cas", ".cas.gz", ".msh.h5", ".msh", ".msh.gz")
 
 
 
+def _launch_solver_session(cfg: SimulationConfig, **kwargs: Any) -> Any:
+    """Launch through the selected backend (real PyFluent or explicit fake)."""
+    from cfdautopipe import solver_backend as _sb
+
+    return _sb.launch_session(cfg, launch_fn=launch_fluent, **kwargs)
+
+
 def resolve_case(cfg: SimulationConfig) -> Optional[Path]:
     """Return the first existing case/mesh for ``cfg``, or ``None``.
 
@@ -213,6 +220,15 @@ def execute(
     _had_run_id = hasattr(cfg, "_cfa_run_id")
     _old_run_id = getattr(cfg, "_cfa_run_id", None)
     try:
+        from cfdautopipe import solver_backend as _sb
+
+        _selection = _sb.select_backend(cfg, backend)
+        try:
+            cfg._cfa_solver_backend = _selection.name
+            if _selection.simulated and _selection.scenario:
+                cfg._cfa_fake_scenario = _selection.scenario
+        except Exception:  # noqa: BLE001
+            pass
         cfg._cfa_run_id = run_id
         from cfdautopipe import runtime_lock
 
@@ -228,6 +244,9 @@ def execute(
                     "snapshot_path": None,
                     "snapshot_error": "run not started: runtime busy (snapshot not written)"}
         if isinstance(res, dict):
+            if _selection.simulated:
+                res = _sb.mark_simulated_result(
+                    res, scenario=_selection.scenario)
             res = _ensure_run_snapshot(
                 cfg, res, run_id=run_id, started_at=started_at,
                 started_mono=started_mono,
@@ -345,26 +364,40 @@ def _execute_impl(
             pass
         logger.info("auto-mesh produced case: %s", cfg.case_file)
 
-    # 1) verified real-solver path (pyfluent on an existing case)
+    # 1) verified real-solver path (pyfluent on an existing case) or explicit fake
     resolved = resolve_case(cfg)
     if resolved is not None:
         cfg.case_file = str(resolved)
     case = Path(cfg.case_file) if cfg.case_file else None
-    if backend in ("auto", "pyfluent"):
-        try:
-            import ansys.fluent.core as _pf  # noqa: F401
-            if case is not None and case.is_file():
-                try:
-                    result = run_fluent_plan(cfg, on_progress=on_progress,
-                                             pause_event=pause_event,
-                                             on_step=on_step,
-                                             on_status=on_status)
-                except Exception as exc:  # noqa: BLE001
-                    logger.info("plan run failed, falling back: %s", exc)
-                    result = run_fluent_real(cfg, on_status=on_status)
-                return _finalize_result(cfg, result)
-        except Exception as exc:  # noqa: BLE001
-            logger.info("real pyfluent path skipped: %s", exc)
+    from cfdautopipe import solver_backend as _sb
+
+    _selection = _sb.select_backend(cfg, backend)
+    try:
+        cfg._cfa_solver_backend = _selection.name
+        if _selection.simulated and _selection.scenario:
+            cfg._cfa_fake_scenario = _selection.scenario
+    except Exception:  # noqa: BLE001
+        pass
+    if _selection.simulated or _selection.name in ("auto", "pyfluent"):
+        _plan_injected = (
+            getattr(run_fluent_plan, "__module__", None) != __name__
+            or getattr(run_fluent_plan, "__name__", None) != "run_fluent_plan")
+        _real_ready = (_selection.simulated
+                       or _sb.real_backend_available(launch_fluent)
+                       or _plan_injected)
+        if _real_ready and case is not None and case.is_file():
+            try:
+                result = run_fluent_plan(cfg, on_progress=on_progress,
+                                         pause_event=pause_event,
+                                         on_step=on_step,
+                                         on_status=on_status)
+            except Exception as exc:  # noqa: BLE001
+                logger.info("plan run failed, falling back: %s", exc)
+                result = run_fluent_real(cfg, on_status=on_status)
+            if _selection.simulated:
+                result = _sb.mark_simulated_result(
+                    result, scenario=_selection.scenario)
+            return _finalize_result(cfg, result)
 
     from cfdautopipe.drivers.fluent import FluentDriver
     from cfdautopipe.envprobe import detect_latest
@@ -1165,12 +1198,15 @@ def list_case_context(case_file: str, dimension: str = "3d") -> Dict[str, Any]:
     One Fluent launch serves both the boundary-name gate and the A4 monitor
     gate. Returns ``{"zones": [...], "reports": [...]}`` (best-effort).
     """
-    try:
-        import ansys.fluent.core as fl
-    except Exception as exc:  # noqa: BLE001
-        # The reason travels with the result: a caller that only sees empty lists cannot tell
-        # "no zones" from "the launcher never ran", and the UI then reports a silent empty model.
-        return {"zones": [], "reports": [], "error": f"pyfluent unavailable: {exc!r}"}
+    from cfdautopipe import solver_backend as _sb
+
+    if not _sb.is_fake_selected() and not _sb.real_backend_available(launch_fluent):
+        try:
+            import ansys.fluent.core as _fl  # noqa: F401
+        except Exception as exc:  # noqa: BLE001
+            # The reason travels with the result: a caller that only sees empty lists cannot tell
+            # "no zones" from "the launcher never ran", and the UI then reports a silent empty model.
+            return {"zones": [], "reports": [], "error": f"pyfluent unavailable: {exc!r}"}
     sess = None
     error = ""
     zones: List[str] = []
@@ -1179,9 +1215,10 @@ def list_case_context(case_file: str, dimension: str = "3d") -> Dict[str, Any]:
     lines: List[str] = []
     cb = None
     try:
-        sess = launch_fluent(fl, 
-            dimension=2 if dimension == "2d" else 3, mode="solver", ui_mode="no_gui",
-            precision="double", start_timeout=600, cleanup_on_exit=True)
+        sess = _launch_solver_session(
+            None, dimension=2 if dimension == "2d" else 3, mode="solver",
+            ui_mode="no_gui", precision="double", start_timeout=600,
+            cleanup_on_exit=True)
         try:
             cb = sess.transcript.register_callback(lambda m: lines.append(str(m)))
             sess.transcript.start()
@@ -1266,14 +1303,20 @@ def read_case_bounds(case_file: str, dimension: str = "3d") -> Dict[str, Any]:
     """
     import re
 
-    import ansys.fluent.core as fl
+    from cfdautopipe import solver_backend as _sb
 
+    if not _sb.is_fake_selected() and not _sb.real_backend_available(launch_fluent):
+        try:
+            import ansys.fluent.core as _fl  # noqa: F401
+        except Exception as exc:  # noqa: BLE001
+            return {"success": False, "message": f"read_case_bounds failed: {exc}"}
     lines: List[str] = []
     sess = None
     try:
-        sess = launch_fluent(fl, 
-            dimension=2 if dimension == "2d" else 3, mode="solver", ui_mode="no_gui",
-            precision="double", start_timeout=600, cleanup_on_exit=True)
+        sess = _launch_solver_session(
+            None, dimension=2 if dimension == "2d" else 3, mode="solver",
+            ui_mode="no_gui", precision="double", start_timeout=600,
+            cleanup_on_exit=True)
         cb = None
         try:
             cb = sess.transcript.register_callback(lambda m: lines.append(str(m)))
@@ -1392,11 +1435,13 @@ def run_fluent_plan(cfg: SimulationConfig,
     import time as _time
     import uuid as _uuid
 
-    import ansys.fluent.core as fl
-
+    from cfdautopipe import solver_backend as _sb
     from cfdautopipe import tools
     from cfdautopipe.run_snapshot import now_iso as _now_iso
 
+    _selection = _sb.select_backend(cfg, None)
+    _simulated = bool(_selection.simulated)
+    _scenario = _selection.scenario if _simulated else None
     out_root = Path(cfg.output_dir)
     out_root.mkdir(parents=True, exist_ok=True)
     sess = None
@@ -1410,6 +1455,14 @@ def run_fluent_plan(cfg: SimulationConfig,
     _t0 = _time.monotonic()
     _started_at = _now_iso()
     _snap_run_id = run_id or getattr(cfg, "_cfa_run_id", None) or _uuid.uuid4().hex[:12]
+
+    def _write_meta(meta: Dict[str, Any]) -> str:
+        payload = dict(meta)
+        if _simulated:
+            payload.update({"simulated": True, "backend": "fake"})
+            if _scenario:
+                payload["scenario"] = _scenario
+        return _write_residual_meta(out_root, cfg.name, payload)
     # Generic run -> shared read-only workbench job store (best-effort; the
     # adapter never raises and never changes the solve result).
     try:
@@ -1430,6 +1483,8 @@ def run_fluent_plan(cfg: SimulationConfig,
         try:
             from cfdautopipe.run_snapshot import write_run_snapshot
 
+            if _simulated:
+                _sb.mark_simulated_result(result, scenario=_scenario)
             path = write_run_snapshot(
                 cfg, result, run_id=_snap_run_id, started_at=_started_at,
                 finished_at=_now_iso(),
@@ -1466,9 +1521,10 @@ def run_fluent_plan(cfg: SimulationConfig,
                 on_status("启动 Fluent（最长 600s）…")
             except Exception:  # noqa: BLE001
                 pass
-        sess = launch_fluent(fl, 
-            dimension=2 if cfg.dimension == "2d" else 3, mode="solver", ui_mode="no_gui",
-            precision="double", processor_count=cfg.solve.parallel or 2,
+        sess = _launch_solver_session(
+            cfg, dimension=2 if cfg.dimension == "2d" else 3, mode="solver",
+            ui_mode="no_gui", precision="double",
+            processor_count=cfg.solve.parallel or 2,
             start_timeout=600, cleanup_on_exit=True)
         if progress is not None:
             try:
@@ -1829,7 +1885,7 @@ def run_fluent_plan(cfg: SimulationConfig,
                 gate = ("iterate_error", r.get("error", "solve iterate error"))
             break
         if gate:
-            _write_residual_meta(out_root, cfg.name, {
+            _write_meta({
                 "source": "", "converged": None, "first_read_empty": True,
                 gate[0]: True})
             res_meta_written = True
@@ -1854,7 +1910,7 @@ def run_fluent_plan(cfg: SimulationConfig,
         # BEFORE any post-processing or report is produced.
         failed = [r for r in results if not r.get("ok")]
         if failed:
-            _write_residual_meta(out_root, cfg.name, {
+            _write_meta({
                 "source": "", "converged": None, "first_read_empty": True,
                 "step_failed": True})
             res_meta_written = True
@@ -1969,7 +2025,7 @@ def run_fluent_plan(cfg: SimulationConfig,
             else:
                 logger.warning("首读残差为空（plan 路径）：transcript 未解析出"
                                "残差序列，residual_source 置空并告警")
-            _write_residual_meta(out_root, cfg.name, res_meta)
+            _write_meta(res_meta)
             res_meta_written = True
             break
         files = list(dict.fromkeys(files))  # drop duplicates (plan + post-processing)
@@ -2022,7 +2078,7 @@ def run_fluent_plan(cfg: SimulationConfig,
                 pass
         # an abort after iteration began must still leave provenance behind
         if iteration_started and not res_meta_written:
-            _write_residual_meta(out_root, cfg.name, {
+            _write_meta({
                 "source": "", "converged": None,
                 "first_read_empty": True, "interrupted": True})
         if sess is not None:
@@ -2048,8 +2104,10 @@ def run_fluent_real(cfg: SimulationConfig,
     Launch -> read existing case (h5/ascii/msh) -> ensure air ideal-gas ->
     iterate (cfg.solve.max_iterations) -> write case+data -> return report.
     """
-    import ansys.fluent.core as fl
+    from cfdautopipe import solver_backend as _sb
 
+    _selection = _sb.select_backend(cfg, None)
+    _simulated = bool(_selection.simulated)
     if on_status is not None:
         try:
             on_status("启动 Fluent（最长 600s）…")
@@ -2071,8 +2129,8 @@ def run_fluent_real(cfg: SimulationConfig,
     res_meta_written = False
     iteration_started = False
     try:
-        sess = launch_fluent(fl, 
-            product_version=None, dimension=dim, precision="double",
+        sess = _launch_solver_session(
+            cfg, product_version=None, dimension=dim, precision="double",
             processor_count=cfg.solve.parallel or 2, mode="solver", ui_mode="no_gui",
             start_timeout=600, cleanup_on_exit=True)
         case = Path(cfg.case_file) if cfg.case_file else (resolve_case(cfg) or out_case)
@@ -2306,16 +2364,22 @@ def run_fluent_real(cfg: SimulationConfig,
             except Exception as exc:  # noqa: BLE001
                 logger.info("wall pressure export skipped (%s): %s", surf, exc)
         logger.info("real solve done: %s", out_case)
-        return {"success": True, "message": "pyfluent real solve completed",
+        _real_result = {"success": True, "message": "pyfluent real solve completed",
                 "name": cfg.name,
                 "files": [str(out_case), str(out_dat)] + contour_files,
                 "contour_failures": contour_failures,
                 "config_warnings": config_warnings,
                 "residual_source": (res_meta or {}).get("source", ""),
                 "converged": (res_meta or {}).get("converged")}
+        if _simulated:
+            _sb.mark_simulated_result(_real_result, scenario=_selection.scenario)
+        return _real_result
     except Exception as exc:  # noqa: BLE001
-        return {"success": False, "message": f"pyfluent real solve failed: {exc}",
-                "name": cfg.name, "files": []}
+        _failed = {"success": False, "message": f"pyfluent real solve failed: {exc}",
+                   "name": cfg.name, "files": []}
+        if _simulated:
+            _sb.mark_simulated_result(_failed, scenario=_selection.scenario)
+        return _failed
     finally:
         # an abort after iteration began must still leave provenance behind
         if iteration_started and not res_meta_written:
@@ -2554,12 +2618,13 @@ def replot_case(case: SimulationConfig,
 
     sess = None
     try:
-        import ansys.fluent.core as fl
+        from cfdautopipe import solver_backend as _sb
 
-        sess = launch_fluent(fl, dimension=2 if case.dimension == "2d" else 3,
-                             mode="solver", ui_mode="no_gui", precision="double",
-                             processor_count=case.solve.parallel or 2,
-                             start_timeout=600, cleanup_on_exit=True)
+        sess = _launch_solver_session(
+            case, dimension=2 if case.dimension == "2d" else 3,
+            mode="solver", ui_mode="no_gui", precision="double",
+            processor_count=case.solve.parallel or 2,
+            start_timeout=600, cleanup_on_exit=True)
         sess.tui.file.read_case(r'"%s"' % case_file.as_posix())
         sess.tui.file.read_data(r'"%s"' % data_file.as_posix())
         files: List[str] = []

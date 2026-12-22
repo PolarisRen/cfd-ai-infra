@@ -1,0 +1,35 @@
+{
+  "scenario": "steady_slow",
+  "description": "Slow iteration: residuals plateau above the threshold and never converge.",
+  "seed": 42,
+  "residual_curve": "plateau",
+  "residuals": {
+    "equations": ["continuity", "x-velocity", "y-velocity", "z-velocity"],
+    "start": 0.1,
+    "end": 0.002
+  },
+  "convergence": {
+    "converged": false,
+    "marker": false,
+    "residual_target": 0.0001
+  },
+  "forces": {
+    "CL": 0.21,
+    "CD": 0.065,
+    "net_total": [0.065, 0.21, 0.0]
+  },
+  "moments": {
+    "net_total_moment": [0.0, 0.0, 0.004],
+    "net_total_moment_coeff": [0.0, 0.0, -0.02]
+  },
+  "yplus": {
+    "max": 48.0,
+    "avg": 25.0
+  },
+  "transient": null,
+  "timing": {
+    "per_iteration_ms": 10
+  },
+  "events": [],
+  "result_files": ["case.cas.h5", "data.dat.h5"]
+}

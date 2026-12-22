@@ -214,3 +214,9 @@ def launch_fluent(fl_module: Any, root: Optional[Any] = None,
     except Exception:  # noqa: BLE001
         pass
     return session
+
+
+#: Original wrapper captured at import time so tests/development can monkeypatch
+#: ``pyfluent_compat.launch_fluent`` and still be recognized as an injected
+#: launcher (usable without installing ``ansys-fluent-core``).
+_ORIGINAL_LAUNCH_FLUENT = launch_fluent

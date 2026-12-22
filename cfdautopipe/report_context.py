@@ -411,7 +411,14 @@ def _snapshot_summary(snap: Mapping[str, Any]) -> Dict[str, Any]:
         "direction_source": _json_copy(physics.get("direction_source")),
         "raw": _json_copy(physics),
     }
+    prov = snap.get("provenance") if isinstance(snap.get("provenance"), Mapping) else {}
+    simulated = bool(snap.get("simulated") is True or prov.get("simulated") is True)
+    simulated_backend = "fake" if simulated else None
+    simulated_scenario = (snap.get("scenario") or prov.get("scenario")) if simulated else None
     case = {
+        "simulated": simulated,
+        "backend": simulated_backend,
+        "scenario": _json_copy(simulated_scenario),
         "run": obj("run"),
         "conditions": conditions,
         "planned_conditions": None,
@@ -454,6 +461,17 @@ def _snapshot_status(snap: Mapping[str, Any], case_id: Optional[str], issues: Li
     quality = snap.get("quality") if isinstance(snap.get("quality"), Mapping) else {}
     conv = snap.get("convergence") if isinstance(snap.get("convergence"), Mapping) else {}
     statuses: List[str] = []
+    prov = snap.get("provenance") if isinstance(snap.get("provenance"), Mapping) else {}
+    simulated = bool(snap.get("simulated") is True or prov.get("simulated") is True)
+    simulated_scenario = snap.get("scenario") or prov.get("scenario")
+    if simulated:
+        issues.append(_issue(
+            "simulated_run",
+            "模拟运行（非真实求解）：backend=fake"
+            + (f" scenario={simulated_scenario}" if simulated_scenario else "")
+            + "；结果仅用于开发/测试，不可作为验证结果",
+            severity="warning", source="snapshot", case_id=case_id))
+        statuses.append("WARN")
     raw_status = quality.get("status")
     run_status = run.get("status")
     converged = snap.get("converged")
@@ -945,6 +963,9 @@ def build_report_context(
             "input": {},
             "solver": {},
             "legacy_flat": False,
+            "simulated": False,
+            "backend": None,
+            "scenario": None,
             "snapshot_schema_version": None,
             "analysis_type": None,
             "issues": [],

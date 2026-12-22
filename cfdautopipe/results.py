@@ -61,16 +61,21 @@ class ResultsExtractor:
         dat = self.out / f"{self.cfg.name}.dat"
         if not dat.is_file():
             return extracted
-        try:
-            from ansys.fluent.core import launch_fluent as _fl  # type: ignore
-        except ImportError:
+        from cfdautopipe import solver_backend as _sb
+
+        if _sb.is_fake_selected(self.cfg):
+            logger.info("simulated backend: skipping in-memory field extraction "
+                        "(no real Fluent field data; marked simulated)")
+            return extracted
+        if not _sb.real_backend_available():
             logger.info("pyfluent not available; skipping in-memory field extraction")
             return extracted
 
         from cfdautopipe.pyfluent_compat import launch_fluent as _compat
 
         try:
-            fluent = _compat(_fl, mode="solver", dimension=3, precision="double")
+            fluent = _sb.launch_session(self.cfg, launch_fn=_compat, mode="solver",
+                                        dimension=3, precision="double")
             try:
                 fluent.case_file.read(str(dat))
                 for f in self.cfg.results.fields:

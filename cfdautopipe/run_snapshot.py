@@ -650,6 +650,19 @@ def build_result_snapshot(
     out_dir = Path(str(_attr(cfg, "output_dir", "output") or "output"))
     name = str(_attr(cfg, "name", "case") or "case")
     cfg_dict, cfg_serializer = _config_dict(cfg)
+    try:
+        from cfdautopipe.solver_backend import is_simulated_result
+
+        simulated = bool(is_simulated_result(result))
+    except Exception:  # noqa: BLE001
+        simulated = False
+    if not simulated and str(getattr(cfg, "_cfa_solver_backend", "") or "").lower() == "fake":
+        simulated = True
+    scenario = (str(result.get("scenario") or result.get("fake_scenario")
+                    or getattr(cfg, "_cfa_fake_scenario", "") or "")
+                or None)
+    if simulated and not scenario:
+        scenario = "steady_converge"
 
     # ----- identity / input / model --------------------------------------
     geometry_file = _attr(_attr(cfg, "geometry", None), "file", "") or None
@@ -732,7 +745,7 @@ def build_result_snapshot(
                                                "use_case_bcs", False))}
     solver = {
         "code": "fluent",
-        "version": (str(_attr(cfg, "_solver_version", None))
+        "version": "fake-dev" if simulated else (str(_attr(cfg, "_solver_version", None))
                     if _attr(cfg, "_solver_version", None) is not None else None),
         "turbulence_model": str(_attr(fluid, "viscosity_model", None)) if _attr(fluid, "viscosity_model", None) else None,
         "model": str(_attr(fluid, "model", None)) if _attr(fluid, "model", None) else None,
@@ -741,6 +754,8 @@ def build_result_snapshot(
         "parallel": int(parallel) if parallel is not None and parallel > 0 else None,
         "boundary_summary": b_summary,
     }
+    if simulated:
+        solver["simulated"] = True
     physics = _farfield_physics(cfg)
     reference = _reference_block(cfg, physics)
 
@@ -972,6 +987,11 @@ def build_result_snapshot(
     if not success:
         add_caveat("run_not_successful", "error",
                    f"run status={run_status}: {run_block['message'] or 'failed'}")
+    if simulated:
+        add_caveat("simulated_run", "major",
+                   "模拟运行（非真实求解）：backend=fake"
+                   + (f" scenario={scenario}" if scenario else "")
+                   + "；结果仅用于开发/测试，不可作为验证结果")
     for item in _physics_caveats(physics, reference):
         add_caveat(item["id"], item["severity"], item["message"])
     if grid_id == "unrecorded":
@@ -1201,10 +1221,13 @@ def build_result_snapshot(
             "source": provenance_source or "service.solve",
             "config_serializer": cfg_serializer,
             "legacy_aliases": True,
+            **({"backend": "fake", "simulated": True,
+                **({"scenario": scenario} if scenario else {})} if simulated else {}),
             "notes": [
                 "raw solver snapshot; stability/metrics are NOT_RUN/null placeholders",
                 "unknown conditions/values are null; no zero fallback or synthetic values",
-            ],
+            ] + (["SIMULATED RUN: fake backend, not a real CFD solve; not valid for verification"]
+                 if simulated else []),
         },
         # legacy flat aliases (kept for readers that still look at the flat shape)
         "case_id": name,
@@ -1214,6 +1237,11 @@ def build_result_snapshot(
         "spin": physics.get("spin"),
         "geometry_hash": geometry_hash,
     }
+    if simulated:
+        snapshot["simulated"] = True
+        snapshot["backend"] = "fake"
+        if scenario:
+            snapshot["scenario"] = scenario
     validate_snapshot(snapshot)
     return snapshot
 
@@ -1488,6 +1516,10 @@ def validate_snapshot(snapshot: Mapping[str, Any]) -> None:
         raise SnapshotError("snapshot.created_at must be a non-empty string")
     if not isinstance(snapshot.get("warnings", []), list):
         raise SnapshotError("snapshot.warnings must be an array")
+    if "simulated" in snapshot and not isinstance(snapshot.get("simulated"), bool):
+        raise SnapshotError("snapshot.simulated must be a boolean when present")
+    if "provenance" in snapshot and snapshot["provenance"] is not None and not isinstance(snapshot["provenance"], Mapping):
+        raise SnapshotError("snapshot.provenance must be an object or null")
 
 
 def _safe_token(value: Any) -> str:

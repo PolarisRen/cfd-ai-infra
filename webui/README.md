@@ -51,6 +51,26 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\webui\run.ps1 -Status
 | 中 · **报告** | 生成 docx 到项目 `reports/`；**校验「判断边界」声明**，缺失就报「缺边界声明」而不是成功 |
 | 右 · **配置 / 对话** | 配置：`examples/` + 当前项目 `yaml/`；对话：`advisor.suggest` → **旧值→新值 diff** → **同意并更新 YAML**（同意前不动文件） |
 
+## 无 ANSYS 模拟运行（开发/测试）
+
+不安装 ANSYS 时，可用显式 fake 后端驱动完整前门（CLI / WebUI 子进程 / MCP）：
+
+```powershell
+# 用脚本启动：自动设置 .tmp/ 隔离目录与 fake 场景
+python scripts/dev_env.py --scenario steady_converge --webui
+
+# 或手工设置环境变量后启动
+$env:CFDAUTOPIPE_SOLVER_BACKEND = "fake"
+$env:CFDAUTOPIPE_FAKE_SCENARIO = "steady_converge"   # steady_converge/steady_slow/steady_diverge/...
+.\.venv\Scripts\python.exe -m webui.app
+```
+
+- 页面运行区顶部会显示 `🧪 模拟运行模式（fake backend · scenario=...）` 横幅；结果摘要与 `run.json`/`result.json` 保留 `simulated` 标记，不冒充真实验证结果。
+- 「运行此配置」仍通过子进程 `python -m cfdautopipe.cli run <yaml> --auto-mesh --backend <resolved>` 执行；后端选择由 `webui/app.py` 传给 `webui/runner.py`，子进程继承隔离环境变量（`CFDAUTOPIPE_*`）。
+- “提取边界/读取反射快照/打开原生界面”的启动点统一走 `cfdautopipe.solver_backend`；fake 下返回最小 settings 树与夹具边界，不会打开真实 Fluent 窗口。
+- 「⏹ 强制终止」仍按子进程 PID 树终止并记录 `cancelled`；场景 `cancelled` 可用于验证。
+- 详细说明见 [docs/开发环境_无ANSYS.md](../docs/开发环境_无ANSYS.md)。
+
 ## 唯一前门（写进代码注释，也写在这里）
 
 - **加载**：`cfdautopipe.config.load_and_validate`（canonical；`load_sim` 只是别名，本目录不用它）

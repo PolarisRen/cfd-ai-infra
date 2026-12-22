@@ -14,7 +14,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _harness import skip as _skip  # noqa: E402
 from webui import picker
 
 REPO = Path(__file__).resolve().parent.parent
@@ -22,14 +24,16 @@ APP = REPO / "webui" / "app.py"
 
 
 def test_ui_mode_exists_and_gui_spelling_is_valid():
-    from ansys.fluent.core.launcher.launch_options import UIMode
+    try:
+        from ansys.fluent.core.launcher.launch_options import UIMode
+        import ansys.fluent.core as fl
+    except ImportError as exc:
+        _skip(f"requires ansys-fluent-core (real solver package): {exc}")
 
     assert UIMode.GUI.value == "gui", UIMode.GUI.value
     values = {m.value for m in UIMode}
     assert {"gui", "hidden_gui", "no_gui"} <= values, values
     # the parameter that does NOT exist must not creep back in
-    import ansys.fluent.core as fl
-
     assert "show_gui" not in inspect.signature(fl.launch_fluent).parameters
 
 

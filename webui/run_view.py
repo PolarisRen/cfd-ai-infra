@@ -120,10 +120,12 @@ def summarize_run(run_dir, *, project_path=None) -> Dict[str, Any]:
         "iterations": result.get("iterations"),
         "max_iterations": result.get("max_iterations"),
         "forces_complete": result.get("forces_complete"),
+        "simulated": bool(result.get("simulated")),
         "output_dir": str(out_dir) if out_dir else "",
         "report_path": report_path,
         "report_scope": report_scope,
         "report_available": bool(report_path),
+        "simulated": bool(result.get("simulated") or record.get("simulated")),
         "updated": record.get("updated") or "",
     }
 

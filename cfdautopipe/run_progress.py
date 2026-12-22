@@ -711,11 +711,19 @@ class GenericRunProgress:
                             self._safe("warning", code, text[:600], ts=now)
                             emitted += 1
                     converged = m.get("converged") is True
+                    simulated = m.get("simulated") is True
                     outcome = {
                         "grade": "converged_unvalidated" if converged else "unconverged",
                         "convergence_claimed": converged,
                         "verification_level": "GENERIC_RUN_RESULT",
+                        "simulated": simulated,
                     }
+                    if simulated:
+                        self._safe(
+                            "warning", "GENERIC_RUN_SIMULATED",
+                            "模拟运行（非真实求解）：fake backend 结果仅用于开发/测试，"
+                            "不可作为验证结果",
+                            ts=now)
                     self._safe("job_finished", "completed", outcome=outcome,
                                iterations_completed=iters, elapsed_s=elapsed,
                                finished_at=now, ts=now)

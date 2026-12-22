@@ -9,7 +9,9 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _harness import skip as _skip  # noqa: E402
 from cfdautopipe import viz_utils as V
 
 
@@ -97,8 +99,11 @@ def test_a_planar_mesh_is_auto_detected_as_2d_for_the_report_figure():
     import json
     from unittest import mock
 
-    import numpy as np
-    import pyvista as pv
+    try:
+        import numpy as np
+        import pyvista as pv
+    except ImportError as exc:  # optional viz extra
+        _skip(f"optional dependency pyvista not installed: {exc}")
 
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
@@ -131,8 +136,11 @@ def test_missing_cjk_font_falls_back_to_english_without_glyph_warnings():
     import warnings
     from unittest import mock
 
-    import numpy as np
-    import pyvista as pv
+    try:
+        import numpy as np
+        import pyvista as pv
+    except ImportError as exc:  # optional viz extra
+        _skip(f"optional dependency pyvista not installed: {exc}")
 
     assert V._CJK_FONT_CANDIDATES[:2] == ("Microsoft YaHei", "SimHei")
     assert V._pick_cjk_font({"Arial"}) is None

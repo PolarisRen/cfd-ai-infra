@@ -48,6 +48,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PKG = ROOT / "cfdautopipe"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 #: the ONE canonical entry this slice is converging on. Named here as the target;
 #: F-b makes the package provide it, F-c keeps this lock green.

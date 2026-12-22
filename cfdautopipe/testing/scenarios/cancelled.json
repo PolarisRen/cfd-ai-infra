@@ -1,0 +1,27 @@
+{
+  "scenario": "cancelled",
+  "description": "Long-running solve intended to be stopped by the WebUI/process guard.",
+  "seed": 42,
+  "residual_curve": "monotonic_decay",
+  "residuals": {
+    "equations": ["continuity", "x-velocity", "y-velocity", "z-velocity"],
+    "start": 1.0,
+    "end": 1e-05
+  },
+  "convergence": {
+    "converged": false,
+    "marker": false,
+    "residual_target": 0.0001
+  },
+  "forces": {
+    "CL": 0.352,
+    "CD": 0.0412,
+    "net_total": [0.0412, 0.352, 0.0]
+  },
+  "transient": null,
+  "timing": {
+    "per_iteration_ms": 500
+  },
+  "events": [],
+  "result_files": []
+}

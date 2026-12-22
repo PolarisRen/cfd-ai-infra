@@ -125,7 +125,8 @@ def _recent_runs(limit: int = 5) -> Dict[str, Any]:
         rows = list_runs()
         out = []
         keys = ("time", "name", "success", "message", "CL", "CD", "converged",
-                "iterations", "max_iterations", "net_total")
+                "iterations", "max_iterations", "net_total", "simulated",
+                "backend", "scenario")
         for r in list(reversed(rows))[:max(1, min(20, int(limit)))]:
             item = {k: r.get(k) for k in keys if r.get(k) is not None}
             if isinstance(item.get("message"), str):

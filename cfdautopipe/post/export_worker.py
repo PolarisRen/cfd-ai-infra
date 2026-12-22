@@ -33,18 +33,25 @@ def main(argv=None) -> int:
         print(json.dumps(payload, ensure_ascii=False))
         return 2
 
-    try:
-        import ansys.fluent.core as fl
+    from cfdautopipe import solver_backend as _sb
 
+    if _sb.is_fake_selected():
+        payload["message"] = ("模拟后端不执行真实 Fluent 图像导出（simulated backend: "
+                              "post-processing export skipped）")
+        payload["simulated"] = True
+        print(json.dumps(payload, ensure_ascii=False))
+        return 2
+
+    try:
         from cfdautopipe.fluent_mesh import _ensure_awp_root
         from cfdautopipe.post import export_ensight, render_contour
         from cfdautopipe.pyfluent_compat import launch_fluent
 
         _ensure_awp_root()
-        sess = launch_fluent(fl, mode="solver",
-                             dimension=2 if str(args.dimension).startswith("2") else 3,
-                             precision="double", processor_count=2,
-                             start_timeout=600, cleanup_on_exit=True)
+        sess = _sb.launch_session(None, launch_fn=launch_fluent, mode="solver",
+                                  dimension=2 if str(args.dimension).startswith("2") else 3,
+                                  precision="double", processor_count=2,
+                                  start_timeout=600, cleanup_on_exit=True)
         try:
             sess.tui.file.read_case(f'"{case}"')
             encas = export_ensight(sess, out / f"{args.name}.encas")

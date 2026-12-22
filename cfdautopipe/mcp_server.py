@@ -242,7 +242,8 @@ if FastMCP is not None:
         out = []
         keys = ("time", "name", "success", "message", "CL", "CD",
                 "converged", "iterations", "max_iterations", "net_total",
-                "diverged", "timeout", "errored")
+                "diverged", "timeout", "errored", "simulated", "backend",
+                "scenario")
         for r in list(reversed(rows))[:n]:
             item = {k: r.get(k) for k in keys if r.get(k) is not None}
             if isinstance(item.get("message"), str):
@@ -359,9 +360,14 @@ if FastMCP is not None:
                     "iterations": _iters,
                     "max_iterations": int(max_iterations),
                     "forces_complete": rep.get("forces_complete"),
+                    "simulated": bool(rep.get("simulated")),
                     "mesh_warnings": list(rep.get("mesh_warnings") or []),
                     "files": list(rep.get("files") or []),
                 }
+                if rep.get("simulated"):
+                    out["backend"] = rep.get("backend") or "fake"
+                    if rep.get("scenario"):
+                        out["scenario"] = rep.get("scenario")
                 return out
 
             return _j(_run_with_timeout(_work, float(timeout_s), "run_case",

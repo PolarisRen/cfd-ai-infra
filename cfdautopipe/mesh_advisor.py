@@ -561,22 +561,34 @@ def evaluate_quality(
                 "advice": "", "problems": [f"mesh not found: {mesh_file}"],
                 "next_target_size": None, "message": f"mesh not found: {mesh_file}"}
 
-    try:
-        import ansys.fluent.core as fl
-    except Exception as exc:  # noqa: BLE001
-        return {"success": False, "verdict": "fail", "metrics": {},
-                "advice": "", "problems": [f"ansys-fluent-core missing: {exc}"],
-                "next_target_size": None,
-                "message": f"ansys-fluent-core not installed: {exc}"}
+    from cfdautopipe import solver_backend as _sb
+
+    if _sb.is_fake_selected():
+        from cfdautopipe.testing import fake_mesher
+
+        return fake_mesher.evaluate_quality(
+            str(path), dimension, target_size=target_size,
+            processor_count=processor_count,
+            min_orthogonality=min_orthogonality,
+            max_skewness=max_skewness)
+
+    if not _sb.real_backend_available(launch_fluent):
+        try:
+            import ansys.fluent.core as _fl  # noqa: F401
+        except Exception as exc:  # noqa: BLE001
+            return {"success": False, "verdict": "fail", "metrics": {},
+                    "advice": "", "problems": [f"ansys-fluent-core missing: {exc}"],
+                    "next_target_size": None,
+                    "message": f"ansys-fluent-core not installed: {exc}"}
 
     dim = 2 if str(dimension).lower().startswith("2") else 3
     lines: List[str] = []
     sess = None
     try:
-        sess = launch_fluent(fl, 
-            mode="solver", dimension=dim, precision="double",
-            processor_count=processor_count or 2, start_timeout=600,
-            cleanup_on_exit=True)
+        sess = _sb.launch_real_session(
+            launch_fn=launch_fluent, mode="solver", dimension=dim,
+            precision="double", processor_count=processor_count or 2,
+            start_timeout=600, cleanup_on_exit=True)
         try:
             sess.transcript.register_callback(lambda m: lines.append(str(m)))
             sess.transcript.start()

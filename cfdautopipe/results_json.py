@@ -77,6 +77,8 @@ def validate_payload(payload: Mapping[str, Any]) -> None:
         raise ValueError(
             "converged does not match convergence.state/severity "
             f"({payload['converged']} vs {converged_from(conv)})")
+    if "simulated" in payload and not isinstance(payload.get("simulated"), bool):
+        raise ValueError("results.json field 'simulated' must be a boolean when present")
 
 
 def build_results_payload(
@@ -95,6 +97,8 @@ def build_results_payload(
     solver: Optional[Mapping[str, Any]] = None,
     geometry_hash: str = "",
     artifacts: Optional[Mapping[str, str]] = None,
+    simulated: bool = False,
+    scenario: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Build the completed-run payload; unknown mach/alpha stay ``None``.
 
@@ -163,6 +167,14 @@ def build_results_payload(
         "geometry_hash": str(geometry_hash or "unknown"),
         "artifacts": dict(artifacts or {}),
     }
+    is_sim = bool(simulated) or str(getattr(cfg, "_cfa_solver_backend", "") or "").lower() == "fake"
+    if is_sim:
+        payload["simulated"] = True
+        payload["provenance"] = {
+            "backend": "fake",
+            "simulated": True,
+            **({"scenario": str(scenario)} if scenario else {}),
+        }
     validate_payload(payload)
     return payload
 

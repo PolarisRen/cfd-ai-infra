@@ -1,0 +1,39 @@
+{
+  "scenario": "restart",
+  "description": "Restart/continue run: data file is read and the flow clock starts from the saved time.",
+  "seed": 42,
+  "residual_curve": "monotonic_decay",
+  "residuals": {
+    "equations": ["continuity", "x-velocity", "y-velocity", "z-velocity"],
+    "start": 0.25,
+    "end": 5e-05
+  },
+  "convergence": {
+    "converged": true,
+    "marker": true,
+    "residual_target": 0.0001
+  },
+  "forces": {
+    "CL": 0.352,
+    "CD": 0.0412,
+    "net_total": [0.0412, 0.352, 0.0]
+  },
+  "yplus": {
+    "max": 35.2,
+    "avg": 18.7
+  },
+  "transient": {
+    "time_step_s": 0.02,
+    "inner_iterations": 4,
+    "start_time_s": 0.0
+  },
+  "restart": {
+    "start_time_s": 1.25,
+    "start_step_index": 125
+  },
+  "timing": {
+    "per_iteration_ms": 0
+  },
+  "events": [],
+  "result_files": ["case.cas.h5", "data.dat.h5"]
+}

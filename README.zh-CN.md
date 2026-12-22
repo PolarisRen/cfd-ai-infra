@@ -27,7 +27,7 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 
 - Python 3.10 或更高版本（主要测试平台为 Windows）。
 - 核心依赖：PyYAML、NumPy、NiceGUI（见 `pyproject.toml`）。
-- 可选 extras：`.[ansys]`、`.[prime]`、`.[mechanical]`、`.[mcp]`、`.[report]`、`.[viz]`。ANSYS 相关包需要单独授权的本机安装，不随仓库分发。
+- 可选 extras：`.[ansys]`、`.[prime]`、`.[mechanical]`、`.[mcp]`、`.[report]`、`.[viz]`、`.[dev]`（仅 pytest/ruff 等开发工具，不含 ANSYS 包）。ANSYS 相关包需要单独授权的本机安装，不随仓库分发。
 - 文档元数据抽取可选使用 `python-docx`、`pypdf` 或 `PyPDF2`（如果已安装）；缺少这些包时会优雅降级。
 - 公开 UI 插件是其宿主运行时使用的浏览器模块，不需要额外构建步骤或 JavaScript 包。其隔离浏览器 QA 使用本机 Node.js、Microsoft Edge 和 React 运行时（不随源码树分发）。
 - **依赖版本说明（截至 2026-12-22）**：PyFluent 最新版本是 `ansys-fluent-core` **0.45.1**，要求 Python ≥3.12。本项目当前锁定 **0.42.1**（已针对 Fluent 2025 R1 验证）；在当前 Python 3.11 环境下，可安装的最高版本是 **0.43.1**。PyWorkbench（`ansys-workbench-core`）最新为 **0.15.0**（要求 Python ≥3.12），目前不是本项目的运行依赖。升级前应单独做兼容性回归。
@@ -51,6 +51,21 @@ python -m venv .venv
 
 MCP 服务器入口为 `cfdautopipe-mcp`（先安装 `mcp` extra）。`examples/pipe_flow.yaml` 需要用户自行提供 CAD 文件；详见示例注释和包内配置参考。
 
+### 无 ANSYS 开发（显式 fake 后端）
+
+在没有 ANSYS 的机器上做缺陷修复、UI/CLI/MCP 调试与 CI，可只安装核心依赖与 `dev` extra（`pip install -e ".[dev]"`），并显式选择确定性的 fake 后端：
+
+```powershell
+python -m cfdautopipe run case.yaml --backend mock   # 或 --backend fake
+$env:CFDAUTOPIPE_SOLVER_BACKEND = "fake"              # WebUI/MCP 子进程同样适用
+python scripts/dev_env.py --print                     # 集中设置 .tmp/ 隔离开发路径
+python scripts/dev_env.py --webui                     # 以 fake 后端启动工作台
+python scripts/dev_env.py --run-yaml case.yaml --auto-mesh
+python -u scripts/run_all_tests.py --jobs 4           # unit + fake-integration 层
+```
+
+`auto` 永远不会解析到 fake；无 ANSYS 时仍返回 `need_install`。模拟运行在快照、结果、报告、运行历史、工作台与任务进度中统一标记 `simulated` / `backend=fake`，并默认写入 `.tmp/` 隔离路径。fake 只验证编排与数据契约，不保证物理数值精度。完整指南（场景矩阵、覆盖范围、真实 Fluent 发版冒烟清单与 CI 分层）见 [docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md)。
+
 ## 仓库结构
 
 | 路径 | 用途 |
@@ -73,7 +88,7 @@ MCP 服务器入口为 `cfdautopipe-mcp`（先安装 `mcp` extra）。`examples/
 .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
 ```
 
-离线测试运行器会执行随仓库提供的 `tests/test_*.py`，并在 `output/` 下写出机器可读记录（该目录被 Git 忽略）。部分测试是需显式开启的慢测，或需要可选依赖/本地求解器夹具；前置条件不满足时会跳过。本仓库没有测试会在未显式选择的情况下启动求解器。
+离线测试运行器会并发执行随仓库提供的 `tests/test_*.py`，并在 `output/` 下写出机器可读记录（该目录被 Git 忽略）。测试文件用 `# layer: unit|fake-integration|real-solver` 声明层级，默认只运行 `unit + fake-integration`；脚本可用退出码 77 显式记录跳过（缺少可选依赖或真实求解器包）。部分测试是需显式开启的慢测，或需要可选依赖/本地求解器夹具；前置条件不满足时会跳过。本仓库没有测试会在未显式选择的情况下启动求解器。详见 [docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md)。
 
 ## 安全
 
