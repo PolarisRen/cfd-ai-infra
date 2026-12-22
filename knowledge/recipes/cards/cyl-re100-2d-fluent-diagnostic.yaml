@@ -1,0 +1,48 @@
+schema: cfdautopipe.community.recipe.v1
+id: cyl-re100-2d-fluent-diagnostic
+title: "二维 Re=100 圆柱：ANSYS Fluent 层流瞬态有限体积（本地诊断试算）"
+status: diagnostic_only
+status_reason: >-
+  本地已有 2D Fluent 试算（600 步、dt=0.05 s）返回 success，但 converged=false、CL 仍起振未达周期饱和；
+  后续饱和续算未收口。按定义只能 diagnostic_only，只可用于设置/起振诊断，不是已验证配方。
+problem_ids: [cylinder-re100-2d]
+approach_type: cfd_solver
+solver: "ANSYS Fluent 2025 R1（pressure-based, laminar, transient, PISO）"
+summary: "现有本地二维圆柱绕流试算仅用于起振/设置诊断；未达周期饱和与验收，不可作为验证结论。"
+method_summary: >-
+  二维不可压层流瞬态有限体积；二维细网格约 12.5 万三角形；将合并边界一次性命名/分离为
+  inlet/outlet/cylinder/top/bottom；每时间步 PISO 与二阶瞬态格式；试算预算 600 步 × 0.05 s = 30 s
+  （约 5 个 St≈0.165 的预期周期），尚未达到可验收的统计稳态。
+mesh_and_geometry: >-
+  Fluent Meshing 2D fine mesh：125,356 三角形，最小正交质量约 0.662；圆柱 D=1 m；
+  域尺寸与侧/出口边界以入口 YAML 为准；网格/域/时间步敏感性尚未收口。
+model_and_turbulence: "层流（无湍流模型）、不可压、瞬态；能量关闭。"
+numerical_settings: >-
+  pressure-based；transient；PISO；二阶瞬态格式；dt=0.05 s；试算 600 时间步、每步 20 内迭代；
+  入口 U=1 m/s、rho=1 kg/m^3、mu=0.01 Pa·s ⇒ Re=100。仅为本地诊断试算参数，不是通用推荐值。
+postprocessing: >-
+  记录 cylinder 力求和时程、CL/CD、残差与 y+；先检查周期饱和（相邻周期升力幅值/相位、
+  统计窗口长度与网格/时间步），当前 600 步不满足，不能把窗口均值或瞬时 CD/CL 引用为验收值。
+validation_evidence:
+  - kind: case_record
+    ref: cylinder2d_re100
+    note: "cases/catalog.yaml 中该 case 状态为 diagnostic_only：600 步试算未收敛/未周期饱和，不构成配方验收。"
+limitations:
+  - "仅 600 步试算、未周期饱和、未验收；不能用作 Re=100 基准数值或容差。"
+  - "只有单套网格/时间步，未完成网格/域/时间步敏感性。"
+  - "本地运行产物不入公共库；本卡只记录公开可复核的设置摘要与诊断结论。"
+known_pitfalls:
+  - "把 success=true、生成了报告或很短窗口的 CD 均值当成物理验收通过。"
+  - "未做周期饱和判别；升力仍在起振就取平均。"
+  - "把本诊断配方与文献已核验的 Qu 2013 数值混为同一证据等级。"
+related_evidence: []
+related_cases: [cylinder2d_re100]
+authors: ["PolarisRen"]
+source: "种子：由 cases/catalog.yaml::cylinder2d_re100 与公开入口 YAML/案例说明整理；不含私有运行产物。"
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；不含第三方受限材料。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [cylinder, re100, fluent, laminar, transient, diagnostic]

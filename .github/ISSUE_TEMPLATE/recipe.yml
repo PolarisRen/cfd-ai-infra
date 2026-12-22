@@ -1,0 +1,99 @@
+name: "配方/解法卡 / Recipe"
+description: "分享一种求解思路、solver 设置或经验教训（不会写代码也可以；只贴可公开摘要）"
+title: "[Recipe] "
+labels: ["recipe", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢分享！请先阅读 `docs/贡献指南_问题与解法.md` 与 `knowledge/recipes/README.md`。
+        同一问题可以有多张配方（Fluent、解析、文献方法、其他 solver/后处理）。**未通过预设验收不得声称 verified**；只跑过但未收敛/未饱和请如实写“仅诊断”。不要在 Issue 上传私有数据、本机路径、密钥或大文件附件。
+  - type: input
+    id: recipe_title
+    attributes:
+      label: 配方标题
+      description: 一句话说明方法/求解器/适用问题
+      placeholder: "例：二维圆柱 Re=100：Fluent 层流瞬态（仅诊断试算）"
+    validations:
+      required: true
+  - type: input
+    id: related_problem
+    attributes:
+      label: 关联问题
+      description: 如果已有问题卡请写问题 id；没有的话请简述物理问题或另提 Problem 表单（维护者会协助建立问题卡）
+      placeholder: "problem id 或新问题简述"
+    validations:
+      required: true
+  - type: dropdown
+    id: approach_type
+    attributes:
+      label: 方法类型
+      options:
+        - cfd_solver（Fluent / 开源 / 其他 CFD 求解器）
+        - analytical（解析/理论估算）
+        - literature_method（文献方法整理）
+        - postprocessing（后处理/数据分析）
+        - hybrid（混合）
+        - other（其他）
+    validations:
+      required: true
+  - type: textarea
+    id: method_summary
+    attributes:
+      label: 方法与 solver
+      description: 求解器/版本、控制方程/模型、网格/几何处理、关键数值设置（时间步、格式、迭代）与后处理
+      placeholder: "只写自己的可公开摘要；不要粘贴整份私有设置或原文"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence_status
+    attributes:
+      label: 当前验证状态与证据
+      description: 是否真的跑过？是否收敛/周期饱和？对照什么参考/验收口径？有哪些冻结快照/结果/报告或公开 EV-ID？没有证据就写“未验证/无”
+    validations:
+      required: true
+  - type: dropdown
+    id: proposed_status
+    attributes:
+      label: 你认为应标的状态
+      options:
+        - proposed（只有思路，未实现/未跑）
+        - draft（方法已整理，未复现/未验收）
+        - diagnostic_only（跑过但未收敛/未周期饱和/未过验收，仅诊断）
+        - reviewed（请求领域评审方法表述）
+        - 不确定，请维护者判断
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: 局限、已知坑与失败教训（可选）
+      description: 适用范围、不适用场景、网格/时间步/预算问题、符号/监测器口径、失败尝试等；诊断/失败经验同样有价值
+    validations:
+      required: false
+  - type: textarea
+    id: references
+    attributes:
+      label: 参考来源/链接（可选）
+      description: 只贴公开 DOI/arXiv/出版社链接或仓库已核验 EV-ID；未核验的明确标注，不要编造或上传全文/PDF
+    validations:
+      required: false
+  - type: textarea
+    id: credit
+    attributes:
+      label: 署名/credit（可选）
+      description: 姓名或 GitHub handle；可留空
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 公开与诚实自查（必须勾选）
+      options:
+        - label: "我确认内容可公开，不含私有/受控/未公开数据、未授权第三方全文或图表、本机路径、个人敏感信息或密钥。"
+          required: true
+        - label: "我不上传大文件、原始 CAD/网格/case/运行产物或文献 PDF；只给可公开摘要与链接。"
+          required: true
+        - label: "我理解未通过预设验收不得标 verified；只跑过但未收敛/未饱和最多按 diagnostic_only/draft 处理，由维护者/领域审查确认。"
+          required: true

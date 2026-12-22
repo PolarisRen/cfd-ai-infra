@@ -1,0 +1,129 @@
+[
+  {
+    "id": "compressible_energy",
+    "severity": "error",
+    "when": {
+      "path": "physics.mach",
+      "op": ">",
+      "value": 0.3
+    },
+    "require": [
+      {
+        "path": "fluid.energy",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "message": "马赫 {physics.mach:g} > 0.3：必须开启能量方程（fluid.energy）",
+    "fixes": [
+      {
+        "path": "fluid.energy",
+        "value": true
+      }
+    ]
+  },
+  {
+    "id": "compressible_laminar",
+    "severity": "error",
+    "when": {
+      "path": "physics.mach",
+      "op": ">",
+      "value": 0.3
+    },
+    "require": [
+      {
+        "path": "fluid.viscosity_model",
+        "op": "!=",
+        "value": "laminar"
+      }
+    ],
+    "message": "马赫 {physics.mach:g} > 0.3：跨声速不应使用层流模型（fluid.viscosity_model=laminar）",
+    "fixes": [
+      {
+        "path": "fluid.viscosity_model",
+        "value": "k-omega-sst"
+      }
+    ]
+  },
+  {
+    "id": "high_re_laminar",
+    "severity": "warning",
+    "when": {
+      "path": "physics.reynolds",
+      "op": ">",
+      "value": 10000
+    },
+    "require": [
+      {
+        "path": "fluid.viscosity_model",
+        "op": "!=",
+        "value": "laminar"
+      }
+    ],
+    "message": "雷诺数 {physics.reynolds:g} > 1e4：层流假设可能不成立，建议使用湍流模型",
+    "fixes": [
+      {
+        "path": "fluid.viscosity_model",
+        "value": "k-omega-sst"
+      }
+    ]
+  },
+  {
+    "id": "symmetry_boundary",
+    "severity": "error",
+    "when": {
+      "match_boundary_pattern": "*sym*"
+    },
+    "require": [
+      {
+        "path": "boundary.boundaries.{name}.type",
+        "op": "==",
+        "value": "symmetry"
+      }
+    ],
+    "message": "边界 {name} 的名字表明它是对称面，类型必须是 symmetry，不能是 wall",
+    "fixes": [
+      {
+        "path": "boundary.boundaries.{name}.type",
+        "value": "symmetry"
+      }
+    ]
+  },
+  {
+    "id": "heat_transfer_energy",
+    "severity": "error",
+    "when": {
+      "any": [
+        {
+          "path": "physics.user_intent",
+          "op": "contains",
+          "value": "传热"
+        },
+        {
+          "path": "physics.user_intent",
+          "op": "contains",
+          "value": "散热"
+        },
+        {
+          "path": "physics.user_intent",
+          "op": "contains",
+          "value": "温度场"
+        }
+      ]
+    },
+    "require": [
+      {
+        "path": "fluid.energy",
+        "op": "==",
+        "value": true
+      }
+    ],
+    "message": "检测到传热/散热意图：必须开启能量方程（fluid.energy）",
+    "fixes": [
+      {
+        "path": "fluid.energy",
+        "value": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,52 @@
+schema: cfdautopipe.community.recipe.v1
+id: naca0012-finite-wing-3d-dns-proposed
+title: "三维有限展长 NACA 0012 翼 Re_c=1000：高保真 DNS/解析尺度思路（提议）"
+status: proposed
+status_reason: >-
+  只将已核验文献的高保真三维非定常求解思路列为候选；本库未实现也未复跑该三维求解，
+  不能标 reviewed 或 verified。
+problem_ids: [finite-wing-naca0012-3d]
+approach_type: cfd_solver
+solver: "高保真三维非定常解析尺度求解（文献：稳定化有限元 SUPG/PSPG；本库无实现）"
+summary: "参考 Pandi & Mittal (2023) 低 Re 三维有限翼基准的候选方法；本库尚未实现/复跑。"
+method_summary: >-
+  三维非定常不可压 Navier–Stokes 直接解析（文献用 SUPG/PSPG 稳定化有限元、
+  二阶时间 Crank–Nicolson、GMRES；无 RANS/LES 模型），对 sAR=5（全 AR=10）、
+  α=14°、Re_c=1000 等基准做时均 CL/CD；可作为未来 B-xxx/开放求解器三维解析尺度能力的目标。
+mesh_and_geometry: >-
+  真三维矩形翼 NACA 0012；半展+中展对称面或全展（文献以全展核验对称性）；
+  上游 4.5c、下游 15.5c、侧向 10c，翼尖到侧向边界随 sAR（sAR=5 时 10c）；
+  禁止用 EEW/2D/准三维代替；网格需覆盖 M3/M4/M5 级别研究。
+model_and_turbulence: >-
+  三维、不可压、直接解析（无 RANS/LES 模型）；Re_c=1000 低 Re 数值基准；
+  不得外推为高 Re 工程 RANS 的验证阈值或实验验证。
+numerical_settings: >-
+  文献使用稳定化有限元与二阶时间推进、GMRES；时间步/网格/统计窗口须按公开基准与
+  所选求解器验证；本库没有实现，不能提供“一键可跑”的推荐输入。
+postprocessing: >-
+  时均 CL、CD 对照 M4=0.5273/0.2172 与 M3–M5 离散范围（CL 0.5255–0.5298、CD 0.2167–0.2178），
+  并检查翼尖涡/展向载荷/非定常统计；Cl_rms/Cd_rms 归一化口径未明，先核对再比较。
+validation_evidence: []
+limitations:
+  - "本库未实现/未复跑；仅记录文献方法与对照量，不是本库结果或已验证配方。"
+  - "低 Re 不可压三维 DNS 基准不匹配高 Re 工程 RANS/LES 与实际实验。"
+  - "文献未系统报告域尺寸敏感性与全部脉动归一化定义。"
+known_pitfalls:
+  - "混淆 sAR=b/(2c) 与全展弦比 AR=b/c；用 EEW/2D 替代有限翼。"
+  - "把低 Re DNS 数值当高 Re RANS 阈值或实验误差条。"
+  - "未解析翼尖涡/未达统计窗口就声明复现 CL/CD。"
+related_evidence:
+  - PANDI-MITTAL-2023-001
+  - PANDI-MITTAL-2023-002
+  - PANDI-MITTAL-2023-004
+  - PANDI-MITTAL-2023-005
+related_cases: []
+authors: ["PolarisRen"]
+source: "种子：基于已核验文献证据（Pandi & Mittal 2023）整理；不是本项目实现或结果。"
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；只引用已核验 EV-ID 与短摘要，不复制第三方全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [finite-wing, naca0012, re1000, dns, 3d, proposed]

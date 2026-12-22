@@ -1,0 +1,33 @@
+name: workbench_preflight_demo
+# Minimal read-only preflight demo for the CFD workbench panel.
+# This is NOT a validated solver case: it reuses the bundled airfoil CAD only
+# to demonstrate a complete config shape, and its boundary name is illustrative.
+# Do not launch a run from this file without checking real face/zone names.
+dimension: 3d
+mesh_mode: auto
+
+geometry:
+  file: "../tests/test_case/airfoil.scdoc"
+  units: mm
+  reference_length: 1000.0
+
+mesh:
+  engine: auto
+  inflation_layers: 0
+
+fluid:
+  model: pressure-based
+  viscosity_model: laminar
+  time: steady
+  energy: false
+  temperature: 288.15
+
+boundary:
+  boundaries:
+    farfield:
+      type: pressure-far-field
+
+solve:
+  max_iterations: 5
+
+output_dir: "../projects/workbench_preflight_demo"

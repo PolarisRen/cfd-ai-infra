@@ -1,0 +1,68 @@
+name: naca_platform
+ansys_version: "2025R1"
+dimension: 3d
+mesh_mode: auto
+case_file: "..\\tests\\test_case\\naca0012\\naca_files\\dp0\\FFF\\Fluent\\FFF-Setup-Output.cas.h5"
+
+geometry:
+  file: ""
+  units: mm
+
+mesh:
+  engine: auto
+
+fluid:
+  model: pressure-based
+  viscosity_model: k-epsilon-standard
+  time: steady
+  temperature: 283.24
+  operating_pressure: 0.0
+
+boundary:
+  # Explicit boundary TYPES (primary source; CAD named selections carry no type
+  # - import yields geometry and the surface/describe steps default to wall).
+  # Declare sym planes as symmetry or they run as no-slip walls.
+  boundaries:
+    farfield:
+      type: pressure-far-field
+    airfoil_upper:
+      type: wall
+      no_slip: true
+    airfoil_lower:
+      type: wall
+      no_slip: true
+    airfoil_te:
+      type: wall
+      no_slip: true
+    sym-1:
+      type: symmetry
+      plane: true
+    sym-2:
+      type: symmetry
+      plane: true
+
+solve:
+  max_iterations: 500
+  parallel: 2
+  # low-memory pressure-velocity coupling so the demo runs on modest machines
+  # (remove / set to "coupled" to use the case's original coupled solver)
+  p_v_coupling: SIMPLE
+  convergence:
+    residuals: 1.0e-3   # demo target (matches Fluent's continuity criterion)
+
+results:
+  fields: [pressure]
+  export_formats: [csv]
+  save_format: h5
+  forces: [airfoil_upper, airfoil_lower, airfoil_te]
+  pressure_plane:
+    enabled: true
+    plane: xy
+    position: 0.0
+
+report:
+  auto: true          # 跑完自动生成交付报告
+  format: docx        # docx | md | both
+
+output_dir: "..\\output\\platform_naca"
+headless: true

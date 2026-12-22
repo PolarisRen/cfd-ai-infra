@@ -1,0 +1,60 @@
+name: "缺陷 / Bug"
+description: "报告问题库、配方库、模板、校验脚本或贡献流程的缺陷（请先脱敏，不上传私有数据）"
+title: "[Bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先阅读 `docs/贡献指南_问题与解法.md`。**只贴最小可复现信息与脱敏后的公开内容**；不要粘贴私有数据、本机路径、密钥或运行/商业求解器日志中的敏感信息。安全/凭据泄露请勿公开贴出，先私下联系维护者（联系方式待维护者补充）。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 受影响的区域
+      options:
+        - 问题库 knowledge/problems（卡片/目录/schema）
+        - 配方库 knowledge/recipes（卡片/目录/schema）
+        - 模板 templates/problem 或 templates/recipe
+        - 校验脚本 cfdautopipe/problem_library.py / scripts/validate_problem_library.py
+        - tests/test_problem_library.py
+        - GitHub Issue/PR 模板或贡献文档
+        - 其他/不确定
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: 发生了什么
+      description: 实际输出/错误信息/错误状态或链接（请脱敏；不要贴本机绝对路径、用户名或 token）
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+      description: 你认为应该怎样（引用贡献指南/状态定义时请说明条目）
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 最小复现步骤（可选）
+      description: 例如使用的命令（只读离线）或最小 YAML 片段（不含私有内容/敏感数据）
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: 环境（可选，已脱敏）
+      description: 操作系统/Python 版本/依赖版本；不要写机器名、用户名或本机绝对路径
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 脱敏自查（必须勾选）
+      options:
+        - label: "我已移除私有/受控数据、本机路径、用户名、密钥、未授权第三方材料与大文件附件。"
+          required: true
+        - label: "我理解这是公开 Issue；不会在这里粘贴未公开算例或运行产物。"
+          required: true

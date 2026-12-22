@@ -1,0 +1,59 @@
+name: pipe_flow_steady
+ansys_version: null            # null = auto-detect newest install
+headless: true
+output_dir: ../output
+
+geometry:
+  file: geometry/pipe.step     # relative to this YAML; supply your own CAD
+                               # (not bundled). For a ready-to-run case use
+                               # examples/naca0012_platform.yaml
+  units: mm
+  parametric:
+    diameter: 100
+    length: 1000
+
+mesh:
+  method: auto
+  target_size: 5.0
+  growth_rate: 1.2
+  inflation_layers: 3
+  refinement:
+    near_wall: true
+
+fluid:
+  model: pressure-based
+  viscosity_model: k-omega-sst
+  solver: pressure-based
+  time: steady
+  density: 1.225               # air at ~25 C
+  viscosity: 1.84e-5
+  temperature: 298.15
+  radiation: false
+  custom: {}
+
+boundary:
+  boundaries:
+    inlet:
+      type: velocity-inlet
+      magnitude: 2.0
+      direction: [1, 0, 0]
+    outlet:
+      type: pressure-outlet
+      gauge_pressure: 0.0
+    walls:
+      type: wall
+      # 壁面粗糙度：当前版本无法通过 API 自动施加，需在 Fluent 内手动设置
+      # （写了 roughness/roughness_height 会被校验 fail-closed 拒绝）。
+
+solve:
+  max_iterations: 500
+  parallel: 0                  # 0 = auto
+  monitors: [residuals, outlet-mass-flow]
+  convergence:
+    residuals: 1.0e-5
+
+results:
+  fields: [velocity, pressure]
+  surfaces: [inlet, outlet, walls]
+  plots: [velocity-vector, pressure-contour]
+  export_formats: [csv, png]

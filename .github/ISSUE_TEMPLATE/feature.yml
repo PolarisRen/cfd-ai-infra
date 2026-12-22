@@ -1,0 +1,61 @@
+name: "功能建议 / Feature"
+description: "建议改进问题库/配方库的 schema、模板、贡献流程、校验或文档（不上传私有数据）"
+title: "[Feature] "
+labels: ["feature", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        欢迎建议如何让“上传物理问题、丰富问题库与解法库”更容易。请先阅读 `docs/贡献指南_问题与解法.md`；描述尽量落在通用流程/文本卡片/schema/离线校验上，不需要也不要在 Issue 上传私有数据或大文件。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 建议涉及的区域
+      options:
+        - 问题卡/配方卡字段或 schema
+        - 模板与贡献流程（Issue/PR/审查）
+        - 状态、证据与引用/credit 规则
+        - 校验脚本/测试/CI
+        - 文档、示例与中英文体验
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题/目前哪里不方便
+      description: 面向不会写代码的用户？审稿者？维护者？请描述场景与痛点
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议的方案
+      description: 期望的字段/流程/校验行为或示例（可附最小可公开 YAML/伪代码）
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案/取舍（可选）
+      description: 例如兼容性、维护成本、是否影响已核验证据或现有算例索引
+    validations:
+      required: false
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: 你愿意参与实现/测试吗？
+      options:
+        - 愿意参与 PR（文档/模板/校验/测试）
+        - 愿意参与讨论与试用
+        - 暂时只提建议
+      default: 2
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 公开自查（必须勾选）
+      options:
+        - label: "我确认建议中不含私有/受控/未公开数据、本机路径、密钥、个人敏感信息或未授权第三方材料。"
+          required: true

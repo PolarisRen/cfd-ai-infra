@@ -1,0 +1,69 @@
+[project]
+name = "cfdautopipe"
+version = "1.3.0"
+description = "Deterministic local CFD workflow toolkit: validation, planning, run snapshots, reporting, read-only workbench and community problem/recipe library"
+readme = "README.md"
+authors = [{ name = "PolarisRen", email = "renpolaris30@gmail.com" }]
+license = { text = "GPL-3.0-or-later" }
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Programming Language :: Python :: 3",
+    "Operating System :: Microsoft :: Windows",
+    "Topic :: Scientific/Engineering",
+]
+requires-python = ">=3.10"
+dependencies = [
+    # pinned for reproducibility (see requirements-lock.txt for the full set)
+    "PyYAML==6.0.3",
+    # numpy backs the STL/OBJ preview + geometry analysis hot path (chunked
+    # parsing, vectorised normals/edges); range, not a pin, so it co-installs
+    # with other consumers (PyFluent et al. constrain numpy by range). The
+    # exact version is pinned in requirements-lock.txt for reproducibility.
+    "numpy>=2.0,<3",
+    # Web workbench prototype (webui/). DELIBERATELY in the main dependencies, not an
+    # optional extra: the ruling was that `pip install -e .` must be enough to see the
+    # interface, and an extra would leave the prototype un-runnable out of the box. This
+    # departs from the convention used for every other heavy dependency in this file
+    # (ansys/prime/mcp/report/viz are extras). Upper bound is <4, not a pin: 3.x is
+    # what the prototype was verified against, and a major bump is where breaking changes
+    # would arrive.
+    "nicegui>=3.18,<4",
+]
+
+[project.optional-dependencies]
+ansys = [
+    # pinned to the ANSYS 2025 R1 (25.1) verified against this project
+    "ansys-fluent-core==0.42.1",
+    # read-only validation of Fluent 2025R1 .msh.h5 (A1 surface-mesh checks)
+    "h5py>=3.10",
+    # protobuf must satisfy every ANSYS API package at once:
+    #   ansys-api-tools-filetransfer  -> >=5.29
+    #   ansys-api-meshing-prime       -> <7   (the binding constraint)
+    #   ansys-api-fluent (gencode)    -> >=3.19 (gencode 5.29, works on 6.x)
+    # so 5.29 <= protobuf < 7. grpcio-health-checking/reflection are held at
+    # 1.81.1 (the version ansys-fluent-core's own test extras pin) because
+    # 1.84.0 requires protobuf>=7.35.1 and cannot co-install with prime.
+    "protobuf>=5.29,<7",
+]
+# Ansys Prime Mesh (meshing kernel behind Fluent/ANSYS Meshing) - CFD meshing
+prime = ["ansys-meshing-prime==0.10.4"]
+# Ansys Mechanical automation (structural)
+mechanical = ["ansys-mechanical-core==0.12.12"]
+# expose CFDAutoPipe tools as a local MCP server
+mcp = ["mcp==2.2.0"]
+# generate the deliverable report (Word + figures); matplotlib is optional
+# (the report degrades to text-only when it is absent)
+report = ["python-docx==1.2.0", "matplotlib>=3.7"]
+viz = ["pyvista>=0.44"]
+
+[project.scripts]
+cfdautopipe = "cfdautopipe.cli:main"
+cfdautopipe-mcp = "cfdautopipe.mcp_server:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["cfdautopipe*"]

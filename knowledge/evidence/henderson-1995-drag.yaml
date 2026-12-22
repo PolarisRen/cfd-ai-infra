@@ -1,0 +1,260 @@
+schema: cfdautopipe.knowledge.evidence.v1
+source_id: HENDERSON-1995-DRAG
+items:
+- id: HENDERSON-1995-001
+  claim: >-
+    Henderson (1995) computes two-dimensional, time-dependent incompressible flow past
+    a circular cylinder of diameter d using a spectral element method with 202 elements
+    and an eighth-order polynomial basis (resolution selected from a convergence study
+    at Re = 190), solving the velocity and pressure systems directly in 64-bit
+    arithmetic. The Reynolds number is defined as Re = rho U_inf d / mu; forces are
+    decomposed into pressure and viscous drag components and a base-pressure
+    coefficient.
+  quote: >-
+    The specific case we are considering here is a circular cylinder of diameter d
+    immersed in a fluid with density rho and dynamic viscosity mu, moving at a free-stream
+    velocity of U_inf. These are the only parameters for an incompressible flow and the
+    combination Re = rho U_inf d / mu defines the Reynolds number. [...] The flowfield
+    is obtained by solving the two-dimensional, time-dependent Navier-Stokes equations.
+    These equations are solved approximately using a spectral element method with
+    resolution parameters (202 elements, 8th order polynomial basis) that were determined
+    from a convergence study at Re = 190, well above the range we are interested in. The
+    algebraic systems for the velocity and pressure were solved directly using 64-bit
+    arithmetic.
+  quote_note: >-
+    Transcribed from the article's printed pages 2102-2103 using the rendered page
+    images; the embedded PDF text layer is OCR-noisy (e.g. Greek letters and ligatures
+    garbled). Greek symbols and subscripts are written in ASCII/math notation and
+    hyphenation/whitespace normalized. The first and last sentences are on PDF p.2
+    (printed p.2102); the method sentences follow on the same page.
+  locator:
+    pdf_page: 2
+    printed_page: '2102'
+    section: Opening paragraphs and numerical method
+  support: direct
+  topics:
+  - cylinder-flow
+  - circular-cylinder
+  - two-dimensional
+  - laminar-flow
+  - spectral-element-method
+  - reynolds-number-definition
+  - drag-coefficient
+  - external-primary
+  scope: >-
+    Two-dimensional time-dependent laminar incompressible flow past an infinite
+    circular cylinder; spectral-element computations near the onset of vortex shedding
+    and at higher Re up to the range reported in the letter.
+  confidence: high
+  caveats: >-
+    Published AIP article copy from CaltechAUTHORS (green OA); the PDF has an AIP cover
+    sheet plus three printed pages (2102-2104). This is a short Letter/Brief
+    Communication: the numerical method is summarized and details are referred to other
+    works. The flow is two-dimensional and laminar (no turbulence model); it is an
+    idealized cylinder, not a finite-span or wind-tunnel experiment. The local text layer
+    is OCR-noisy; the quote and Table I were checked against page images.
+  status: verified
+  checked: '2026-12-20'
+
+- id: HENDERSON-1995-002
+  claim: >-
+    Henderson's spectral-element computations locate the onset of temporal instability
+    (vortex shedding) at Re1 = 46 +/- 1 (hysteresis cross-over between Re = 45 and 50),
+    and the next critical Reynolds number for absolute linear instability to
+    three-dimensional disturbances at Re2 = 188.5 +/- 1. Above Re1 the calculation
+    converges to the time-periodic two-dimensional shedding solution; forces are then
+    averaged over one shedding cycle. Re = 100 is therefore in the 2D laminar shedding
+    regime between these two thresholds in this ideal framework.
+  quote: >-
+    The cross-over falls between Re = 45 and 50, and agrees nicely with the critical
+    value Re1 = 46 +/- 1 obtained both in experimental observations and numerical
+    stability calculations. [...] The distinct change from a steady to unsteady wake is
+    also shown clearly by the plot of base pressure in Fig. 2. This figure includes
+    careful experimental measurements by Williamson and Roshko that support the
+    simulations and illustrate the importance of the second dashed line: it marks the
+    next critical Reynolds number, Re2 = 188.5 +/- 1, where the wake becomes (absolutely)
+    linearly unstable to three-dimensional disturbances. [...] For these cases all
+    quantities are averaged over one shedding cycle, and mean values are shown as open
+    symbols in the figures.
+  quote_note: >-
+    Transcribed from PDF p.3 (printed p.2103) and checked against the rendered page
+    image; the OCR text layer misreads +/- and subscripts. Greek/math symbols and
+    subscripts are normalized to linear notation, and ' [...] ' marks omitted text.
+    Re1/Re2 labels are the figure annotations visible on PDF p.4 (Fig. 2) and the text.
+  locator:
+    pdf_page: 3
+    printed_page: '2103'
+    section: Text accompanying Figs. 1-2 (also Fig. 2 on PDF p.4 / printed p.2104)
+    figure: Figures 1-2
+  support: direct
+  topics:
+  - cylinder-flow
+  - onset-of-vortex-shedding
+  - critical-reynolds-number
+  - three-dimensional-instability
+  - laminar-vortex-shedding
+  - time-averaging
+  - external-primary
+  scope: >-
+    Critical Reynolds numbers and regime boundaries for Henderson's 2D incompressible
+    circular-cylinder computations and cited stability/experimental observations;
+    establishes that Re = 100 lies in the laminar 2D shedding regime (Re1 < Re < Re2).
+  confidence: high
+  caveats: >-
+    Idealized infinite-cylinder thresholds; real wind-tunnel onset depends on
+    disturbance level/end conditions. Re2 = 188.5 +/- 1 refers to absolute linear
+    instability to three-dimensional disturbances, not loss of 2D vortex shedding.
+    The paper's time-dependent solutions are 2D; it does not compute 3D saturated states
+    here. Values are quoted from Henderson's own text/figure; his statement that
+    experiments support the thresholds is a literature citation, not new experiments
+    reported in this Letter.
+  status: verified
+  checked: '2026-12-20'
+
+- id: HENDERSON-1995-003
+  claim: >-
+    Henderson represents his computed drag curves by simple empirical fits: a
+    two-parameter power law f(x) = a0 / x^a1 for skin-friction drag and for steady-wake
+    pressure forces, and a four-parameter form f(x) = a0 - a1 x^a2 exp(a3 x) for
+    time-averaged pressure forces in the unsteady (vortex-shedding) regime. He cautions
+    that these are simply fits to the measured data and are not derived from or
+    necessarily related to the Navier-Stokes equations.
+  quote: >-
+    Measurements from the simulations are accurately reproduced by the following simple
+    functions. First is a two parameter fit (power law) for skin friction and steady
+    pressure forces: f(x) = a0 / x^a1. (3) In the unsteady case, time-averaged pressure
+    forces can be represented by the four parameter fit: f(x) = a0 - a1 x^a2 exp(a3 x).
+    (4) The coefficients and corresponding chi-squared error, listed in Table I, were
+    computed using a maximum likelihood estimator. Keep in mind these are simply fits to
+    the measured data, and are not derived from or necessarily related to the
+    Navier-Stokes equations.
+  quote_note: >-
+    Transcribed from PDF p.3 (printed p.2103) and checked against the rendered page
+    image; equations (3)-(4) are rendered in linear notation with '^' for exponents.
+    Ligatures/spacing normalized. 'measured data' refers to the simulation data in this
+    Letter.
+  locator:
+    pdf_page: 3
+    printed_page: '2103'
+    section: Text below Fig. 1, equations (3)-(4)
+  support: direct
+  topics:
+  - cylinder-flow
+  - drag-coefficient
+  - base-pressure
+  - empirical-correlation
+  - curve-fit
+  - external-primary
+  scope: >-
+    Functional forms used by Henderson (1995) to summarize simulated drag components
+    of 2D flow past a circular cylinder; coefficients in Table I (HENDERSON-1995-004).
+  confidence: high
+  caveats: >-
+    Empirical fits valid only over the simulated range and with the tabulated
+    chi-squared errors; not first-principles laws and not raw data points. The lower
+    (vortex-shedding) block uses the power law for CDf while CDp and -Cpb use the
+    four-parameter form. Re=100 lies in the vortex-shedding block (Re > Re1 = 46 +/- 1).
+  status: verified
+  checked: '2026-12-20'
+
+- id: HENDERSON-1995-004
+  claim: >-
+    Henderson's Table I lists the following coefficients (the chi-squared error column
+    is reproduced as printed). Steady wake (upper block, power law f = a0/x^a1):
+    CDf a0 = 5.6106, a1 = 0.6400, chi^2 = 9.8e-7; CDp a0 = 2.8676, a1 = 0.2815,
+    chi^2 = 1.1e-5; -Cpb a0 = 1.0521, a1 = 0.1854, chi^2 = 3.8e-6. Vortex shedding
+    (lower block): CDf a0 = 2.5818, a1 = 0.4369, chi^2 = 4.7e-6 (power law, a2/a3 not
+    used); CDp a0 = 1.4114, a1 = 0.2668, a2 = 0.1648, a3 = -3.375e-3, chi^2 = 3.7e-5;
+    -Cpb a0 = 1.7826, a1 = 1.6575, a2 = -0.0427, a3 = -2.660e-3, chi^2 = 2.5e-4.
+  quote: >-
+    TABLE I. Functional forms for each of the drag curves: (upper) steady wake,
+    (lower) vortex shedding.
+    Drag curve a0 a1 a2 a3 chi^2 error
+    CDf 5.6106 0.6400 . . 9.8x10^-7
+    CDp 2.8676 0.2815 . . 1.1x10^-5
+    -Cpb 1.0521 0.1854 . . 3.8x10^-6
+    CDf 2.5818 0.4369 . . 4.7x10^-6
+    CDp 1.4114 0.2668 0.1648 -3.375x10^-3 3.7x10^-5
+    -Cpb 1.7826 1.6575 -0.0427 -2.660x10^-3 2.5x10^-4
+  quote_note: >-
+    Transcribed from Table I on PDF p.4 (printed p.2104) by visual inspection of the
+    rendered page image (the embedded OCR text of the table is garbled). Dots are the
+    printed blanks (parameters not used in the two-parameter row); the original prints
+    subscripts and times-ten powers, rendered here in linear notation.
+  locator:
+    pdf_page: 4
+    printed_page: '2104'
+    section: Table I (fits defined in equations (3)-(4) on PDF p.3)
+    table: Table I
+  support: direct
+  topics:
+  - cylinder-flow
+  - drag-coefficient
+  - base-pressure
+  - empirical-correlation
+  - table-values
+  - external-primary
+  scope: >-
+    Coefficients of Henderson's empirical drag/base-pressure correlations for 2D
+    circular-cylinder flow, upper block steady wake and lower block periodic vortex
+    shedding.
+  confidence: high
+  caveats: >-
+    Coefficients are empirical maximum-likelihood fits to the 1995 simulations, with
+    the printed chi-squared errors; they are not direct measurements and not a unique
+    universal correlation. Only the power law uses the first two coefficients for CDf.
+    The signs of a3 and a2 in the lower block are negative as printed and matter when
+    evaluating exp(a3 x). Accuracy for any particular Re must be judged from the fit
+    error and scatter; our Re = 100 evaluation is the separate inference card
+    HENDERSON-1995-005.
+  status: verified
+  checked: '2026-12-20'
+
+- id: HENDERSON-1995-005
+  claim: >-
+    Evaluating Henderson's lower-block (vortex-shedding) fits from Table I at Re = 100
+    gives CDf = 2.5818 * 100^(-0.4369) = 0.3452 (skin friction), CDp = 1.4114 -
+    0.2668 * 100^0.1648 * exp(-3.375e-3 * 100) = 1.0048 (pressure drag), hence
+    CD = CDf + CDp = 1.3500, and -Cpb = 1.7826 - 1.6575 * 100^(-0.0427) *
+    exp(-2.660e-3 * 100) = 0.7390. These are this review's arithmetic evaluations of
+    Henderson's published empirical fits, not a tabulated Re = 100 result in the paper.
+    They sit above Qu et al.'s (2013) D2 values (CD = 1.315, CDp = 0.979, -Cpb = 0.703)
+    by about 2.7%, 2.6% and 5.1%, respectively.
+  quote: >-
+    Lower-block fits applied at Re = 100: CDf = 2.5818 * Re^(-0.4369);
+    CDp = 1.4114 - 0.2668 * Re^0.1648 * exp(-3.375e-3 * Re);
+    -Cpb = 1.7826 - 1.6575 * Re^(-0.0427) * exp(-2.660e-3 * Re).
+  quote_note: >-
+    Derived by this review from the Table I coefficients (HENDERSON-1995-004) and
+    equations (3)-(4) (HENDERSON-1995-003): 100^0.1648 = 2.1358, exp(-0.3375) =
+    0.71356; 100^(-0.0427) = 0.8209, exp(-0.2660) = 0.76647. Quote field is the
+    evaluated expression, not a verbatim sentence.
+  locator:
+    pdf_page: 4
+    printed_page: '2104'
+    section: Evaluation of Table I lower-block fits at Re = 100 (fits defined on PDF p.3 / printed p.2103)
+    table: Table I
+  support: inference
+  topics:
+  - cylinder-flow
+  - re-100
+  - drag-coefficient
+  - base-pressure
+  - derived-value
+  - empirical-correlation
+  - external-primary
+  scope: >-
+    Arithmetic estimates at Re = 100 from Henderson's (1995) empirical drag and base-
+    pressure fits for the 2D laminar vortex-shedding regime.
+  confidence: medium
+  caveats: >-
+    This is a derived estimate, not a primary tabulated datum; rounding and the small
+    chi-squared fit residuals apply. The values are sensitive to the printed fit
+    coefficients and to using the vortex-shedding (lower) rather than steady-wake
+    block. Difference from Qu et al. 2013 D2 is consistent with scatter among 1995-2013
+    numerical correlations/simulations; it should be presented as a literature range
+    (about 1.31-1.35 for CD at Re = 100 across these sources), not as one exact value
+    or as an acceptance tolerance. Fits are 2D laminar ideal-cylinder results; no
+    experimental uncertainty is implied.
+  status: verified
+  checked: '2026-12-20'

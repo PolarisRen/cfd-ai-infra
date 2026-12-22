@@ -1,0 +1,72 @@
+schema: cfdautopipe.community.problem.v1
+id: simple-test-geometry-generation
+title: "简单测试几何的程序化生成：封闭圆柱、开口圆柱与 T 形三通/开口壳"
+status: draft
+status_reason: >-
+  种子问题卡：根据用户/维护者要求，将简单测试几何的通用生成方法沉淀到社区库；
+  当前仓库未发现原始生成脚本或来源映射，定义与验收范围待领域维护者评审，故为 draft。
+problem_type: method
+domain: [geometry_modeling, mesh_generation, cfd_preprocessing]
+summary: >-
+  为 CFD 网格/封盖/边界命名等测试提供可参数化生成的三类简单几何：带端盖封闭圆柱、开口圆柱、
+  T 形三通开口壳；只记录通用生成方法，不包含或再分发示例 STL 文件本身。
+regime: >-
+  CAD/几何建模与预处理（非流场求解 regime）；面向 Gmsh（OpenCASCADE 内核）或等效支持 OCC 的参数化脚本；
+  输出为三维 STL 表面三角网格；坐标使用一致的任意单位，不绑定具体求解器。
+governing_equations: >-
+  无流体控制方程；几何由解析参数定义：圆柱半径 R、长度 L 与封盖策略；
+  T 形三通由主管/支管半径、长度、轴线位置/方向及端部处理策略定义。
+nondimensional_groups:
+  - "相对几何参数（如 L/R、支管与主管半径比、交汇位置/长度、薄壳壁厚比）由生成脚本使用者自选"
+  - "离散参数：特征网格尺寸 h 或弦高/角度容差；导出前记录"
+geometry: >-
+  三类简单测试几何的通用定义：
+  (1) 封闭圆柱：圆筒侧壁 + 两端端盖封闭（可作为封闭体/水密壳体测试）；
+  (2) 开口圆柱：仅有圆筒侧壁或去掉端盖的开口壳体，设计端部保留开口边界；
+  (3) T 形三通/开口壳：主管与垂直支管相交的 T 形通道/壳体，按设计在端部开口（或按需求构建薄壳）。
+  具体半径、长度、支管位置、壁厚/封盖策略与三角化容差均由生成方法参数决定；
+  本卡不代表示例 STL 的精确尺寸或原始制作过程，示例 STL 不进入公开库。
+boundary_conditions: >-
+  非流场边界条件；只涉及几何边界/面组语义：封闭圆柱的端盖与侧壁、开口圆柱的两端开口边界、
+  T 形三通的主管/支管端口；若用于 CFD/封盖/边界命名测试，需在生成脚本中预先定义并记录面/区域命名约定，
+  不要依赖导入后从几何猜名字。
+fluid_properties: "不适用（纯几何/网格前处理）。后续若用于流场测试，物性与物理边界由对应问题/配方另行定义；本卡不含求解结果。"
+target_quantities:
+  - name: generated_geometry_quality
+    definition: >-
+      生成后的几何/STL 检查结果：三角形数、包围盒、体积/面积（若适用）、水密性/流形性、
+      开口边界数量、法向一致性、面/区域命名映射
+    unit: null
+    note: "不同 Gmsh/OpenCASCADE 版本与离散设置会改变三角化细节；按设计意图判定，不要求与某个示例 STL 逐面一致"
+  - name: parameter_record
+    definition: >-
+      生成输入记录：半径/长度/支管位置、封盖策略或壁厚、网格尺寸或弦高/角度容差、
+      软件/内核版本、导出格式与文件校验摘要
+    unit: null
+    note: "可复现性依赖完整记录；坐标单位制须自洽"
+acceptance: >-
+  待确认：没有原始 STL 的生成脚本或权威参数，不能对原始 STL 做逐字节/逐面复现验收。
+  可按设计意图做基本验证：封闭模型应闭合、无开放/非流形边（按实体/水密壳体构建时）；
+  开口模型应按设计保留端部开口边界且无意外裂缝/碎片；STL 非空、三角形数/字节数自洽、坐标有限、法向/绕向一致；
+  面组/命名映射可追溯。示例 STL 不作为必须一致的黄金文件，网格/离散差异不作为物理验收证据。
+known_pitfalls:
+  - "把本卡当作示例 STL 的原始生成脚本、参数表或来源声明；当前仓库未发现对应生成脚本或来源映射。"
+  - "把开口圆柱或 T 形三通误封成封闭体，或反过来把封闭圆柱漏封端盖；先按设计意图检查开放边界。"
+  - "OpenCASCADE 布尔融合/切割后残留碎片、重复面或非流形边；布尔后需检查有效实体/壳体并清理模型。"
+  - "STL 不携带稳定的 CFD zone 命名和完整单位信息；不要在导入网格后靠猜面名，也不要把三角面数量当网格无关性证据。"
+  - "顶点合并/坐标量化/法向绕向可能随导出器或版本变化；验证规则应容忍离散差异，保留参数与工具版本。"
+  - "把通用生成方法误当成已经运行/已验证的程序；本卡为 draft，验证证据须另附。"
+related_evidence: []
+related_cases: []
+related_recipes: [test-geometry-procedural-generation]
+authors: ["PolarisRen"]
+source: >-
+  种子：根据用户/维护者关于简单测试几何的说明与当前仓库只读盘点整理（未发现原始生成脚本或来源映射）；
+  仅通用方法问题定义，不含或再分发示例 STL 文件。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；不包含或再分发示例 STL 文件。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-22'
+updated: '2026-12-22'
+tags: [geometry, gmsh, opencascade, parametric, stl, test-fixture, draft]

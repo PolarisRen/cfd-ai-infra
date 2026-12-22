@@ -1,0 +1,71 @@
+# 二维 Re=100 圆柱绕流：通用入口配置样例（真实 2D 层流瞬态试算）
+# 物理设置：D=1 m, U=1 m/s, rho=1 kg/m3, mu=0.01 Pa*s => Re=rho*U*D/mu=100
+# 网格：Fluent Meshing 2D fine mesh（125,356 三角形，最小正交质量 0.662），经一次性
+#       mesh-prep 把合并边界分离/命名为 inlet/outlet/top/bottom/cylinder 后保存为
+#       未求解 solver case（原始网格与 prep 记录见 data/runs/route_2d/cylinder_re100/）。
+name: cylinder2d_re100
+dimension: 2d
+mesh_mode: manual
+case_file: "../data/runs/route_2d/cylinder_re100/mesh_prepared/cylinder_re100_fine_named.cas.h5"
+geometry:
+  file: ""
+  units: m
+mesh:
+  engine: auto
+  method: auto
+fluid:
+  model: pressure-based
+  viscosity_model: laminar
+  time: transient
+  density: 1.0
+  viscosity: 0.01
+  temperature: 300.0
+  operating_pressure: 0.0
+  energy: false
+boundary:
+  boundaries:
+    inlet:
+      type: velocity-inlet
+      magnitude: 1.0
+      # 通用 3 分量写法；2D 求解器只暴露 2 个 flow_direction 分量，第三分量=0 时由 boundary 自动跳过
+      direction: [1.0, 0.0, 0.0]
+      initial_gauge_pressure: 0.0
+    outlet:
+      type: pressure-outlet
+      gauge_pressure: 0.0
+    cylinder:
+      type: wall
+      no_slip: true
+    top:
+      type: symmetry
+    bottom:
+      type: symmetry
+solve:
+  # 瞬态：每个时间步 20 个内迭代（Fluent max_iterations_per_time_step）；
+  # 通用入口 run_fluent_plan 的 per-step driver 把 max_iterations 当作“时间步数”推进：
+  # 600 步 × 0.05 s = 30 s 物理时间（约 5 个 St~0.165 的涡脱落周期）。
+  max_iterations: 600
+  transient_time_step: 0.05
+  parallel: 2
+  initialize: hybrid
+  p_v_coupling: PISO
+  pyfluent_overrides:
+    solution.methods.transient_formulation: unsteady-2nd-order
+  convergence:
+    residuals: 1.0e-5
+results:
+  fields: [pressure, velocity]
+  export_formats: [csv]
+  forces: [cylinder]
+  reference:
+    velocity: 1.0
+    density: 1.0
+    area: 1.0
+    length: 1.0
+    lift_axis: y
+    drag_axis: x
+  save_format: h5
+report:
+  auto: true
+  format: docx
+output_dir: "../data/runs/route_2d/cylinder_re100/workflow_trial"

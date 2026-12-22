@@ -1,0 +1,79 @@
+schema: cfdautopipe.community.problem.v1
+id: finite-wing-naca0012-3d
+title: "三维有限展长 NACA 0012 矩形翼（Re_c=1000）：时均升阻力与有限翼效应"
+status: draft
+status_reason: >-
+  种子问题卡：由已核验文献主题与 EV-ID 整理；问题定义/验收仍待领域维护者评审，
+  且没有已验证配方（仅一条 proposed 的高保真求解思路），故为 draft。
+problem_type: benchmark
+domain: [fluid_mechanics, aerodynamics, external_flow, finite_wing]
+summary: >-
+  三维不可压 NACA 0012 矩形有限翼在 Re_c=1000 的低 Re 数值基准（Pandi & Mittal 2023）：
+  如半展弦比 sAR=5（全 AR=10）、α=14° 的时均 CL/CD；注意它是三维非定常 DNS 基准，
+  不是高 Re RANS 验收阈值或实验验证。
+regime: >-
+  三维、不可压、低 Re（Re_c = U_inf*c/nu = 1000）、非定常涡脱落/翼尖涡；
+  文献为解析尺度直接数值模拟（无 RANS/LES 模型）。与工程高 Re（Re≈1e6–1e7）可压缩 RANS 差异很大。
+governing_equations: >-
+  三维不可压 Navier–Stokes 方程 + 连续性方程；
+  文献采用稳定化有限元（SUPG/PSPG）与二阶 Crank–Nicolson 时间推进、GMRES；
+  升力/阻力由翼面积分得到。
+nondimensional_groups:
+  - "Re_c = U_inf*c/nu = 1000（c 为弦长，U_inf 为均匀来流速度）"
+  - "半展弦比 sAR = b/(2c)；全展弦比 AR = b/c = 2*sAR（不要混用）"
+  - "攻角 α（度）；CL、CD 按文献参考面积与来流动压定义"
+geometry: >-
+  NACA 0012 翼型、矩形翼、展长 b、弦长 c；文献研究 0.25 ≤ sAR ≤ 7.5（全 AR≈0.5–15）、
+  0° ≤ α ≤ 14°。推荐可对照点：sAR=5（全 AR=10，b=10c）、α=14°。
+  多数算例采用半展模型 + 中展对称面（作者用全展核验对称性）；EEW（end-to-end wing）是类 2D 参考，
+  不是有限翼基准。翼尖几何/端板条件须与基准一致。
+boundary_conditions: >-
+  均匀来流、翼面无滑移、零应力出口；文献域上游 4.5c、下游 15.5c、侧向 10c；
+  翼尖到侧向边界距离 Lz 随 sAR 变化（sAR=5 时 10c，sAR=1.25 时 3c）。
+  需记录半展/全展、对称面、翼尖边界距离与是否存在风洞壁；文献未系统报告域尺寸敏感性。
+fluid_properties: >-
+  不可压牛顿流体，取常数 rho、nu 使 Re_c=1000；
+  温度、可压缩性、来流湍流度与转捩不在该低 Re 理想来流 DNS 基准内。
+target_quantities:
+  - name: CL_time_mean
+    definition: "翼面时均升力系数（按文献参考面积/速度/弦长与统计窗口；需确认时均/脉动口径）"
+    unit: null
+    note: "推荐点 sAR=5、α=14°：M3/M4/M5 = 0.5298/0.5273/0.5255；M3–M5 是网格离散指示，不是实验误差"
+  - name: CD_time_mean
+    definition: "翼面时均阻力系数（压差/摩擦按文献定义）"
+    unit: null
+    note: "同点 M3/M4/M5 = 0.2178/0.2172/0.2167；sAR=1.25、α=5° 定常点 M6/M7: CL=0.154/0.153, CD=0.122/0.123"
+acceptance: >-
+  待配方与维护者确认；建议同工况（Re_c=1000、sAR=5/全 AR=10、α=14°）对照 Pandi & Mittal (2023) Table 3：
+  M4 时均 CL=0.5273、CD=0.2172；M3–M5 离散范围 CL=0.5255–0.5298、CD=0.2167–0.2178。
+  这是数值计算的网格离散指示，不是实验误差条，也不是通用容差；须用真三维非定常解析尺度模拟并检查
+  统计窗口/翼尖涡/展向载荷。低 Re 数值基准不得外推为高 Re RANS 或实验验证阈值；
+  Cl_rms/Cd_rms 的表头归一化口径未明，先核对再比较。
+known_pitfalls:
+  - "把半展弦比 sAR=b/(2c) 与全展弦比 AR=b/c 混淆（sAR=5 对应 AR=10）。"
+  - "用 EEW、二维翼型或准三维结果冒充有限翼；必须是真三维有限展长翼并解析翼尖涡。"
+  - "把 Re_c=1000 低 Re 数值 DNS 基准当作高 Re（1e6–1e7）工程 RANS 的验收阈值或实验验证。"
+  - "忽略半展模型/镜像对称面与全展模型、翼尖到侧向边界距离及阻塞；文中未系统报告域敏感性。"
+  - "未统一时均/脉动统计窗口、CL/CD 参考量、Cl_rms/Cd_rms 归一化与定常/非定常判别。"
+  - "把网格离散范围当实验误差条，或在未核验前引用二手转引值/线索（Edstrand 等、低质量候选）。"
+related_evidence:
+  - PANDI-MITTAL-2023-001
+  - PANDI-MITTAL-2023-002
+  - PANDI-MITTAL-2023-003
+  - PANDI-MITTAL-2023-004
+  - PANDI-MITTAL-2023-005
+  - PANDI-MITTAL-2023-006
+  - PANDI-MITTAL-2023-007
+related_cases: []
+related_recipes: [naca0012-finite-wing-3d-dns-proposed]
+authors: ["PolarisRen"]
+source: >-
+  种子：由 knowledge/topics/cylinder-re100-and-finite-wing-benchmarks.md 与已核验 EV-ID
+  （Pandi & Mittal 2023）整理；不含私有数据或未核验数值。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；文献事实只通过已核验 EV-ID 与短摘要引用，不复制原文全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [finite-wing, naca0012, re1000, dns, 3d, benchmark]

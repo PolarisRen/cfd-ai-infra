@@ -1,0 +1,88 @@
+schema: cfdautopipe.community.problem.v1
+id: cylinder-re100-2d
+title: "二维圆柱绕流 Re=100：时均阻力、升力脉动与涡脱落频率"
+status: draft
+status_reason: >-
+  种子问题卡：由已核验文献主题与现有本地算例诊断整理；问题定义与验收范围待领域维护者评审，
+  且尚无已验证配方，因此为 draft（不是 reviewed/verified）。
+problem_type: benchmark
+domain: [fluid_mechanics, external_flow, bluff_body]
+summary: >-
+  二维不可压层流圆柱绕流在 Re=100 的周期涡脱落基准：对照时均 CD、升力 rms/幅值、St 与回流区长度；
+  现有本地 Fluent 试算仅诊断、未周期饱和、未验收。
+regime: >-
+  二维、不可压、层流、非定常周期涡脱落；Re = rho*U*D/mu = 100；理想均匀来流。
+  定常 RANS、可压缩/三维效应或未饱和启动瞬态不属于该基准。
+governing_equations: >-
+  二维不可压 Navier–Stokes 方程 + 连续性方程（层流，无湍流模型）；
+  阻力/升力由圆柱壁面压力与黏性应力积分得到。
+nondimensional_groups:
+  - "Re = rho*U*D/mu = 100（D 为圆柱直径，U 为均匀来流速度）"
+  - "CD = FD/(0.5*rho*U^2*D)，CL = FL/(0.5*rho*U^2*D)（二维按单位展长）"
+  - "St = f_s*D/U（f_s 为涡脱落主频）"
+  - "以直径 D 无量纲的域高 H/D、回流区长度 Lc/D"
+geometry: >-
+  二维圆柱，直径 D（可令 D=1 m）；计算域尺寸与圆柱位置必须记录为验收变量。
+  Qu 等文献基准用正方形域 H×H（上下/左右远场边界距圆心 H/2），并比较 H=120D 与 H=200D 等；
+  域大小/侧边界不是普适常数。
+boundary_conditions: >-
+  圆柱无滑移；均匀来流入口；出口与上下/侧边界类型必须明确。
+  Qu 等基准使用自由来流侧边界 + 对流出口，不等价于对称、周期或有限风洞壁面条件；
+  初始化/启动方式与统计窗口也须记录。
+fluid_properties: >-
+  不可压牛顿流体，rho 与 mu（或 nu）取常数并满足 Re=100；
+  来流温度、可压缩性、来流湍流度不在该低 Re 层流基准内（待具体配方确认）。
+target_quantities:
+  - name: CD_mean
+    definition: "充分发展周期涡脱落态内、对足够多个脱落周期做时间平均的总阻力系数（压差+摩擦）"
+    unit: null
+    note: "不是某个瞬时值或启动瞬态窗口均值；须说明统计周期数与窗口"
+  - name: CL_rms_or_amplitude
+    definition: "升力系数脉动的 rms 或准正弦幅值"
+    unit: null
+    note: "rms 与峰值振幅/峰峰值不同；准正弦幅值约 sqrt(2)*rms，禁止混用"
+  - name: St
+    definition: "由升力时程主频 f_s 得到的无量纲涡脱落频率 St=f_s*D/U（注明 FFT/零穿越/峰值法）"
+    unit: null
+    note: "须在周期饱和后提取，区分启动瞬态频率与脱落主频"
+  - name: Lc_wake_length
+    definition: "尾迹回流区闭合长度，以 D 无量纲（如中心线时均速度第二次过零，定义须一致）"
+    unit: null
+    note: "强烈依赖统计窗口与尾迹定义；需注明采样与拟合方法"
+acceptance: >-
+  待具体配方与维护者确认；文献离散范围只作对照，不是自动阈值。
+  Qu et al. (2013) 已核验数值研究在 Re=100 给出约 CD=1.31–1.33、St≈0.164–0.166、
+  CL′(rms)≈0.21–0.23（对应幅值约 0.30–0.32）、Lc≈1.41–1.49（数值离散范围，不是实验误差条）。
+  Henderson (1995) 经验式的 Re=100 评估 CD≈1.35 属推断卡，定义/条件与 Qu 不同。
+  必须在同一 Re 定义、二维层流、周期饱和统计下自行复核，并以网格/时间步/统计窗口证据验收；
+  未满足时只能标 diagnostic_only 或 draft。
+known_pitfalls:
+  - "把 CL′ rms 当作峰值振幅或峰峰值（幅值≈sqrt(2)*rms，峰峰值再乘 2）。"
+  - "把未周期饱和的启动瞬态或短窗口均值当验收结果（本地 Fluent 试算即为反例）。"
+  - "域过小、侧边界/出口类型或阻塞不同会改变 CD 与 CL′；文献的 H=120D 结论不可无条件外推。"
+  - "未记录入口/出口距离、压力参考点、力正方向与积分定义。"
+  - "把二手转引、经验式推断或未核验数值当成一级原文表格值或自动阈值。"
+related_evidence:
+  - QU-2013-001
+  - QU-2013-002
+  - QU-2013-004
+  - QU-2013-005
+  - QU-2013-006
+  - QU-2013-007
+  - QU-2013-008
+  - QU-2013-009
+  - HENDERSON-1995-004
+  - HENDERSON-1995-005
+related_cases: [cylinder2d_re100]
+related_recipes: [cyl-re100-2d-fluent-diagnostic, cyl-re100-2d-lit-fvm-qu2013]
+authors: ["PolarisRen"]
+source: >-
+  种子：由 knowledge/topics/cylinder-re100-and-finite-wing-benchmarks.md（已核验文献汇总）
+  与 cases/catalog.yaml::cylinder2d_re100 整理；不含私有数据。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；外部文献事实仅引用已核验 EV-ID 与短摘要，不复制原文全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [cylinder, re100, laminar, vortex-shedding, 2d, benchmark]

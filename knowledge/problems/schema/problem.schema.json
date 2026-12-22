@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cfdautopipe.community.problem.v1.schema.json",
+  "title": "CFDAutoPipe community problem card (what is the physical question?)",
+  "type": "object",
+  "required": [
+    "schema", "id", "title", "status", "status_reason", "problem_type", "domain",
+    "summary", "regime", "governing_equations", "nondimensional_groups", "geometry",
+    "boundary_conditions", "fluid_properties", "target_quantities", "acceptance",
+    "known_pitfalls", "related_evidence", "related_cases", "related_recipes",
+    "authors", "source", "license", "license_note", "reviewed_by", "reviewed_at",
+    "created", "updated", "tags"
+  ],
+  "properties": {
+    "schema": {"const": "cfdautopipe.community.problem.v1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{2,63}$"},
+    "title": {"type": "string", "minLength": 1},
+    "status": {"enum": ["proposed", "draft", "reviewed", "verified", "deprecated"]},
+    "status_reason": {"type": "string", "minLength": 1},
+    "problem_type": {"enum": ["benchmark", "application", "method", "open_question"]},
+    "domain": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "summary": {"type": "string", "minLength": 1},
+    "regime": {"type": "string", "minLength": 1},
+    "governing_equations": {"type": "string", "minLength": 1},
+    "nondimensional_groups": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "geometry": {"type": "string", "minLength": 1},
+    "boundary_conditions": {"type": "string", "minLength": 1},
+    "fluid_properties": {"type": "string", "minLength": 1},
+    "target_quantities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "definition"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "definition": {"type": "string", "minLength": 1},
+          "unit": {"type": ["string", "null"]},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "acceptance": {"type": "string", "minLength": 1},
+    "known_pitfalls": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "related_evidence": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "related_cases": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "related_recipes": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "authors": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+    "source": {"type": "string", "minLength": 1},
+    "license": {"enum": ["pending", "CC-BY-4.0", "CC0-1.0", "GPL-3.0-or-later", "GPL-3.0-only", "other"]},
+    "license_note": {"type": "string"},
+    "reviewed_by": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "reviewed_at": {"type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "created": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "updated": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "tags": {"type": "array", "items": {"type": "string", "minLength": 1}}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"enum": ["reviewed", "verified"]}}, "required": ["status"]},
+      "then": {
+        "properties": {
+          "reviewed_by": {"type": "array", "minItems": 1},
+          "reviewed_at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+        }
+      }
+    }
+  ]
+}

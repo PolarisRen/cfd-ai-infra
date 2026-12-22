@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cfdautopipe.cases.catalog.v1.schema.json",
+  "title": "CFDAutoPipe unified case catalog (cases/catalog.yaml)",
+  "description": "Case index only; literature sources/evidence stay in knowledge/.",
+  "type": "object",
+  "required": ["schema", "updated", "status_enum", "status_labels", "cases"],
+  "properties": {
+    "schema": {"const": "cfdautopipe.cases.catalog.v1"},
+    "updated": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "status_enum": {
+      "type": "array",
+      "const": ["draft", "in_progress", "diagnostic_only", "verified", "reference"]
+    },
+    "status_labels": {
+      "type": "object",
+      "required": ["draft", "in_progress", "diagnostic_only", "verified", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "draft": {"const": "草稿（待导入/未开始）"},
+        "in_progress": {"const": "进行中（未验收）"},
+        "diagnostic_only": {"const": "仅诊断（未验收）"},
+        "verified": {"const": "已验收"},
+        "reference": {"const": "外部基准"}
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/caseEntry"}
+    }
+  },
+  "$defs": {
+    "caseEntry": {
+      "type": "object",
+      "required": [
+        "id", "title", "status", "status_label", "category", "tags",
+        "physics", "geometry", "mesh", "solver", "result_summary",
+        "entry_yaml", "knowledge_card", "project_dir", "importable", "updated"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+        "title": {"type": "string", "minLength": 1},
+        "status": {
+          "enum": ["draft", "in_progress", "diagnostic_only", "verified", "reference"]
+        },
+        "status_label": {
+          "enum": [
+            "草稿（待导入/未开始）",
+            "进行中（未验收）",
+            "仅诊断（未验收）",
+            "已验收",
+            "外部基准"
+          ]
+        },
+        "category": {"type": "string", "minLength": 1},
+        "tags": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "physics": {"type": "string", "minLength": 1},
+        "geometry": {"type": "string", "minLength": 1},
+        "mesh": {"type": "string", "minLength": 1},
+        "solver": {"type": "string", "minLength": 1},
+        "result_summary": {"type": "string", "minLength": 1},
+        "entry_yaml": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Repo-relative POSIX path to the entry YAML, or null."
+        },
+        "knowledge_card": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Repo-relative path to an existing knowledge topic/source card; never copies evidence into the case index."
+        },
+        "project_dir": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "Repo-relative project directory (e.g. projects/<id>), or null."
+        },
+        "importable": {
+          "type": "boolean",
+          "description": "True only when a local project entry exists and can receive/register user inputs."
+        },
+        "updated": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "draft"}}, "required": ["status"]},
+          "then": {"properties": {"status_label": {"const": "草稿（待导入/未开始）"}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "in_progress"}}, "required": ["status"]},
+          "then": {"properties": {"status_label": {"const": "进行中（未验收）"}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "diagnostic_only"}}, "required": ["status"]},
+          "then": {"properties": {"status_label": {"const": "仅诊断（未验收）"}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "verified"}}, "required": ["status"]},
+          "then": {"properties": {"status_label": {"const": "已验收"}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "reference"}}, "required": ["status"]},
+          "then": {"properties": {"status_label": {"const": "外部基准"}}}
+        }
+      ]
+    }
+  }
+}

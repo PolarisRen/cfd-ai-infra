@@ -1,0 +1,101 @@
+# 社区配方/解法库索引：写“怎么求解”（how）；同一问题可有多张配方卡（solver/思路可不同）。
+# 问题是什么在 knowledge/problems/；文献证据在 knowledge/evidence/；算例索引在 cases/。
+# status=verified 必须满足：reviewed_by/reviewed_at 非空 + 有已验收 case_record 或仓库内冻结证据；
+# 未验证贡献不得写 verified；仅跑过但未验收只能 diagnostic_only 或 draft。
+schema: cfdautopipe.community.recipes.catalog.v1
+updated: '2026-12-22'
+status_enum: [proposed, draft, diagnostic_only, reviewed, verified, deprecated]
+status_labels:
+  proposed: 提议（思路/未验证）
+  draft: 草稿（方法已记，未验收）
+  diagnostic_only: 仅诊断（未验收，不可作验证结论）
+  reviewed: 方法已评审（不代表已验收）
+  verified: 已验收（有冻结证据与审查记录）
+  deprecated: 已废弃/被取代
+default_license: CC-BY-4.0
+recipes:
+  - id: cyl-re100-2d-fluent-diagnostic
+    title: "二维 Re=100 圆柱：ANSYS Fluent 层流瞬态有限体积（本地诊断试算）"
+    status: diagnostic_only
+    status_label: 仅诊断（未验收，不可作验证结论）
+    problem_ids: [cylinder-re100-2d]
+    approach_type: cfd_solver
+    solver: "ANSYS Fluent 2025 R1（pressure-based, laminar, transient, PISO）"
+    summary: "现有本地二维圆柱绕流试算仅用于起振/设置诊断；未达周期饱和与验收，不可作为验证结论。"
+    file: knowledge/recipes/cards/cyl-re100-2d-fluent-diagnostic.yaml
+    related_evidence: []
+    related_cases: [cylinder2d_re100]
+    updated: '2026-12-22'
+  - id: cyl-re100-2d-lit-fvm-qu2013
+    title: "二维 Re=100 圆柱：Qu et al. (2013) 有限体积/分步法参考（文献方法）"
+    status: draft
+    status_label: 草稿（方法已记，未验收）
+    problem_ids: [cylinder-re100-2d]
+    approach_type: literature_method
+    solver: "外部文献：有限体积法 + 分步法（Qu et al. 2013；非本库实现/无本地代码）"
+    summary: "Qu et al. (2013) 的二维 Re=100 数值方案与离散范围（已核验 EV-ID）；只作方法/口径与量级参考。"
+    file: knowledge/recipes/cards/cyl-re100-2d-lit-fvm-qu2013.yaml
+    related_evidence:
+      - QU-2013-001
+      - QU-2013-004
+      - QU-2013-005
+      - QU-2013-006
+      - QU-2013-007
+      - QU-2013-008
+      - QU-2013-009
+    related_cases: []
+    updated: '2026-12-22'
+  - id: suboff-added-mass-3d-starccm-pmm
+    title: "SUBOFF 类三维附加质量：STAR-CCM+ 重叠网格 + 规定 PMM 运动（方法草稿）"
+    status: draft
+    status_label: 草稿（方法已记，未验收）
+    problem_ids: [suboff-added-mass-3d]
+    approach_type: cfd_solver
+    solver: "Simcenter STAR-CCM+（重叠/trimmed 网格 + 规定 PMM 运动；版本与细节待公开确认）"
+    summary: "外部求解器思路：重叠网格 + PMM 规定简谐运动，力/力矩时程经谐波拟合提取附加质量；暂无公开数据/结果。"
+    file: knowledge/recipes/cards/suboff-added-mass-3d-starccm-pmm.yaml
+    related_evidence: []
+    related_cases: [added_mass_3d]
+    updated: '2026-12-22'
+  - id: suboff-added-mass-3d-fluent-bxxx-proposed
+    title: "SUBOFF 类三维附加质量：B-xxx 通用路径 overset + 规定运动（提议，未实现）"
+    status: proposed
+    status_label: 提议（思路/未验证）
+    problem_ids: [suboff-added-mass-3d]
+    approach_type: cfd_solver
+    solver: "ANSYS Fluent（B-xxx 通用路径；overset + 规定刚体运动方案，尚未实现/验证）"
+    summary: "待实现路线：B-xxx 通用 overset/动网格 + 规定 PMM 运动 + 通用力时程/谐波后处理；当前仅为提议。"
+    file: knowledge/recipes/cards/suboff-added-mass-3d-fluent-bxxx-proposed.yaml
+    related_evidence: []
+    related_cases: [added_mass_3d]
+    updated: '2026-12-22'
+  - id: naca0012-finite-wing-3d-dns-proposed
+    title: "三维有限展长 NACA 0012 翼 Re_c=1000：高保真 DNS/解析尺度思路（提议）"
+    status: proposed
+    status_label: 提议（思路/未验证）
+    problem_ids: [finite-wing-naca0012-3d]
+    approach_type: cfd_solver
+    solver: "高保真三维非定常解析尺度求解（文献：稳定化有限元 SUPG/PSPG；本库无实现）"
+    summary: "参考 Pandi & Mittal (2023) 低 Re 三维有限翼基准的候选方法；本库尚未实现/复跑。"
+    file: knowledge/recipes/cards/naca0012-finite-wing-3d-dns-proposed.yaml
+    related_evidence:
+      - PANDI-MITTAL-2023-001
+      - PANDI-MITTAL-2023-002
+      - PANDI-MITTAL-2023-004
+      - PANDI-MITTAL-2023-005
+    related_cases: []
+    updated: '2026-12-22'
+  - id: test-geometry-procedural-generation
+    title: "简单测试几何的程序化生成：Gmsh/OpenCASCADE 参数化生成封闭圆柱、开口圆柱与 T 形三通（通用方法草稿）"
+    status: draft
+    status_label: 草稿（方法已记，未验收）
+    problem_ids: [simple-test-geometry-generation]
+    approach_type: other
+    solver: "Gmsh（OpenCASCADE 几何内核；Python API 或等效 .geo 脚本；版本由使用者记录/确认）"
+    summary: >-
+      通用、可复现的参数化测试几何生成方法（封闭圆柱、开口圆柱、T 形三通/开口壳）；
+      只给方法卡，不随库上传 STL，不是示例 STL 的原始生成脚本。
+    file: knowledge/recipes/cards/test-geometry-procedural-generation.yaml
+    related_evidence: []
+    related_cases: []
+    updated: '2026-12-22'

@@ -1,0 +1,33 @@
+{
+  "name": "@local/cfd-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "CFD Reproducible Verification Workbench plugin: run progress, verification archive, knowledge and preflight, knowledge maps, artifacts/environment, plus global hover help, right-Alt locking, live flow-field probes and formula explanations.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  }
+}

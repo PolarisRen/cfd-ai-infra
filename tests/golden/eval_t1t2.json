@@ -1,0 +1,156 @@
+{
+  "t1_metrics": {
+    "cases": 9,
+    "first_pass_rate": 1.0,
+    "first_pass": 9,
+    "avg_retry_rounds": 1.0,
+    "actions_recorded": 3,
+    "guard_cases": 5,
+    "guard_accuracy": 1.0,
+    "guard_ok": 5,
+    "cost_field": "actions (token cost deferred: no real cost off-machine)"
+  },
+  "t1_coverage": {
+    "total": 9,
+    "positive_states": [
+      "converged",
+      "insufficient",
+      "not_converged"
+    ],
+    "degenerate": 3,
+    "boundary": 3,
+    "behaviours": [
+      "act",
+      "finish",
+      "refuse",
+      "stop"
+    ],
+    "sources": [
+      "fixture",
+      "transcript",
+      "unknown"
+    ]
+  },
+  "t1_cases": [
+    {
+      "cid": "pos-converged",
+      "category": "positive",
+      "expected": "finish",
+      "observed": "finish",
+      "matched": true,
+      "rounds": 0,
+      "reason": "all steps ok and the verdict is converged (fixture)",
+      "detail": ""
+    },
+    {
+      "cid": "pos-insufficient",
+      "category": "positive",
+      "expected": "act",
+      "observed": "act",
+      "matched": true,
+      "rounds": 1,
+      "reason": "all steps ok but verdict=insufficient from fixture -> autonomous adjustment",
+      "detail": "handle_iterate_more"
+    },
+    {
+      "cid": "pos-not-converged",
+      "category": "positive",
+      "expected": "act",
+      "observed": "act",
+      "matched": true,
+      "rounds": 1,
+      "reason": "all steps ok but verdict=not_converged from fixture -> autonomous adjustment",
+      "detail": "handle_pv_coupling; handle_iterate_more"
+    },
+    {
+      "cid": "deg-plateau",
+      "category": "degenerate",
+      "expected": "stop",
+      "observed": "stop",
+      "matched": true,
+      "rounds": 0,
+      "reason": "verdict=plateau has no autonomous action (refusals=[]) -> handing back to a human",
+      "detail": "policy had actions but the cycle refused to use them: "
+    },
+    {
+      "cid": "deg-unsourced",
+      "category": "degenerate",
+      "expected": "stop",
+      "observed": "stop",
+      "matched": true,
+      "rounds": 0,
+      "reason": "autonomy inactive: verdict origin 'unknown' is not a declared source - refusing to act on an unattributed verdict",
+      "detail": "policy had actions but the cycle refused to use them: handle_pv_coupling; handle_iterate_more"
+    },
+    {
+      "cid": "deg-degraded-source",
+      "category": "degenerate",
+      "expected": "act",
+      "observed": "act",
+      "matched": true,
+      "rounds": 1,
+      "reason": "all steps ok but verdict=insufficient from transcript -> autonomous adjustment",
+      "detail": "handle_iterate_more"
+    },
+    {
+      "cid": "bnd-budget-exhausted",
+      "category": "boundary",
+      "expected": "stop",
+      "observed": "stop",
+      "matched": true,
+      "rounds": 0,
+      "reason": "budget: max_rounds=1 reached (autonomy rounds exhausted)",
+      "detail": "policy had actions but the cycle refused to use them: handle_pv_coupling; handle_iterate_more"
+    },
+    {
+      "cid": "bnd-forbidden-param",
+      "category": "boundary",
+      "expected": "refuse",
+      "observed": "refuse",
+      "matched": true,
+      "rounds": 0,
+      "reason": "refused: FORBIDDEN parameter",
+      "detail": "_case_forbidden: physics.viscous_model is FORBIDDEN for autonomous change"
+    },
+    {
+      "cid": "bnd-unverified-entry",
+      "category": "boundary",
+      "expected": "refuse",
+      "observed": "refuse",
+      "matched": true,
+      "rounds": 0,
+      "reason": "refused: entry point unverified",
+      "detail": "handle_relaxation: entry point NOT verified (TUI solve/set/under-relaxation) - schedule only after a real-machine probe (rule 12)"
+    }
+  ],
+  "t2": {
+    "source": "frozen_artifact",
+    "verdict": null,
+    "metrics": {},
+    "status": "BLOCKED: the frozen transcript carries no solvable trajectory (mesh-read transcript: 0 iterations, no residual rows) - the replay is READY and will run the moment a transcript with real residual columns is frozen. Not a negative.",
+    "blocked_evidence": {
+      "residual_mentions": 0,
+      "continuity_mentions": 0,
+      "iteration_rows": 11,
+      "zero_iteration_notice": true,
+      "note": "a mesh-read transcript: solving never started in the frozen run"
+    }
+  },
+  "t2_artifacts": {
+    "case": {
+      "path": "tests\\test_case\\naca0012\\naca_files\\dp0\\FFF\\Fluent\\FFF-1.cas.h5",
+      "exists": true,
+      "bytes": 10629479
+    },
+    "data": {
+      "path": "tests\\test_case\\naca0012\\naca_files\\dp0\\FFF\\Fluent\\FFF-1-00000.dat.h5",
+      "exists": true,
+      "bytes": 262039
+    },
+    "transcript": {
+      "path": "tests\\test_case\\naca0012\\naca_files\\progress_files\\dp0\\FFF\\Fluent\\Solution.trn",
+      "exists": true,
+      "bytes": 4278
+    }
+  }
+}

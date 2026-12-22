@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+title: CFDAutoPipe
+message: "If you use CFDAutoPipe, please cite it using the metadata below."
+type: software
+authors:
+  - name: PolarisRen
+    email: renpolaris30@gmail.com
+version: 1.3.0
+repository-code: "https://github.com/PolarisRen/cfd-ai-infra"
+license: GPL-3.0-or-later
+keywords:
+  - CFD
+  - ANSYS Fluent
+  - workflow
+  - validation
+  - reproducibility
+abstract: >-
+  A deterministic local CFD workflow toolkit for validation, planning, run
+  snapshots, structured results, report export, document normalization and a
+  read-only workbench. Code and scripts are GPL-3.0-or-later; community
+  problem/recipe cards, documentation and templates are CC-BY-4.0.

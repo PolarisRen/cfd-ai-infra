@@ -1,0 +1,3 @@
+- insert:
+    - id: cfd-workbench
+      name: '@local/cfd-workbench'

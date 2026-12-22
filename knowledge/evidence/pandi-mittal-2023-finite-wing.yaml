@@ -1,0 +1,420 @@
+schema: cfdautopipe.knowledge.evidence.v1
+source_id: PANDI-MITTAL-2023-FINITE-WING
+items:
+- id: PANDI-MITTAL-2023-001
+  claim: >-
+    Pandi and Mittal (2023) simulate incompressible flow past a rectangular wing with
+    a NACA 0012 section at chord-based Reynolds number Re = 1000 for semi-aspect ratios
+    0.25 <= sAR <= 7.5 (sAR = b/(2c); hence full aspect ratio AR = b/c = 2 sAR, about
+    0.5-15, by arithmetic) and angles of attack 0 <= alpha <= 14 degrees. They use
+    half-span computations with a mid-span symmetry plane for most runs and verify the
+    symmetry against full-span computations; an end-to-end wing (EEW) spanning the
+    whole computational domain is computed separately as a 2D-like reference.
+  quote: >-
+    We investigate the incompressible flow past a rectangular wing with a NACA 0012
+    section. The Reynolds number, based on the chord, is Re = 1000. Simulations are
+    carried out for half the span for 0.25 <= sAR <= 7.5 and 0 <= alpha <= 14 degrees.
+    The symmetry of flow about the mid-span of the wing is verified by carrying out
+    simulations for a full wing span for a few cases. Computations are also carried out
+    for an EEW that spans the entire computational domain. These enable us to cull out
+    the three-dimensional effects in the flow due to finiteness of the wing.
+  quote_note: >-
+    Transcribed from the local Cambridge University Press PDF, PDF p.4 = printed
+    A10-4, end of section 2. Ligatures (fi/fl/ff) and line-break hyphenation normalized;
+    inequality symbols and Greek letters rendered in ASCII/math notation. 'EEW' is the
+    paper's abbreviation for end-to-end wing.
+  locator:
+    pdf_page: 4
+    printed_page: A10-4
+    section: End of Section 2 (Governing flow equations and finite element formulations) / scope of study
+  support: direct
+  topics:
+  - finite-wing
+  - three-dimensional-wing
+  - naca-0012
+  - rectangular-wing
+  - low-reynolds-number
+  - incompressible-flow
+  - cfd-benchmark
+  - external-primary
+  - open-access
+  scope: >-
+    Geometry and parameter range of the finite-wing simulations in Pandi & Mittal
+    (2023), J. Fluid Mech. 958, A10: rectangular NACA 0012 wing, chord-based Re = 1000,
+    sAR = b/(2c) from 0.25 to 7.5, alpha from 0 to 14 degrees.
+  confidence: high
+  caveats: >-
+    This is a computational (direct stabilized finite-element) study at Re = 1000, not
+    an experiment. The authors' sAR = b/(2c) is half the conventional full aspect ratio
+    b/c for a rectangular planform; full AR values here are arithmetic conversions and
+    are not all individually tabulated. The EEW is a separate reference configuration
+    spanning the domain (effectively 2D/end-to-end) and must not be cited as the
+    finite-wing benchmark. Half-span symmetry is verified against full span (see
+    PANDI-MITTAL-2023-002); the physical wing is finite with real tips at both ends of
+    the full wing.
+  status: verified
+  checked: '2026-12-20'
+
+- id: PANDI-MITTAL-2023-002
+  claim: >-
+    Although Pandi and Mittal perform most simulations on half the wing span using a
+    symmetry condition at mid-span, they test that assumption with full-span
+    computations for three cases and report that flow features and time-averaged
+    aerodynamic coefficients are identical between full-span and half-span results. The
+    mid-span symmetry is therefore a cost-saving mirror about the wing root of a finite
+    wing with two real tips, not a 2D extrusion or a spanwise-periodic infinite wing.
+  quote: >-
+    To test the assumption of symmetry of the flow about the mid-span of the wing, a few
+    simulations are carried out for a wing with full span. The details of the set-up as
+    well as the comparison of the results from full- and half-span computations are
+    presented in Appendix C. It is found that the flow features and time-averaged
+    aerodynamic coefficients for the full span and half-span, with symmetry conditions
+    imposed at the mid-span, are identical. Therefore all simulations are carried out
+    using half-span. A few computations have also been carried out for an EEW where an
+    airfoil spans the entire lateral extent of the computational domain. The span length
+    of the wing for these computations is 5c and symmetry conditions are imposed on the
+    lateral walls (ADHE and BCGF).
+  quote_note: >-
+    Transcribed from PDF p.5 = printed A10-5, section 3.1; ligatures and line breaks
+    normalized. Appendix C (PDF p.36, printed A10-36) lists the full-span comparison
+    cases (alpha, AR) = (12 deg, 10), (14 deg, 2) and (14 deg, 8), where AR is the full
+    aspect ratio, and notes identical vortex splitting, arch vortices and linkages and
+    similar force-coefficient results. The EEW sentence describes the separate
+    reference case, not the finite-wing runs.
+  locator:
+    pdf_page: 5
+    printed_page: A10-5
+    section: Section 3.1 Computational domain and boundary conditions (Appendix C, PDF p.36)
+  support: direct
+  topics:
+  - finite-wing
+  - three-dimensional-wing
+  - symmetry-verification
+  - full-span-validation
+  - wing-tip
+  - not-two-dimensional
+  - external-primary
+  - open-access
+  scope: >-
+    Justification that the half-span symmetric model used for the finite-wing data
+    represents a full finite rectangular wing with two real tips; distinction from the
+    paper's EEW reference computations.
+  confidence: high
+  caveats: >-
+    The full-span verification covers three selected cases (not every sAR/alpha), and
+    the Appendix C statement says the force coefficients are similar to the half-span
+    results (not shown there in detail). The paper also computes an EEW that spans the
+    computational domain with symmetry on its lateral walls; EEW results are not
+    finite-wing results and should not be used as a three-dimensional finite-span
+    validation benchmark. The mid-span mirror symmetry relies on a rectangular planform
+    with identical tips; it is not spanwise periodicity.
+  status: verified
+  checked: '2026-12-20'
+
+- id: PANDI-MITTAL-2023-003
+  claim: >-
+    The computational domain in Pandi and Mittal is Lxu = 4.5c upstream of the wing
+    leading edge, Lxd = 15.5c downstream, Ly = 10c between lateral boundaries, and has
+    spanwise extent Lz + b/2. The distance Lz from the wing tip to the lateral boundary
+    is chosen per sAR so the boundary is far from the tip: Lz = 2.75c at sAR = 0.25 up
+    to Lz = 14.5c at sAR = 7.5; at sAR = 5 the tip-to-boundary distance is 10c and at
+    sAR = 1.25 it is 3c (p.A10-35). Boundary conditions are no-slip on the wing, uniform
+    inflow U along x at the upstream face, zero stress vector at the outflow face, and
+    zero normal velocity and zero tangential stress on the lateral faces (with mid-span
+    symmetry for the half-span runs).
+  quote: >-
+    Here Ly is the separation between the lateral boundary faces CDHG and ABFE. These
+    dimensions for the present study are Lxu = 4.5c, Lxd = 15.5c and Ly = 10c. The
+    spanwise extent of the computational domain is Lz + b/2. For each sAR, the value of
+    Lz is chosen so that the boundary face BCGF is sufficiently far from the tip of the
+    wing. Toppings & Yarusevych (2021) and Toppings, Kurelek & Yarusevych (2021) used
+    Lz = 0.5c in their experimental investigations for 1.25 <= sAR <= 2.75 carried out at
+    Re = 1.25 x 10^5. Here Lz varies with sAR in the present study to ensure that the
+    computations are unaffected by the location of the lateral boundary. It is 2.75c for
+    sAR = 0.25 while it is 14.5c for sAR = 7.5, which is the largest span considered in
+    the study. A no-slip condition for velocity is imposed on the surface of the wing.
+    An inflow with a uniform free-stream speed U along the x direction is prescribed on
+    the upstream boundary face ABCD. At the downstream boundary face EFGG,
+    corresponding to the outflow boundary, the stress vector is assigned a zero value.
+    The component of velocity normal to the plane and the component of stress vector on
+    the lateral boundary faces ABFE and CDHG are prescribed to zero value.
+  quote_note: >-
+    Transcribed from PDF p.5 = printed A10-5, section 3.1; ligatures and line-break
+    hyphenation normalized, inequalities/powers written in ASCII. Lz = 10c for the
+    sAR = 5 wing and Lz = 3c for the sAR = 1.25 wing are quoted in Appendix A.2
+    (p.A10-34/35); they agree with the stated range. The boundary labels are those of
+    the paper's figure 1.
+  locator:
+    pdf_page: 5
+    printed_page: A10-5
+    section: Section 3.1 Computational domain and boundary conditions
+  support: direct
+  topics:
+  - finite-wing
+  - computational-domain
+  - boundary-conditions
+  - wing-tip-clearance
+  - lateral-boundary
+  - external-primary
+  - open-access
+  scope: >-
+    Computational domain dimensions and boundary conditions used for the finite-wing
+    NACA 0012 simulations at Re = 1000 in Pandi & Mittal (2023).
+  confidence: high
+  caveats: >-
+    These are finite-domain dimensions, not an asymptotically far-field domain: 4.5c
+    upstream, 15.5c downstream, 10c lateral separation, and tip-to-lateral-boundary Lz
+    from 2.75c to 14.5c depending on sAR (3c for sAR = 1.25, 10c for sAR = 5). The paper
+    does not report a systematic domain-size sensitivity study; its mesh-convergence
+    checks are for sAR = 5, sAR = 1.25 and EEW. The authors state Lz is chosen far
+    enough from the tip for computations to be unaffected, but a user planning a
+    different domain should still verify domain sensitivity. At Re = 1000 the flow is
+    low-Reynolds-number incompressible, not a high-Re turbulent wing case.
+  status: verified
+  checked: '2026-12-20'
+
+- id: PANDI-MITTAL-2023-004
+  claim: >-
+    Pandi and Mittal solve the incompressible Navier-Stokes equations for a Newtonian
+    fluid with a stabilized finite-element formulation in primitive variables, using
+    SUPG and PSPG stabilization and second-order-accurate-in-time Crank-Nicolson time
+    integration; the nonlinear systems are solved by GMRES with diagonal
+    preconditioners on a distributed-memory parallel system. The paper refers to its
+    computations as direct numerical simulations (e.g. PDF p.A10-12) and describes no
+    RANS or LES turbulence model.
+  quote: >-
+    A stabilized finite element formulation is utilized to solve the governing flow
+    equations in the primitive variable form. The details of the formulation can be
+    found in our earlier work (Tezduyar, Mittal & Shih 1991; Mittal 2000, 2001; Behara &
+    Mittal 2009). The terms that provide numerical stabilization to the computations are
+    based on the streamline-upwind/Petrov-Galerkin (SUPG) and pressure-stabilizing/
+    Petrov-Galerkin (PSPG) stabilizing techniques (Tezduyar et al. 1992). The
+    second-order accurate-in-time, Crank-Nicolson scheme is employed for time
+    integration. [...] The finite element discretization results in nonlinear equations
+    that are solved using the generalized minimal residual technique (Saad & Schultz
+    1986) in conjunction with diagonal preconditioners.
+  quote_note: >-
+    Transcribed from PDF p.4 = printed A10-4, section 2, after equations (2.1)-(2.3a-c)
+    for incompressible Newtonian flow; ligatures/line breaks normalized. The phrase
+    'direct numerical simulations' appears on PDF p.12 = printed A10-12 in the forced-
+    response estimate of the EEW lift-curve slope (text extracted: 'We estimate a0 from
+    direct numerical simulations at various alpha for an EEW').
+  locator:
+    pdf_page: 4
+    printed_page: A10-4
+    section: Section 2 Governing flow equations and finite element formulations
+  support: direct
+  topics:
+  - finite-wing
+  - numerical-method
+  - stabilized-finite-element
+  - supg-pspg
+  - crank-nicolson
+  - direct-numerical-simulation
+  - incompressible-navier-stokes
+  - external-primary
+  - open-access
+  scope: >-
+    Numerical method used for the NACA 0012 finite-wing results at Re = 1000 in Pandi
+    & Mittal (2023).
+  confidence: high
+  caveats: >-
+    The method is a stabilized finite-element discretization with numerical
+    stabilization terms (SUPG/PSPG) and second-order time integration, not a spectral
+    or finite-difference DNS. No turbulence model is described; at Re = 1000 the
+    computed flows include unsteady vortex shedding and three-dimensional structures,
+    resolved directly on the mesh. Grid/time-step errors are assessed only by the
+    reported mesh comparisons (Tables 2-4 and Appendix A); no formal GCI or experimental
+    uncertainty analysis is given. This is a high-fidelity computational benchmark, not
+    an experiment.
+  status: verified
+  checked: '2026-12-20'
+
+- id: PANDI-MITTAL-2023-005
+  claim: >-
+    For the finite NACA 0012 rectangular wing with sAR = 5 (full span b = 10c, full
+    aspect ratio AR = 10) at alpha = 14 degrees and Re = 1000, Pandi and Mittal's Table 3
+    reports time-averaged total lift and drag coefficients and their r.m.s.
+    fluctuations for three meshes: M3 (160 copies, 100 on wing; 8.57M nodes, 14.05M
+    elements): CL = 0.5298, CD = 0.2178, Cl_rms = 0.0200, Cd_rms = 0.0030; M4 (237
+    copies, 186 on wing; 10.42M nodes, 20.68M elements): CL = 0.5273, CD = 0.2172,
+    Cl_rms = 0.0208, Cd_rms = 0.0032; M5 (316 copies, 263 on wing; 13.85M nodes,
+    27.53M elements): CL = 0.5255, CD = 0.2167, Cl_rms = 0.0214, Cd_rms = 0.0033. All
+    sAR = 5 finite-wing runs use M4; the text reports CL/CD changes of 0.47%/0.27%
+    (M3 to M4) and 0.34%/0.23% (M4 to M5).
+  quote: >-
+    Mesh Nz Nwing Nodes Elements C_L(bar) C_D(bar) Cl_rms Cd_rms
+    M3_3D 160 100 8.57M 14.05M 0.5298 0.2178 0.0200 0.0030
+    M4_3D 237 186 10.42M 20.68M 0.5273 0.2172 0.0208 0.0032
+    M5_3D 316 263 13.85M 27.53M 0.5255 0.2167 0.0214 0.0033
+    Table 3. Flow past the sAR = 5 wing at alpha = 14 deg and Re = 1000: time-averaged
+    aerodynamic coefficients and their fluctuations obtained using three finite element
+    meshes. [...] The difference in lift and drag coefficients for meshes M3_3D and
+    M4_3D is 0.47% and 0.27%, respectively. The corresponding values for the difference
+    between values for meshes M4_3D and M5_3D are 0.34% and 0.23%, respectively. The
+    results from all the three meshes are in very good agreement. [...] All the
+    simulations in the present study for the finite wing with sAR = 5 are carried out
+    with mesh M4_3D.
+  quote_note: >-
+    Transcribed from Table 3 and section A.2.2 on PDF p.34 = printed A10-34, verified
+    against the rendered page image. Subscripts/superscripts are written in linear
+    ASCII; overbars in the header are the paper's time-averaged total coefficients.
+    The printed table uses calligraphic/overbar C_L, C_D and lowercase-subscript rms
+    columns Cl_rms, Cd_rms. The quote joins the table and following paragraph with
+    ' [...] ' marking omitted text.
+  locator:
+    pdf_page: 34
+    printed_page: A10-34
+    section: Appendix A.2.2 Finite wing sAR = 5 (mesh convergence)
+    table: Table 3
+  support: direct
+  topics:
+  - finite-wing
+  - naca-0012
+  - re-1000
+  - high-aspect-ratio-wing
+  - lift-coefficient
+  - drag-coefficient
+  - rms-fluctuation
+  - mesh-convergence
+  - cfd-benchmark
+  - external-primary
+  - open-access
+  scope: >-
+    Time-averaged force coefficients and fluctuations for the finite NACA 0012
+    rectangular wing at sAR = 5 (AR = 10), alpha = 14 deg, Re = 1000, from the three
+    meshes of Table 3 in Pandi & Mittal (2023).
+  confidence: high
+  caveats: >-
+    High-fidelity finite-element computational results (not experimental data) at low
+    Re = 1000, alpha = 14 deg, sAR = 5 (full AR = 10; note this is much larger aspect
+    ratio than 6). CL and CD are the paper's total (wing) coefficients, time-averaged
+    over the unsteady shedding state; the mesh-to-mesh spread is a numerical
+    discretization indication, not an experimental uncertainty or a formal GCI bound.
+    The printed rms column labels are Cl_rms and Cd_rms (lowercase l/d); the caption
+    calls them fluctuations, while uppercase CL/CD elsewhere denote total wing
+    coefficients and lowercase Cl/Cd sectional coefficients. Before comparing a
+    solver's fluctuation metric, confirm whether the target is total or sectional rms
+    and which normalization/area is used. The mean CL/CD values differ by <=0.001
+    between meshes M4 and M5. No experimental force validation is reported for this
+    low-Re finite-wing case.
+  status: verified
+  checked: '2026-12-20'
+
+- id: PANDI-MITTAL-2023-006
+  claim: >-
+    For a finite NACA 0012 rectangular wing with sAR = 1.25 (full AR = 2.5) at
+    alpha = 5 degrees and Re = 1000, Pandi and Mittal's Table 4 reports steady-flow
+    coefficients CL = 0.154 and CD = 0.122 on mesh M6 (95 copies, 59 on wing; 4.23M
+    nodes, 8.34M elements) and CL = 0.153 and CD = 0.123 on mesh M7 (156 copies, 116 on
+    wing; 6.91M nodes, 13.67M elements). They state the flow is steady, that the two
+    meshes are virtually identical, and that their CL and CD are in excellent agreement
+    with Edstrand et al. (2018), quoted in the paper as CL = 0.158 and CD = 0.125.
+  quote: >-
+    Mesh Nz Nwing Nodes Elements CL CD
+    M6_3D 95 59 4.23M 8.34M 0.154 0.122
+    M7_3D 156 116 6.91M 13.67M 0.153 0.123
+    Table 4. Flow past the sAR = 1.25 wing at alpha = 5 deg and Re = 1000: aerodynamic
+    coefficients obtained using two finite element meshes. [...] The computations yield
+    a steady flow. The results obtained from the two meshes are virtually identical.
+    The lift and drag coefficients from the present study are in excellent agreement
+    with those reported by Edstrand et al. (2018) (CL = 0.158, CD = 0.125), confirming
+    the adequacy of the present methodology and mesh to resolve the flow satisfactorily.
+  quote_note: >-
+    Transcribed from Table 4 and following text on PDF p.35 = printed A10-35, verified
+    against the rendered page image; superscripts/subscripts linearized and ' [...]
+    ' marks omitted text between the table caption and the paragraph.
+  locator:
+    pdf_page: 35
+    printed_page: A10-35
+    section: Appendix A.2.3 Finite wing sAR = 1.25 (and Section 3.1 domain note)
+    table: Table 4
+  support: direct
+  topics:
+  - finite-wing
+  - naca-0012
+  - re-1000
+  - low-aspect-ratio-wing
+  - lift-coefficient
+  - drag-coefficient
+  - steady-flow
+  - mesh-convergence
+  - cfd-benchmark
+  - external-primary
+  - open-access
+  scope: >-
+    Steady finite-wing NACA 0012 force coefficients at sAR = 1.25 (full AR = 2.5),
+    alpha = 5 deg, Re = 1000, from Table 4 of Pandi & Mittal (2023).
+  confidence: high
+  caveats: >-
+    Computational benchmark at Re = 1000 (not experiment); full AR = 2.5 is derived
+    from sAR = b/(2c) = 1.25 for the rectangular wing. Flow is reported steady, so
+    unsteady rms fluctuations do not apply. Coefficients are printed to three decimal
+    places: CL 0.153-0.154, CD 0.122-0.123 across the two meshes; no uncertainty bar
+    beyond this mesh spread. The Edstrand et al. (2018) values (CL = 0.158, CD = 0.125)
+    are quoted by Pandi & Mittal and were not independently read in the Edstrand
+    original in this round. This low-AR case must not be conflated with sAR = 5 or with
+    high-aspect-ratio or experimental wings.
+  status: verified
+  checked: '2026-12-20'
+
+- id: PANDI-MITTAL-2023-007
+  claim: >-
+    At alpha = 14 degrees and Re = 1000, Pandi and Mittal report from their finite-wing
+    computations that time-averaged lift coefficient increases with sAR and approaches
+    the end-to-end-wing (EEW) value, whereas the time-averaged drag coefficient varies
+    non-monotonically: it decreases with increasing sAR for sAR <= 0.5 and increases
+    thereafter, remaining smaller than the EEW value for all finite-wing sAR. They
+    attribute part of the low-sAR drag to viscous forces dominating, with pressure
+    contribution growing with sAR, and note that the wing-tip vortex reduces suction on
+    the upper surface near the tip. Exact intermediate-sAR coefficients are shown
+    graphically (their figure 9) rather than tabulated in the text.
+  quote: >-
+    The lift coefficient increases with an increase in sAR and approaches the value for
+    an EEW. The drag coefficient, predicted by the viscous computations, shows a very
+    interesting trend with an increase in sAR. As per the lifting line theory, it
+    decreases with an increase in sAR due to a decrease in induced drag. However, the
+    viscous computations for the finite wing reveal a non-monotonic variation of the
+    time-averaged drag coefficient with an increase in sAR (see figure 9b). It decreases
+    with an increase in sAR for sAR <= 0.5 and increases thereafter. Furthermore, for
+    all sAR, it is smaller than that for the EEW. [...] Viscous force is the dominant
+    contributor to drag for low sAR (= 0.25). Its contribution decreases while the
+    pressure contribution increases with an increase in sAR.
+  quote_note: >-
+    Transcribed from PDF p.15 = printed A10-15, section 5.2 Force coefficients and
+    comparison with lifting line theory, verified against the rendered page image;
+    ligatures and line breaks normalized, inequality rendered in ASCII. Figure 9 itself
+    is on PDF p.16 = printed A10-16.
+  locator:
+    pdf_page: 15
+    printed_page: A10-15
+    section: Section 5.2 Force coefficients and comparison with lifting line theory (figure 9 on p.A10-16)
+    figure: Figure 9
+  support: direct
+  topics:
+  - finite-wing
+  - naca-0012
+  - re-1000
+  - aspect-ratio-effect
+  - lift-coefficient
+  - drag-coefficient
+  - induced-drag
+  - wing-tip-vortex
+  - cfd-benchmark
+  - external-primary
+  - open-access
+  scope: >-
+    Qualitative and comparative aspect-ratio trends for finite NACA 0012 wings at
+    alpha = 14 deg, Re = 1000 reported by Pandi & Mittal (2023), contrasting finite
+    wings with their EEW reference.
+  confidence: high
+  caveats: >-
+    These are the authors' computational trends at Re = 1000 and alpha = 14 deg;
+    intermediate-sAR CL/CD values appear only in their figure 9 and were not digitized
+    here, so only the sAR = 5 Table 3 and sAR = 1.25 Table 4 values are verified
+    numbers. The finding that finite-wing drag is below EEW drag at this low Re is
+    specific to their simulations and should not be generalized to high-Re turbulent
+    wings or to the belief that induced drag always dominates. EEW is their 2D-like
+    reference, not a finite-wing datum.
+  status: verified
+  checked: '2026-12-20'

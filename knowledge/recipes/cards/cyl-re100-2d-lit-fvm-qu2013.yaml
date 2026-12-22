@@ -1,0 +1,58 @@
+schema: cfdautopipe.community.recipe.v1
+id: cyl-re100-2d-lit-fvm-qu2013
+title: "二维 Re=100 圆柱：Qu et al. (2013) 有限体积/分步法参考（文献方法）"
+status: draft
+status_reason: >-
+  仅整理已核验文献中的数值方法与基准设置，供方法/量级对照；不是本库可运行实现，也未在本项目复跑，
+  因此为 draft，不计为已验证配方或本库结果。
+problem_ids: [cylinder-re100-2d]
+approach_type: literature_method
+solver: "外部文献：有限体积法 + 分步法（Qu et al. 2013；非本库实现/无本地代码）"
+summary: "Qu et al. (2013) 的二维 Re=100 数值方案与离散范围（已核验 EV-ID）；只作方法/口径与量级参考。"
+method_summary: >-
+  原文使用有限体积法 + 分步（fractional-step）时间推进，二阶空间/时间精度；
+  在正方形域 H×H 中系统比较 H=60–200、多套网格与时间步（Re=100 圆柱）；
+  在饱和周期态内至少积分 80 个脱落周期后统计。此处只摘要已核验主题卡/EV 内容，不复制原文全文。
+mesh_and_geometry: >-
+  正方形域 H×H，圆柱居中；基准 D2：H=120D、386×322 网格、Δt=0.02；
+  细时间步 D9：H=120D、Δt=0.005（时间单位按原文/EV 定义）；域与网格/时间步敏感性范围见 EV-ID。
+model_and_turbulence: "二维、不可压、层流（无湍流模型）；牛顿流体。"
+numerical_settings: >-
+  有限体积/分步、二阶精度；D2 与 D9 为并列参考点（H=120D）；统计≥80 个饱和脱落周期。
+  不把文献 Δt/网格直接当其他代码的推荐输入，需按各自无量纲时间定义换算。
+postprocessing: >-
+  时间平均 CD/CDp、CL′ rms（不是振幅；准正弦幅值≈sqrt(2)*CL′）、St、回流区长度 Lc/D、
+  基底压力 −Cpb；建议引用 D2/D9 两个参考点或区间，不设自动验收阈值。
+validation_evidence:
+  - kind: literature_evidence
+    ref: QU-2013-001
+    note: "已核验文献证据：方法/问题定义背景；不是本库复现或验收证据。"
+  - kind: literature_evidence
+    ref: QU-2013-007
+    note: "Table 2 关键数值来源（PDF p.15 / 印刷 p.14）；引用须带 EV-ID 与 caveat。"
+limitations:
+  - "非本库实现、未本地复跑；只作文献方法与数值范围对照。"
+  - "其域/侧边界/离散设置结论不能无条件外推到其他边界条件、代码或三维情况。"
+  - "CL′ 为 rms；与峰值振幅/峰峰值不同；二手转引值不可当一级证据。"
+known_pitfalls:
+  - "把文献数值离散范围当实验误差条或自动验收容差。"
+  - "混淆 rms、峰值振幅与峰峰值；混淆不同 Re 定义/特征长度。"
+  - "把 H=120D 的自由来流侧边界结论套用到对称/周期/风洞边界。"
+related_evidence:
+  - QU-2013-001
+  - QU-2013-004
+  - QU-2013-005
+  - QU-2013-006
+  - QU-2013-007
+  - QU-2013-008
+  - QU-2013-009
+related_cases: []
+authors: ["PolarisRen"]
+source: "种子：由 knowledge/topics/cylinder-re100-and-finite-wing-benchmarks.md 与已核验 QU-2013 EV-ID 整理。"
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；只引用已核验 EV-ID 与短摘要，不复制第三方全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [cylinder, re100, literature-method, finite-volume, benchmark]

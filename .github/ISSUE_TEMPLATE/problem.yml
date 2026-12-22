@@ -1,0 +1,94 @@
+name: "问题卡 / Problem"
+description: "提出或完善一个物理问题（不会写 YAML 也可以；只贴可公开摘要）"
+title: "[Problem] "
+labels: ["problem", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢贡献！请先阅读仓库里的 `docs/贡献指南_问题与解法.md` 与 `knowledge/problems/README.md`。
+        **只写可公开的文字摘要**：不要粘贴私有/受控/未公开数据、本机路径、密钥、未授权文献全文/图表或大文件附件。不会写代码也没关系，维护者会协助整理成问题卡并保留你的署名（如愿意）。
+  - type: input
+    id: problem_title
+    attributes:
+      label: 问题标题
+      description: 用一句话说明物理问题（中文或 English）
+      placeholder: "例：二维圆柱绕流 Re=100 的时均阻力与周期涡脱落"
+    validations:
+      required: true
+  - type: dropdown
+    id: problem_type
+    attributes:
+      label: 问题类型
+      options:
+        - benchmark（有公开对照的基准问题）
+        - application（工程/应用问题）
+        - method（方法/验证方法问题）
+        - open_question（开放问题/尚不明确）
+    validations:
+      required: true
+  - type: textarea
+    id: physical_setup
+    attributes:
+      label: 物理问题、regime 与控制方程
+      description: 几何/维度、定常或非定常、层流/湍流、可压/不可压、Re/Ma 等无量纲数、控制方程或模型
+      placeholder: "写出范围、假设与无量纲定义；不确定的写“待确认”"
+    validations:
+      required: true
+  - type: textarea
+    id: geometry_boundary_properties
+    attributes:
+      label: 几何、边界条件与流体物性
+      description: 关键尺度、来流/出口/壁面/对称边界、物性（密度、黏度等）；不要粘贴私有 CAD 或完整设置文件
+    validations:
+      required: true
+  - type: textarea
+    id: target_acceptance
+    attributes:
+      label: 目标量、参考与验收口径
+      description: 要比较哪些量（定义/单位/统计窗口？）、参考来源（已核验 EV-ID、DOI/公开链接或“待确认”）、容差与已知歧义
+    validations:
+      required: true
+  - type: textarea
+    id: pitfalls
+    attributes:
+      label: 已知坑与边界（可选）
+      description: 例如 rms 与振幅混用、网格/域不足、符号/参考点、模型不适用、文献值不可当阈值
+    validations:
+      required: false
+  - type: textarea
+    id: references
+    attributes:
+      label: 参考来源/链接
+      description: 只贴公开 DOI/arXiv/出版社链接或仓库已核验 EV-ID；不确定的请标“未核验/待查”，不要编造引用或上传全文/PDF
+    validations:
+      required: false
+  - type: dropdown
+    id: desired_status
+    attributes:
+      label: 你期望的初始状态
+      options:
+        - proposed（只是想法/线索）
+        - draft（已整理问题描述，待评审）
+        - 不确定，请维护者判断
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: credit
+    attributes:
+      label: 署名/credit（可选）
+      description: 你希望如何署名（姓名或 GitHub handle）；可以留空或写“匿名/由维护者代录”
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 公开内容自查（必须勾选）
+      options:
+        - label: "我确认内容可公开，不含私有/受控/未公开数据、未授权第三方全文或图表、本机路径、个人敏感信息或密钥。"
+          required: true
+        - label: "我不在本 Issue 上传大文件、原始 CAD/网格/case/运行产物或文献 PDF 全文；只给摘要与公开链接。"
+          required: true
+        - label: "我知道未经验证的贡献不会被标为 reviewed/verified；文献数值只引用已核验 EV-ID，未核验的会明确标注。"
+          required: true

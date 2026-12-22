@@ -1,0 +1,69 @@
+schema: cfdautopipe.community.problem.v1
+id: suboff-added-mass-3d
+title: "三维全附体水下航行体（SUBOFF 类）附加质量：PMM 规定简谐运动"
+status: draft
+status_reason: >-
+  种子问题卡：从本地未公开的用户算例 intake 抽象出的公开问题定义；来源/许可、公开基准与具体工况待确认，
+  且没有任何已验证配方（只有提议/草稿/诊断材料），故只能为 draft。
+problem_type: benchmark
+domain: [fluid_mechanics, marine_hydrodynamics, moving_body, added_mass]
+summary: >-
+  三维全附体水下航行体在平面运动机构（PMM）规定简谐运动下的附加质量/加速度导数问题：
+  纯升沉、纯横荡、纯俯仰、纯艏摇；公开几何、工况、基准与验收口径待确认。
+regime: >-
+  三维、非定常、粘性（层流/湍流模型待确认）；物体按规定简谐位移/角位移运动（PMM 规定运动，不是自由 6DOF）；
+  来流速度、频率范围、幅值、参考系与可压缩性待公开来源确认。
+governing_equations: >-
+  三维非定常 Navier–Stokes（可压/不可压与湍流/层流模型待确认）；
+  规定刚体运动下的力/力矩时程分解为与加速度同相（附加质量）和与速度同相（阻尼）项；
+  具体无量纲定义与附加质量矩阵换算以公开来源/验收方案为准。
+nondimensional_groups:
+  - "Re、Fr 或其他无量纲参数（定义与数值待公开来源确认）"
+  - "附加质量/加速度导数的无量纲化（参考长度、密度、速度、时间尺度选取待确认）"
+  - "运动幅值、角频率、相位与转动中心必须显式记录"
+geometry: >-
+  待公开来源确认：SUBOFF 类全附体水下航行体（裸艇体 + 指挥台围壳 + 尾翼）；
+  缩比、参考长度、坐标系原点/轴向、转动中心与 CAD/网格版本均需确认。
+  不从本地私有项目上传 CAD、网格或未公开模型文件。
+boundary_conditions: >-
+  待公开来源确认：均匀来流、外边界类型/距离、艇体无滑移、规定运动的实现（overset、动网格或其他）
+  以及入口/参考系定义；须记录监测力/力矩分量、参考点、单位与正方向。
+fluid_properties: >-
+  待公开来源确认：密度、黏度、温度、可压缩性、湍流/转捩模型与壁面处理；
+  未知项不得默认套用某一套未公开参数。
+target_quantities:
+  - name: added_mass_and_acceleration_derivatives
+    definition: >-
+      PMM 规定运动下力/力矩时程中与加速度同相的系数，以及按公开定义换算的附加质量矩阵分量
+      （纯升沉/纯横荡/纯俯仰/纯艏摇相关分量；具体分量与符号待公开口径）
+    unit: null
+    note: "无量纲化/符号/单位/矩阵下标以公开来源与验收方案为准；离线拟合仅作诊断"
+  - name: force_moment_time_histories
+    definition: "规定运动下监测的力/力矩时程、采样时间与周期窗口（含分量、参考点、符号）"
+    unit: "N / N·m"
+    note: "监测器轴/参考中心/列名不可直接当物理分量；先核对再拟合"
+acceptance: >-
+  待确认：需要公开或经授权的权威基准（问题来源、几何/工况、目标分量、参考点/符号、归一化）与验收容差，
+  以及周期/时间步/网格敏感性要求。现有本地材料只有 intake/离线诊断，未经过外部验证，
+  不能作为公开验收阈值；未达到验收时只可 diagnostic_only/draft。
+known_pitfalls:
+  - "PMM 是规定运动，不是自由 6DOF；把 6DOF 自由运动结果当 PMM 附加质量是物理问题不同。"
+  - "把 STAR-CCM+ .sim 或其他求解器的二进制文件当作 Fluent/开放求解器可直接读取的 case；需要网格/格式方案与授权。"
+  - "力/力矩监测器轴、参考点、符号约定或单位不一致，导致 sin/cos 相位张冠李戴。"
+  - "谐波拟合把随速度同相的阻尼项与随加速度同相的附加质量项混淆；未取稳定周期或未分段处理多频率拼接时程。"
+  - "把离线后处理诊断或单一频率点偶然接近当作已验证配方；不得硬凑/挑点。"
+  - "公开上传未发表原始 CAD、网格、报告、数据或结果；许可证/来源未确认前只保留抽象问题描述。"
+related_evidence: []
+related_cases: [added_mass_3d]
+related_recipes: [suboff-added-mass-3d-starccm-pmm, suboff-added-mass-3d-fluent-bxxx-proposed]
+authors: ["PolarisRen"]
+source: >-
+  种子：由本地未公开用户算例的抽象问题定义整理；不包含原始 CAD、网格、报告、数据或未发表数值。
+  公开引用、来源与原始材料授权仍待确认。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；种子只含抽象问题描述，任何用户原始材料/未发表文档不得随卡公开或再分发。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [added-mass, 3d, suboff, pmm, moving-body, hydrodynamics]

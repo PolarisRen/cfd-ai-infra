@@ -1,0 +1,66 @@
+name: "公开基准推荐 / Benchmark"
+description: "推荐一个公开基准、实验/数值参考或评价口径（只放引用/链接，不上传 PDF 或数据文件）"
+title: "[Benchmark] "
+labels: ["benchmark", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢推荐基准！请先阅读 `docs/贡献指南_问题与解法.md`。本表单只收集公开可引用的书目/链接、适用范围与 caveat；**不要上传论文 PDF、手册全文、数据大文件或未授权图表**。基准要被标为已核验需经过知识库流程并分配 EV-ID；本 Issue 不会自动让它成为 verified 证据。
+  - type: input
+    id: benchmark_name
+    attributes:
+      label: 基准名称/题目
+      placeholder: "例：三维有限展长 NACA 0012 翼 Re=1000 数值基准"
+    validations:
+      required: true
+  - type: textarea
+    id: citation
+    attributes:
+      label: 公开来源与引用信息
+      description: 作者/题名/期刊或机构/年份/DOI/arXiv/公开 URL；不确定的字段请标“待核验”，不要编造
+    validations:
+      required: true
+  - type: dropdown
+    id: source_type
+    attributes:
+      label: 来源类型
+      options:
+        - 同行评议实验/数值论文
+        - 开放获取论文/预印本
+        - 机构/政府技术报告
+        - 厂商验证手册
+        - 公开数据集/挑战赛
+        - 其他/不确定
+    validations:
+      required: true
+  - type: textarea
+    id: relevance
+    attributes:
+      label: 适用的问题与 regime
+      description: 几何/Re/Ma/攻角等工况、能支持哪些目标量、与哪些问题卡相关
+    validations:
+      required: true
+  - type: textarea
+    id: license_access
+    attributes:
+      label: 许可与可访问性
+      description: 是否开放获取/是否允许再分发？只放链接还是自有摘要？是否受限（禁止上传全文/图表）？
+    validations:
+      required: true
+  - type: textarea
+    id: caveats
+    attributes:
+      label: 局限与常见误用
+      description: 例如数值基准非实验验证、低 Re 不可外推高 Re、网格离散不是误差条、二手转引、单位/rms 定义等
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: 公开与授权自查（必须勾选）
+      options:
+        - label: "我确认只提交公开可引用的题录/链接/自有摘要，不上传 PDF、手册全文、数据文件、图表或私有材料。"
+          required: true
+        - label: "我理解推荐不等于已核验：需经知识库入库/复核并分配 EV-ID 后才可作为 verified 证据引用。"
+          required: true

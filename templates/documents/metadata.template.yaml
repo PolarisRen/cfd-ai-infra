@@ -1,0 +1,37 @@
+# 文档元数据模板（front matter / 文档头）
+# 用法：复制到自己的文档目录（不要直接改模板）；把 <...> 占位符换成真实信息。
+# 未知信息写 "" 或 "待确认"，不要编造作者、日期、DOI、许可或验证结论。
+schema: cfdautopipe.document.metadata.v1
+doc_type: report              # report（报告/计算书）| paper（论文/文献笔记）| reference（参考规范/基准）| case_card（案例卡）
+title: "<填写标题>"
+authors:
+  - name: "<作者姓名>"
+    affiliation: "<单位/部门>"
+    orcid: ""                 # 可选；没有就留空
+    email: ""                 # 可选；公开仓库建议不写个人邮箱
+affiliations:
+  - "<单位/部门>"
+abstract: "<摘要：目的、方法、主要结果（带证据等级与限定）、结论；未验证不要写成已验证>"
+keywords: ["<关键词1>", "<关键词2>"]
+version: "0.1"                # 例如 0.1-draft / 1.0；草稿不要标 final
+date: "YYYY-MM-DD"            # 实际编写日期，不要编造
+license: "待确认"              # 例如 CC-BY-4.0 / MIT / proprietary / 待确认；不明确不要猜
+citation: "<建议引用格式；没有就写“待补充”>"
+doi: ""                       # 未确认留空，不要编造
+related_cases: []             # 本地 case id，例如 ["added_mass_3d"]；没有留空
+related_evidence: []          # 已核验 EV-ID；不要填未核验线索
+attachments:
+  - path: "input/<附件文件>"   # 相对项目目录；不要写本机绝对路径
+    kind: "figure"            # case/mesh/geometry/report/paper/reference/data/figure/other
+    description: "<附件说明>"
+    # bytes/sha256 由 normalize_documents 的 manifest.json 记录，不要手填/伪造
+figures:
+  - id: "图 1"
+    caption: "<图题：说明内容、工况、数据来源>"
+    source: "<自绘/来自哪个文件或文献>"
+    license: "待确认"          # 第三方图未获授权不要上传
+tables:
+  - id: "表 1"
+    caption: "<表题：单位、工况、数据来源>"
+    source: "<自绘/来自哪个文件或文献>"
+    license: "待确认"

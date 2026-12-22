@@ -1,0 +1,497 @@
+schema: cfdautopipe.knowledge.evidence.v1
+source_id: QU-2013-CYLINDER
+items:
+- id: QU-2013-001
+  claim: >-
+    Qu, Norberg, Davidson, Peng & Wang (2013) study incompressible viscous flow past a
+    stationary circular cylinder with a finite-volume code using a fractional-step method
+    that is second-order accurate in both space and time. They state that, apart from
+    geometrical domain restrictions, the sole governing parameter is the Reynolds number,
+    Re, traditionally based on the cylinder diameter and the uniform oncoming free-stream
+    velocity. The cylinder is centred in a square domain of height H, with upstream,
+    downstream and lateral boundaries at H/2 from the cylinder centre; Re = 100 is their
+    detailed domain/mesh/time-step sensitivity case.
+  quote: >-
+    The simulations were carried out using a finite-volume code employing a fractional
+    step method with second-order accuracy in both space and time. [...] As incompressible
+    viscous flow with constant fluid properties was assumed, the sole governing parameter,
+    except for geometrical domain restrictions, is the Reynolds number, Re, traditionally
+    based on the cylinder diameter and the uniform oncoming free stream velocity. [...]
+    Since the present computational domain was square, the domain size can be defined by
+    H, the height of the domain. Hence the distances of the upstream and downstream
+    boundaries and side walls from the center of the cylinder can all be specified as
+    H/2 (Xu = Xd = H/2).
+  quote_note: >-
+    Transcribed from the local Chalmers accepted manuscript; ligatures and line-break
+    hyphenation normalized and whitespace collapsed, with ' [...] ' marking omitted text.
+    The first sentence is from the abstract (PDF p.2, printed p.1); the remaining sentences
+    are from section 2 / section 2.1 (PDF p.7, printed p.6). PDF page numbers are 1-based
+    physical pages of the repository PDF (which begins with a Chalmers cover page).
+  locator:
+    pdf_page: 7
+    printed_page: '6'
+    section: Section 2 Simulation Methodology and Section 2.1 Domain and Mesh (abstract PDF p.2)
+  support: direct
+  topics:
+  - cylinder-flow
+  - circular-cylinder
+  - laminar-flow
+  - incompressible-flow
+  - reynolds-number-definition
+  - finite-volume-method
+  - computational-domain
+  - cfd-benchmark
+  - external-primary
+  scope: >-
+    Incompressible laminar 2D flow past a stationary circular cylinder, Re defined on
+    cylinder diameter and uniform free-stream speed; Re = 50-200 study with detailed
+    parameter sensitivity at Re = 100 (the paper also reports 3D Re = 200 runs, not part of
+    these Re = 100 benchmark cards).
+  confidence: high
+  caveats: >-
+    Local file is the author accepted manuscript deposited in Chalmers Publication
+    Library, not the final Elsevier typeset version. The paper's simulations are numerical
+    solutions of the laminar incompressible Navier-Stokes equations with no turbulence
+    model; the benchmark is a computational reference, not an experiment. The square
+    domain with H/2 distances is a specific boundary-condition choice; the paper's
+    domain-independence check is summarized in QU-2013-009.
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-002
+  claim: >-
+    For the 2D cylinder simulations Qu et al. impose a uniform free-stream inflow
+    (u = 1, v = w = 0), no-slip on the cylinder, symmetry conditions in the spanwise
+    direction for the 2D cases, free-stream conditions on the lateral boundaries
+    (u = 1, v = partial w / partial y = 0), and a convective outlet condition with
+    synthetic convective speed C = 1 equal to the free-stream velocity.
+  quote: >-
+    The inflow was treated as a uniform free stream, u = 1, v = w = 0. No-slip conditions
+    were applied on the cylinder surface, u = v = w = 0. Symmetry boundary conditions were
+    imposed in the spanwise direction, du/dz = dv/dz = w = 0. Lateral boundary conditions
+    were set as u = 1, v = dw/dy = 0, called the free stream condition (Posdziech and
+    Grundmann, 2007). A convective boundary condition was applied at the outlet, described
+    as du_i/dt + C du_i/dx = 0, (1) where i indicates velocity components u (i = 1), v
+    (i = 2) and w (i = 3). As recommended for vortex shedding flow (Yoshida et al., 1993;
+    Sohankar et al., 1998), the synthetic outlet convective speed was set equal to the
+    free stream velocity, C = 1.
+  quote_note: >-
+    Transcribed from PDF p.9 (printed p.8), section 2.2 Numerical details; the velocity
+    gradient and partial-derivative symbols of the extracted text are rendered here in
+    ASCII/linear notation, and line-break hyphenation/whitespace normalized. The
+    convection equation is kept as the original linear inline form.
+  locator:
+    pdf_page: 9
+    printed_page: '8'
+    section: Section 2.2 Numerical details
+  support: direct
+  topics:
+  - cylinder-flow
+  - boundary-conditions
+  - uniform-inflow
+  - no-slip-wall
+  - convective-outlet
+  - lateral-free-stream
+  - two-dimensional
+  - external-primary
+  scope: >-
+    Boundary conditions of the authors' 2D incompressible laminar circular-cylinder
+    simulations at Re = 50-200, including the Re = 100 sensitivity cases.
+  confidence: high
+  caveats: >-
+    These are the authors' chosen 2D numerical boundary conditions, not a wind-tunnel
+    inflow description. The lateral free-stream condition is their model of an unbounded
+    stream; the domain is finite (H x H). The spanwise symmetry condition is for the 2D
+    simulations only. No free-stream turbulence is specified (uniform steady inflow).
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-003
+  claim: >-
+    Qu et al. compute time-averaged 2D quantities only within the saturated periodic
+    state (lift and drag histories almost perfectly sinusoidal), integrating over at
+    least 80 time-averaged vortex-shedding cycles for every 2D case. Their saturation
+    criterion was based on the drag-coefficient history and depended strongly on Re; for
+    Re = 100 saturation took about 80 time units (diameter/free-stream time scale) versus
+    about 700 at Re = 50 and 60 at Re = 200.
+  quote: >-
+    The time integration interval for calculating time-averaged quantities was chosen
+    within the saturated state in which, for the 2-D cases, the time history of lift and
+    drag coefficients behaved almost perfectly sinusoidally. For all 2-D cases in this
+    study the integration time included at least 80 (time-averaged) vortex shedding
+    cycles. The criterion (a posteriori) for determining the beginning of the saturated
+    state was based on the time variation of the drag coefficient, which was found to be
+    more conservative than using the lift signal. It can be noted that the time required
+    to reach the saturated state was strongly dependent on the Reynolds number; it took
+    almost 700 time units for Re = 50, whereas it only took about 80 and 60 time units
+    for Re = 100 and Re = 200 (2-D cases), respectively.
+  quote_note: >-
+    Transcribed from PDF p.10 (printed p.9), section 2.2; ligatures/line breaks
+    normalized and whitespace collapsed.
+  locator:
+    pdf_page: 10
+    printed_page: '9'
+    section: Section 2.2 Numerical details (time-averaging interval)
+  support: direct
+  topics:
+  - cylinder-flow
+  - time-averaging
+  - vortex-shedding-cycles
+  - statistical-convergence
+  - saturated-state
+  - cfd-methodology
+  - external-primary
+  scope: >-
+    Time-averaging protocol actually used in Qu et al.'s 2D incompressible cylinder
+    simulations (Re = 50-200), including the Re = 100 cases.
+  confidence: high
+  caveats: >-
+    The 'at least 80 shedding cycles' is the window used in this paper's 2D simulations,
+    not a universal sufficiency proof for other solvers, schemes or 3D flows. It is
+    described for the authors' code with its own residual criterion and saturation
+    criterion. Time units are normalized by D/U; the reported 80-unit saturation at
+    Re = 100 is their observation.
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-004
+  claim: >-
+    Qu et al. define time-mean drag and lift coefficients as including pressure and
+    frictional components, and present coefficient fluctuations as r.m.s. values
+    (CL-prime, CD-prime, Cp-prime). The Strouhal number is the inverse of the
+    non-dimensional time-mean shedding period, obtained by FFT of the lift-coefficient
+    history and cross-checked by peak/zero-crossing detection (agreement within
+    +/-0.1%). The wake closure length Lc is the second point of vanishing mean
+    streamwise velocity u along the wake centerline, where u changes from negative to
+    positive.
+  quote: >-
+    Time-mean drag (CD) and lift (CL) coefficients include pressure (CDp, CLp) and
+    frictional (CDf, CLf) components. The fluctuations of lift, drag and pressure
+    coefficients are presented using r.m.s. values (CL', CD', Cp'). [...] The wake
+    closure length, Lc, was determined as the second point of vanishing u along the wake
+    centerline, from negative to positive values. [...] The Strouhal number, St, the
+    inverse value of the non-dimensional time-mean shedding period, was detected by FFT
+    of the time history of the lift coefficient. Since the force coefficients behave
+    sinusoidally for 2-D cases, the corresponding frequency was also calculated directly
+    from the time series of lift coefficients by detecting peak values and/or
+    zero-crossing values. Both procedures gave the same results, within +/-0.1%.
+  quote_note: >-
+    Transcribed from PDF p.11 (printed p.10), section 3.1 Definition of global
+    quantities. Primes written as CL', CD', Cp'; the original uses typographic primes.
+    The order of sentences follows the paper (fluctuation definition, then Lc, then St).
+  locator:
+    pdf_page: 11
+    printed_page: '10'
+    section: Section 3.1 Definition of global quantities
+  support: direct
+  topics:
+  - cylinder-flow
+  - drag-coefficient
+  - lift-coefficient
+  - rms-fluctuation
+  - strouhal-number
+  - recirculation-length
+  - quantity-definitions
+  - external-primary
+  scope: >-
+    Definitions used for the global 2D cylinder quantities tabulated at Re = 100 in
+    Qu et al. (2013), including the rms convention for lift fluctuations.
+  confidence: high
+  caveats: >-
+    CL' in Table 2 is an r.m.s. fluctuation, not a peak amplitude. The closure length Lc
+    is defined from the time-mean centerline velocity; mean quantities are time averages
+    (and span/spanwise averages where applicable). For unsteady flow the authors note
+    the separation-angle definition follows wall vorticity zero, with a cited <0.3%
+    difference from the alternative definition for Re = 100 (PDF p.12).
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-005
+  claim: >-
+    In their literature review Qu et al. describe Posdziech and Grundmann's (2007)
+    amplitude coefficient of sinusoidal lift variations as C_L-hat = sqrt(2) * CL',
+    where CL' is the r.m.s. lift coefficient. This is the amplitude convention cited by
+    Qu et al. for sinusoidal 2D lift histories; it is not a separate column in Qu's
+    Table 2, which reports the r.m.s. value CL'.
+  quote: >-
+    the amplitude coefficient of the sinusoidal lift variations C_L-hat = sqrt(2) CL'
+    (CL' is the r.m.s. lift coefficient)
+  quote_note: >-
+    Transcribed from PDF p.5 (printed p.4), section 1 Introduction, in the paragraph
+    discussing Posdziech and Grundmann (2007). The original prints C_L with a hat and
+    the square-root radical; notation is rendered in linear ASCII here.
+  locator:
+    pdf_page: 5
+    printed_page: '4'
+    section: Section 1 Introduction (discussion of Posdziech & Grundmann 2007)
+  support: direct
+  topics:
+  - cylinder-flow
+  - lift-fluctuation
+  - lift-amplitude
+  - rms-to-amplitude
+  - convention
+  - external-primary
+  scope: >-
+    Definition of the sinusoidal lift amplitude coefficient as described by Qu et al.
+    when reviewing Posdziech and Grundmann (2007); applicable to sinusoidal 2D
+    vortex-shedding lift signals.
+  confidence: high
+  caveats: >-
+    The relation is attributed in Qu et al. to Posdziech and Grundmann (2007), whose
+    original paper was not obtained in this round; it is verified here as what Qu et al.
+    state. It assumes a sinusoidal lift variation. Many papers report peak amplitude,
+    peak-to-peak or r.m.s. values; always state which convention is being compared.
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-006
+  claim: >-
+    Applying the relation C_L-hat = sqrt(2) * CL' to Qu et al.'s Table 2 r.m.s. lift
+    values gives sinusoidal lift-amplitude estimates of about 0.306 for their D2
+    baseline (CL' = 0.2163) and about 0.319 for the finer-time-step D9 case
+    (CL' = 0.2253). Across cases D1-D11 of Table 2 the converted amplitude spans
+    approximately 0.287-0.319. These values are this review's arithmetic conversion,
+    not numbers tabulated as amplitudes by Qu et al.
+  quote: >-
+    C_L-hat = sqrt(2) CL' (CL' is the r.m.s. lift coefficient); Table 2 D2:
+    CL' = 0.2163; D9: CL' = 0.2253; D1-D11 CL' range 0.2031-0.2253.
+  quote_note: >-
+    Derived arithmetic from the relation quoted in QU-2013-005 (PDF p.5) and the r.m.s.
+    lift column of Table 2 (PDF p.15, printed p.14). sqrt(2)*0.2163 = 0.3059;
+    sqrt(2)*0.2253 = 0.3186; sqrt(2)*0.2031 = 0.2872; sqrt(2)*0.2253 = 0.3186.
+    The quote field states the inputs and derived range rather than a contiguous printed
+    sentence; it is not a verbatim table row.
+  locator:
+    pdf_page: 15
+    printed_page: '14'
+    section: Table 2 evaluated with the amplitude relation on PDF p.5 (printed p.4)
+    table: Table 2
+  support: inference
+  topics:
+  - cylinder-flow
+  - lift-fluctuation
+  - lift-amplitude
+  - rms-to-amplitude
+  - derived-value
+  - re-100
+  - external-primary
+  scope: >-
+    Derived sinusoidal lift-amplitude estimates at Re = 100 from Qu et al.'s
+    two-dimensional Table 2 r.m.s. values (author accepted manuscript).
+  confidence: medium
+  caveats: >-
+    Arithmetic inference only: assumes a single sinusoidal lift variation at the
+    shedding frequency, as assumed in the amplitude convention. If a paper reports
+    peak-to-peak lift instead, that is 2*C_L-hat (about 0.612 for D2 and 0.637 for D9);
+    r.m.s. and amplitude differ by sqrt(2). The D2/D9 spread reflects time-step
+    sensitivity (Delta t = 0.02 vs 0.005) in the authors' code and should not be treated
+    as experimental uncertainty. Values are from the accepted manuscript, not checked
+    against the final typeset journal version.
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-007
+  claim: >-
+    Qu et al.'s Table 2 gives, for Re = 100 and 2D simulations on the H = 120 square
+    domain with a 386 x 322 mesh: for Delta t = 0.02 (case D2), time-mean CD = 1.315,
+    pressure-drag coefficient CDp = 0.979, ratio r = CL'/CD' = 37.1, r.m.s. lift
+    coefficient CL' = 0.2163, base pressure coefficient -Cpb = 0.703, wake closure
+    length Lc = 1.44, mean separation angle theta_s = 118.0 deg and St = 0.1650; for
+    the finer Delta t = 0.005 (case D9), CD = 1.319, CDp = 0.984, r = 36.0,
+    CL' = 0.2253, -Cpb = 0.709, Lc = 1.41, theta_s = 118.0 deg and St = 0.1648. The
+    H = 200 case D1 gives CD = 1.310, CL' = 0.2151, Lc = 1.44 and St = 0.1647.
+  quote: >-
+    Table 2: Global results from two-dimensional simulations; Re = 100.
+    Case H Ni x Nj Delta t CD CDp r CL' -Cpb Lc theta_s[deg] St
+    D1 200 386 x 482 0.02 1.310 0.976 37.1 0.2151 0.697 1.44 118.0 0.1647
+    D2 120 386 x 322 0.02 1.315 0.979 37.1 0.2163 0.703 1.44 118.0 0.1650
+    D9 120 386 x 322 0.005 1.319 0.984 36.0 0.2253 0.709 1.41 118.0 0.1648
+  quote_note: >-
+    Transcribed from Table 2, PDF p.15 (printed p.14), and checked against the rendered
+    page image. Columns are as printed; theta_s has units of degrees. r = CL'/CD' per
+    section 3.1. The D1 row is included because it is the H = 200 domain reference; the
+    table also lists D3-D8, D10 and D11 (ranges summarized in QU-2013-008).
+  locator:
+    pdf_page: 15
+    printed_page: '14'
+    section: Table 2 (Section 4.1 sensitivity study)
+    table: Table 2
+  support: direct
+  topics:
+  - cylinder-flow
+  - re-100
+  - drag-coefficient
+  - lift-fluctuation
+  - strouhal-number
+  - recirculation-length
+  - base-pressure
+  - benchmark-values
+  - cfd-benchmark
+  - external-primary
+  scope: >-
+    Global two-dimensional incompressible laminar cylinder results at Re = 100 from
+    Qu et al. (2013), author accepted manuscript, for the listed domain/grid/time-step
+    cases.
+  confidence: high
+  caveats: >-
+    These are time-averaged numerical results (not experimental data) from a laminar
+    2D simulation at Re = 100, H = 120 square domain (D2/D9) or H = 200 (D1), 386 x 322
+    mesh (D2/D9). CL' is r.m.s. lift, not amplitude; the drag coefficient includes
+    pressure and viscous contributions. The local PDF is the accepted manuscript;
+    typography/minor numerical differences in the final journal version were not checked.
+    Results depend on domain, grid and time step as shown in the same table.
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-008
+  claim: >-
+    Taking the minimum and maximum over all eleven rows (D1-D11) of Qu et al.'s Table 2
+    at Re = 100 gives the following spread across the authors' chosen domain sizes
+    (H = 60-200), grids (242 x 322 to 482 x 322) and time steps (0.005-0.04):
+    CD 1.309-1.326, CL' 0.2031-0.2253, St 0.1645-0.1660, Lc 1.41-1.49, -Cpb
+    0.696-0.719, CDp 0.973-0.988, r 36.0-38.8 and theta_s 117.5-118.0 deg.
+  quote: >-
+    Table 2 rows D1-D11 (Re = 100): CD = 1.310, 1.315, 1.317, 1.326, 1.315, 1.314,
+    1.312, 1.316, 1.319, 1.317, 1.309; CL' = 0.2151, 0.2163, 0.2169, 0.2191, 0.2165,
+    0.2160, 0.2148, 0.2131, 0.2253, 0.2224, 0.2031; St = 0.1647, 0.1650, 0.1652, 0.1660,
+    0.1651, 0.1649, 0.1645, 0.1647, 0.1648, 0.1649, 0.1652.
+  quote_note: >-
+    Derived min/max from all eleven data rows of Table 2 (PDF p.15, printed p.14),
+    verified against the rendered page image. The quote field lists three of the
+    columns in printed row order D1..D11 so the range calculation is auditable; other
+    columns are in the same table. This is a derived summary, not a range printed by the
+    authors.
+  locator:
+    pdf_page: 15
+    printed_page: '14'
+    section: Table 2 (all rows D1-D11)
+    table: Table 2
+  support: inference
+  topics:
+  - cylinder-flow
+  - re-100
+  - uncertainty-range
+  - sensitivity-study
+  - drag-coefficient
+  - lift-fluctuation
+  - strouhal-number
+  - recirculation-length
+  - external-primary
+  scope: >-
+    Min-max spread of Qu et al.'s own 2D Re = 100 results across their artificial
+    numerical-parameter matrix (domain H, grid Ni x Nj and time step), author accepted
+    manuscript Table 2.
+  confidence: medium
+  caveats: >-
+    This is a range over the authors' chosen sensitivity cases, not an experimental
+    uncertainty or a validated error bound; different rows change several parameters.
+    It supports quoting a range (~1.31-1.33 in CD, ~0.204-0.225 in rms CL, ~0.1645-0.1660
+    in St, ~1.41-1.49 in Lc) rather than one exact number, but does not by itself
+    define an acceptance tolerance for another code. The final journal typeset table was
+    not compared. Extrema are driven by different rows (e.g. D4 H=60 for CD/St, D9/D11
+    for CL'), so these bounds are not independent error bars.
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-009
+  claim: >-
+    From their domain-size sensitivity at Re = 100, Qu et al. conclude that H = 120
+    diameters is good enough; relative to H = 200, the maximum deviation of the
+    Strouhal number was about 0.8% and the deviations of all other quantities in
+    Table 2 were less than 0.5%.
+  quote: >-
+    From this subsection we conclude that the domain size of H = 120 is good enough for
+    Re = 100. When compared with H = 200, the maximum deviation for the Strouhal number
+    was about 0.8%; the deviations for all other quantities in Table 2 were less than
+    0.5%.
+  quote_note: >-
+    Transcribed from PDF p.14 (printed p.13), section 4.1.1 Effect of domain size;
+    ligatures and line breaks normalized. 'this subsection' refers to section 4.1.1.
+  locator:
+    pdf_page: 14
+    printed_page: '13'
+    section: Section 4.1.1 Effect of domain size
+  support: direct
+  topics:
+  - cylinder-flow
+  - re-100
+  - domain-independence
+  - blockage
+  - farfield-distance
+  - numerical-uncertainty
+  - external-primary
+  scope: >-
+    Domain-size recommendation for Qu et al.'s 2D laminar circular-cylinder simulations
+    at Re = 100 with their free-stream lateral and convective outlet conditions; H is
+    the square-domain side with all boundaries H/2 from the cylinder center.
+  confidence: high
+  caveats: >-
+    Specific to their numerical boundary conditions, discretization and 2D laminar
+    Re = 100; H = 120 was judged sufficient relative to H = 200, but for a smaller
+    domain H = 60 the paper reports an increase in CD of about 1.2% and in CL' of about
+    1.9% compared with H = 200 (PDF p.14). This is not a universal blockage or domain-size
+    criterion for other boundary-condition types, 3D cases or higher Re. If claiming a
+    low-blockage domain in another solver, verify by a domain-size study.
+  status: verified
+  checked: '2026-12-20'
+
+- id: QU-2013-010
+  claim: >-
+    Qu et al.'s Table 1 compares Re = 100 numerical literature values: as there
+    tabulated, Park et al. (1998) report CD = 1.33, Lc = 1.42, St = 0.165,
+    CL' = 0.235, -Cpb = 0.725, CDp = 0.99, r = 36.5; Kravchenko and Moin (1998) report
+    CD = 1.32, Lc = 1.45, St = 0.164, CL' = 0.222; Mittal (2005) reports CD = 1.322,
+    St = 0.1644, CL' = 0.226, r = 35.6; Posdziech and Grundmann (2007) report
+    -Cpb = 0.709, CD = 1.325, St = 0.1644, CL' = 0.228; Li et al. (2009) report
+    -Cpb = 0.701, CDp = 0.995, CD = 1.336, St = 0.164; and the present D9 row gives
+    -Cpb = 0.709, CDp = 0.984, CD = 1.319, Lc = 1.41, St = 0.1648, CL' = 0.225, r = 36.0.
+    The table also lists Shi et al. (2004) CD = 1.318, St = 0.1640 and Stalberg et al.
+    (2006) -Cpb = 0.972, CD = 1.32, St = 0.166, CL' = 0.233, r = 36.7.
+  quote: >-
+    Table 1: Comparison of flow quantities with earlier numerical results; Re = 100.
+    Author(s) (year) -Cpb CDp CD Lc St CL' r
+    Park et al. (1998) 0.725 0.99 1.33 1.42 0.165 0.235 36.5
+    Kravchenko and Moin (1998) 0.73 0.99 1.32 1.45 0.164 0.222 -
+    Shi et al. (2004) - - 1.318 - 0.1640 - -
+    Mittal (2005) - - 1.322 - 0.1644 0.226 35.6
+    Stalberg et al. (2006) - 0.972 1.32 - 0.166 0.233 36.7
+    Posdziech and Grundmann (2007) 0.709 - 1.325 - 0.1644 0.228 -
+    Li et al. (2009) 0.701 0.995 1.336 - 0.164 - -
+    Present, D9 0.709 0.984 1.319 1.41 0.1648 0.225 36.0
+  quote_note: >-
+    Transcribed from Table 1, PDF p.12 (printed p.11), checked against the PDF text
+    layer. Diacritics in Stalberg are normalized to ASCII; '-' indicates a blank printed
+    entry. Row order follows the table.
+  locator:
+    pdf_page: 12
+    printed_page: '11'
+    section: Section 3.2 Comparison with previous numerical results
+    table: Table 1
+  support: direct
+  topics:
+  - cylinder-flow
+  - re-100
+  - literature-comparison
+  - benchmark-values
+  - drag-coefficient
+  - strouhal-number
+  - recirculation-length
+  - secondary-tabulation
+  - external-primary
+  scope: >-
+    Qu et al.'s tabulation of prior Re = 100 numerical results (as reported by Qu et al.),
+    used for context and cross-checking their own D9 values.
+  confidence: high
+  caveats: >-
+    This card records what Qu et al.'s Table 1 tabulates. The original papers of Park
+    et al. (1998), Kravchenko & Moin (1998), Shi et al. (2004), Mittal (2005),
+    Stalberg et al. (2006), Posdziech & Grundmann (2007) and Li et al. (2009) were not
+    obtained or independently verified in this round; their values are secondary
+    citations here and must not be presented as primary-verified from those authors.
+    Qu et al. note the cited studies use different domains, numerical methods and
+    boundary conditions (PDF pp.12-13); hence the scatter is methodological, not a
+    single tight experimental value. CL' values are r.m.s. as defined in each cited work
+    (as summarized by Qu et al.).
+  status: verified
+  checked: '2026-12-20'

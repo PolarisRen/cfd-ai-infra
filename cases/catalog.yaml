@@ -1,0 +1,67 @@
+# CFDAutoPipe public case catalog (schema: cfdautopipe.cases.catalog.v1).
+# Two public seed entries only; private project files, CAD inventories and solver
+# outputs are intentionally not included. Add your own cases with scripts/import_case.py.
+schema: cfdautopipe.cases.catalog.v1
+updated: '2026-12-22'
+status_enum:
+  - draft
+  - in_progress
+  - diagnostic_only
+  - verified
+  - reference
+status_labels:
+  draft: 草稿（待导入/未开始）
+  in_progress: 进行中（未验收）
+  diagnostic_only: 仅诊断（未验收）
+  verified: 已验收
+  reference: 外部基准
+cases:
+  - id: cylinder2d_re100
+    title: 2D cylinder flow, Re=100
+    status: diagnostic_only
+    status_label: 仅诊断（未验收）
+    category: validation_benchmark
+    tags: [cylinder, 2d, laminar, transient, incompressible, re100, diagnostic]
+    physics: >-
+      二维、不可压、层流、瞬态圆柱绕流；Re = rho*U*D/mu = 100
+      （D=1 m, U=1 m/s, rho=1 kg/m^3, mu=0.01 Pa*s）。
+    geometry: >-
+      圆柱直径 D=1 m；二维计算域，边界名 inlet / outlet / top / bottom / cylinder。
+    mesh: >-
+      公开说明：二维非结构网格；本地网格/求解文件不随公开仓库分发。
+    solver: >-
+      ANSYS Fluent 2025 R1（pressure-based, laminar, transient, PISO）。
+    result_summary: >-
+      仅诊断，未验收：600 步试算 success=true 但 converged=false，
+      CL 仍处起振/未达周期饱和，不能把窗口平均值当作验收结论；
+      不引用 CD/CL/St 作为验证结果，也不作为已验证配方证据。
+    entry_yaml: examples/cylinder2d_re100.yaml
+    knowledge_card: null
+    project_dir: null
+    importable: false
+    updated: '2026-12-22'
+  - id: added_mass_3d
+    title: 3D added mass (SUBOFF-class) — problem definition
+    status: in_progress
+    status_label: 进行中（未验收）
+    category: added_mass
+    tags: [added-mass, 3d, suboff, submarine, pmm, moving-body, proposed]
+    physics: >-
+      三维附加质量：SUBOFF 类全附体水下航行体在均匀来流中的平面运动机构（PMM）
+      规定简谐运动（纯升沉 / 纯横荡 / 纯俯仰 / 纯艏摇）；流体粘性/湍流模型与来流参数待公开确认。
+    geometry: >-
+      SUBOFF 类全附体构型（裸艇体 + 指挥台围壳 + 尾翼）；缩比、参考长度、
+      坐标系与 CAD/网格版本待公开来源确认；不包含任何私有 CAD/网格文件。
+    mesh: >-
+      尚未在 Fluent 侧建立公开可复核网格；不包含私有网格或原始输入。
+    solver: >-
+      方法评估阶段：外部 STAR-CCM+ 方法与 Fluent 通用 overset/规定运动路线均待评估，
+      当前无平台结果。
+    result_summary: >-
+      仅完成公开问题定义与 intake 摘要，尚未计算、无公开结果；不包含私有项目文件、
+      CAD、网格、报告或未发表数值，不得作为验收证据。
+    entry_yaml: null
+    knowledge_card: null
+    project_dir: null
+    importable: false
+    updated: '2026-12-22'

@@ -1,0 +1,37 @@
+# 问题卡模板（复制到 knowledge/problems/cards/<id>.yaml，并在 knowledge/problems/catalog.yaml 登记）
+# 问题卡只写“问题是什么”（what）；怎么求解写 recipe 卡（knowledge/recipes/）。
+# 字段契约：knowledge/problems/schema/problem.schema.json；说明：docs/贡献指南_问题与解法.md。
+schema: cfdautopipe.community.problem.v1
+id: replace-with-problem-id
+title: 用一句话写出物理问题（中文或 English）
+status: draft                  # proposed | draft | reviewed | verified | deprecated；未验证不得写 verified
+status_reason: >-
+  说明为什么当前是这个状态（如：待维护者评审 / 仅有线索 / 已关联一个已验收配方等）。
+problem_type: benchmark        # benchmark | application | method | open_question
+domain: [fluid_mechanics]      # 物理领域/子领域
+summary: 一句话说明要回答什么、边界是什么。
+regime: 物理 regime（几何维度、定常/非定常、层流/湍流、可压/不可压、Re/Ma 范围等）。
+governing_equations: 控制方程或模型（如不可压 Navier–Stokes + 连续性；不要写未核验的结论）。
+nondimensional_groups: []      # 如 ["Re = rho*U*L/mu", "Ma = U/a"]；允许先留空
+geometry: 几何、尺度、坐标系与关键无量纲几何参数（不含私有 CAD/本地路径）。
+boundary_conditions: 来流、出口、壁面、对称、远场距离等边界条件或待确认项。
+fluid_properties: 物性/状态方程/温度等；未知写“待确认”，不要编造。
+target_quantities:
+  - name: 目标量名称（如 CD_mean、St、附加质量矩阵分量）
+    definition: 严格定义/归一化/统计窗口（如时间平均、rms 还是振幅）
+    unit: null                 # 有量纲写单位；无量纲可写 null
+    note: 可选说明/口径陷阱
+acceptance: 参考值/验收口径与 caveat；未确定写“待确认”；不得把未核验文献值写成阈值。
+known_pitfalls: []             # 已知坑：rms vs 振幅、网格/域/时间步、符号、基准适用范围等
+related_evidence: []           # 只填 knowledge/evidence 中已存在的 EV-ID（如 QU-2013-001）
+related_cases: []              # 只填 cases/catalog.yaml 中已存在的 case id
+related_recipes: []            # 只填 knowledge/recipes/catalog.yaml 中已存在的 recipe id（需双向登记）
+authors: ["Your Name / GitHub handle"]
+source: 问题来源/灵感（自己的问题、公开论文/DOI/URL 或公开基准；不贴未授权全文/私有数据）
+license: CC-BY-4.0            # 内容默认 CC-BY-4.0；含不宜 CC-BY 的第三方材料请留 pending 并说明
+license_note: 内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；第三方材料不自动纳入，pending 时不得视为已授权再分发。
+reviewed_by: []                # status 为 reviewed/verified 时必填，如 ["@reviewer-handle"]
+reviewed_at: null              # status 为 reviewed/verified 时必填 YYYY-MM-DD
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: []

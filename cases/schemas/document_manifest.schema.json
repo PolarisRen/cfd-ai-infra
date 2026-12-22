@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cfdautopipe.case_documents.manifest.v1.schema.json",
+  "title": "CFDAutoPipe upload document normalization manifest (manifest.json)",
+  "description": "Read-only classification audit for uploaded files. It is not a licence, copyright, security-scan or validation verdict.",
+  "type": "object",
+  "required": [
+    "schema", "generated_at", "source", "policy", "dry_run", "written",
+    "summary", "files", "skipped"
+  ],
+  "properties": {
+    "schema": {"const": "cfdautopipe.case_documents.manifest.v1"},
+    "generated_at": {"type": "string", "minLength": 1, "description": "UTC ISO-8601 timestamp."},
+    "source": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1, "description": "Basename only; no absolute machine path."},
+        "type": {"enum": ["file", "directory"]}
+      },
+      "additionalProperties": true
+    },
+    "policy": {
+      "type": "object",
+      "required": ["max_bytes", "follow_symlinks", "extract_metadata"],
+      "properties": {
+        "max_bytes": {"type": "integer", "minimum": 1},
+        "follow_symlinks": {"type": "boolean"},
+        "extract_metadata": {"type": "boolean"}
+      },
+      "additionalProperties": true
+    },
+    "dry_run": {"type": "boolean"},
+    "written": {"type": "boolean"},
+    "summary": {
+      "type": "object",
+      "required": [
+        "total", "accepted", "quarantined", "unsupported", "skipped",
+        "total_bytes", "accepted_bytes"
+      ],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "accepted": {"type": "integer", "minimum": 0},
+        "quarantined": {"type": "integer", "minimum": 0},
+        "unsupported": {"type": "integer", "minimum": 0},
+        "skipped": {"type": "integer", "minimum": 0},
+        "total_bytes": {"type": "integer", "minimum": 0},
+        "accepted_bytes": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    },
+    "files": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/fileRecord"}
+    },
+    "skipped": {
+      "type": "array",
+      "description": "Paths deliberately not inspected (symlinks, excluded or non-regular files).",
+      "items": {"$ref": "#/$defs/skippedRecord"}
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "fileRecord": {
+      "type": "object",
+      "required": [
+        "source_rel", "kind", "canonical_name", "normalized_path", "bytes",
+        "sha256", "mime", "magic", "status", "reason_code", "reason", "metadata"
+      ],
+      "properties": {
+        "source_rel": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^/\\\\]+(?:/[^/\\\\]+)*$",
+          "description": "Source-relative POSIX path (no absolute path or '..' segment)."
+        },
+        "kind": {
+          "enum": [
+            "case", "mesh", "geometry", "report", "paper",
+            "reference", "data", "figure", "other"
+          ]
+        },
+        "canonical_name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^./\\\\][^/\\\\]*$",
+          "description": "Safe canonical filename: NFKC, lowercase, no path separators, no '..', unique in the manifest."
+        },
+        "normalized_path": {
+          "type": ["string", "null"],
+          "description": "files/<kind>/<canonical_name> for accepted files; null otherwise."
+        },
+        "bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "mime": {"type": "string", "minLength": 1},
+        "magic": {
+          "type": "object",
+          "required": ["checked", "ok", "strength", "matched"],
+          "properties": {
+            "checked": {"type": "boolean"},
+            "ok": {"type": "boolean"},
+            "strength": {"enum": ["strict", "structural", "weak", "none"]},
+            "matched": {"type": ["string", "null"]},
+            "note": {"type": "string"}
+          },
+          "additionalProperties": true
+        },
+        "status": {"enum": ["accepted", "quarantined", "unsupported"]},
+        "reason_code": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1},
+        "metadata": {
+          "type": "object",
+          "required": ["available"],
+          "properties": {
+            "available": {"type": "boolean"},
+            "extractor": {"type": ["string", "null"]},
+            "reason": {"type": "string"},
+            "error": {"type": "string"},
+            "title": {"type": ["string", "null"]},
+            "author": {"type": ["string", "null"]},
+            "authors": {"type": "array", "items": {"type": "string"}},
+            "date": {"type": ["string", "null"]},
+            "pages": {"type": "integer", "minimum": 0},
+            "word_count": {"type": "integer", "minimum": 0},
+            "char_count": {"type": "integer", "minimum": 0}
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "skippedRecord": {
+      "type": "object",
+      "required": ["source_rel", "reason_code", "reason"],
+      "properties": {
+        "source_rel": {"type": "string", "minLength": 1},
+        "reason_code": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": true
+    }
+  }
+}

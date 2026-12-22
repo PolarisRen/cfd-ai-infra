@@ -1,0 +1,68 @@
+schema: cfdautopipe.community.recipe.v1
+id: test-geometry-procedural-generation
+title: "简单测试几何的程序化生成：Gmsh/OpenCASCADE 参数化生成封闭圆柱、开口圆柱与 T 形三通（通用方法草稿）"
+status: draft
+status_reason: >-
+  种子配方卡：仅整理通用参数化几何生成方法（Gmsh/OpenCASCADE 思路与检查要点），
+  不是仓库示例 STL 的原始生成脚本，也未在本轮收尾中实际运行/验收；按状态定义只能是 draft，不是 reviewed/verified。
+problem_ids: [simple-test-geometry-generation]
+approach_type: other
+solver: "Gmsh（OpenCASCADE 几何内核；Python API 或等效 .geo 脚本；版本由使用者记录/确认）"
+summary: >-
+  通用、可复现的参数化测试几何生成方法（封闭圆柱、开口圆柱、T 形三通/开口壳）；
+  只给方法卡，不随库上传 STL，不是示例 STL 的原始生成脚本。
+method_summary: >-
+  使用 Gmsh 的 OpenCASCADE 内核（Python API 的 gmsh.model.occ，或等效 OCC 建模）按解析参数建立基本体，
+  经布尔融合/切割与端面/开口处理构造三类测试几何；定义面组/命名后生成表面网格并导出 STL；
+  将参数、软件/内核版本、离散容差与导出日志一并记录，使第三方可独立重复生成。
+  本卡是通用方法草稿，不代表仓库示例 STL 的原始制作过程或精确参数。
+mesh_and_geometry: >-
+  参数建议（由使用者自选并记录，不是示例 STL 规格）：圆柱半径 R、长度 L、封盖标志 caps（True=带端盖，False=只保留侧壁/去端盖）；
+  T 形三通：主管半径 R1 与长度 L1、支管半径 R2 与长度 L2、支管轴线相对主管中心的位置 x0、端口处理/壁厚 t（若建薄壳）。
+  建模步骤（伪代码级思路）：
+  (1) 封闭圆柱：gmsh.model.occ.addCylinder(0,0,0, 0,0,L, R) 生成含端盖的圆柱体；必要时用 addDisk 建端盖并与侧壁 fuse，确保两端封闭；
+  (2) 开口圆柱：仅保留侧壁面（或构造薄壁圆筒后切掉两端端盖/端面），确保两端为设计开口；不要直接把实体导出当成开口模型；
+  (3) T 形三通/开口壳：主管沿 x 轴建立 R1/L1 圆柱，支管沿垂直轴（如 z）建立 R2/L2 圆柱，轴线位置由 x0 控制；布尔 fuse/union 后按设计剪去端口封盖/不必要内部面（薄壳则需给出壁厚 t 并检查内外表面）；保留连通 T 形开口边界；
+  (4) 布尔操作后 occ.synchronize()，检查实体/面有效性、碎片与重复几何；再进行表面三角化/导出。
+  输出只依赖参数与离散容差；不要把示例 STL 的坐标/三角形数硬编码为权威规格。
+model_and_turbulence: "不适用（纯几何/网格预处理）。若生成结果用于 CFD，流体模型、湍流/转捩与物性由对应问题/配方另行定义；本卡无流场求解。"
+numerical_settings: >-
+  几何后处理：OCC 布尔后用 gmsh.model.occ.synchronize() 清理/更新模型；必要时检查 getEntities/getMass/getBoundingBox 或等效 OCC 有效性检查。
+  表面网格：在 Gmsh 中设置特征尺寸与曲率/弦高容差（如 Mesh.CharacteristicLengthMin/Max、Mesh.MeshSizeFromCurvature 或等效选项），
+  按需要执行 gmsh.model.mesh.generate(2)（仅表面网格）；记录容差、算法与版本，不要依赖工具默认值。
+  STL 导出：gmsh.write("test_geometry.stl")（二进制/ASCII 由 Gmsh 选项或文件名设置约定；使用者记录选择与版本）；
+  每次生成使用干净模型/独立进程，避免旧几何或全局选项串扰。上述 API 名称是 Gmsh/OCC 的通用接口示例，未在本库实现/执行。
+postprocessing: >-
+  验证要点：
+  ① 几何层：检查 OCC 实体/壳体有效性、体积/面积（若适用）、包围盒与连通性，确认没有布尔碎片；
+  ② STL 文件层：字节长度与三角形计数自洽、顶点坐标有限、无非退化三角形，法向/绕向与坐标系约定一致；
+  ③ 拓扑层：按设计意图检查水密/流形性——封闭圆柱/封闭壳体应无开放边、无非流形边；开口圆柱应只在设计端部出现开口边界环；
+     T 形三通/开口壳应保留设计端口边界且无意外裂缝；可用读回 STL 后的边计数/连通分量做独立检查；
+  ④ 命名层：若用于 CFD/封盖/边界命名测试，核对生成时的面组/标签和导出映射；STL 自身不保证携带稳定 CFD zone 名称；
+  ⑤ 可复现性：保存参数、脚本/版本、离散容差、导出与检查摘要；不同版本/容差下三角形数与量化坐标允许有差异，不要求逐面等同任何示例 STL。
+validation_evidence: []
+limitations:
+  - "只是通用方法草稿：不是仓库示例 STL 的原始生成脚本，也不是其来源证明；原始脚本/参数未找到。"
+  - "本轮未实现、未运行生成脚本，未做几何/网格/求解验收；不能标 reviewed/verified 或宣称已复现示例 STL。"
+  - "不包含、不再分发任何示例 STL 文件或其精确规格；用本方法生成的几何质量需使用者自行检查。"
+  - "Gmsh/OpenCASCADE 的 API、布尔行为、默认容差与 STL 导出实现随版本变化；本卡不锁定版本，也不保证跨版本三角面完全一致。"
+known_pitfalls:
+  - "把本卡当作示例 STL 原始生成脚本或来源声明；当前仓库只读盘点未发现对应脚本/来源映射。"
+  - "把封闭圆柱误导出为开口、或把开口圆柱/T 形三通意外封盖；先按设计意图核对开放边与连通性。"
+  - "布尔后未 synchronize/清理导致残留碎片、重复面或非流形边；要用独立检查确认。"
+  - "未设置合理曲率/弦高容差导致圆面过粗或三角形暴增；不同版本导出差异不能被当物理结论。"
+  - "STL 无稳定 CFD zone 命名/单位元数据；不要依赖导入后猜面名，也不要把三角面数当网格无关性证据。"
+  - "不要凭本卡声称已实现/已验收；需要真实可运行脚本与检查记录时另提实现/证据 PR。"
+related_evidence: []
+related_cases: []
+authors: ["PolarisRen"]
+source: >-
+  种子：根据用户/维护者关于简单测试几何的说明与当前仓库只读盘点整理（未发现原始生成脚本或来源映射）；
+  仅通用方法摘要，不是原始脚本，也不含/不再分发示例 STL。
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；不包含或再分发示例 STL 或第三方受限材料。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-22'
+updated: '2026-12-22'
+tags: [geometry, gmsh, opencascade, parametric, stl, test-fixture, draft]

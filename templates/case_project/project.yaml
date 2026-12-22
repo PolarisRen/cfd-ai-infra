@@ -1,0 +1,56 @@
+# 项目模板（公共可提交）：复制到 projects/<id>/ 后再修改；不要直接在模板里填真实数据。
+# 字段契约：cases/schemas/project.schema.json；状态口径：cases/README.md。
+# 复制后：把 id/title/category/tags/source/license/dates 改成真实值，补齐 goal/intake/validation。
+schema: cfdautopipe.cases.project.v1
+id: replace-me
+title: 替换为算例标题
+status: draft                      # draft | in_progress | diagnostic_only | verified | reference
+category: user_import              # 例：validation_benchmark / added_mass / user_import
+tags: []
+summary: ""                        # 一句话说明这是什么、当前到哪一步
+owner: ""                          # 负责人/提出人；未知留空
+source: user_supplied              # 来源（用户提供/文献/内部等）；不明确时写“待确认”
+license: unknown                   # 许可/再分发限制；不明确时写“待确认”，不要猜
+physics: ""                        # 物理问题/工况/无量纲数（Re、Ma、运动形式等）
+geometry: ""                       # 几何/尺度/坐标系/对应 CAD 文件
+mesh: ""                           # 网格来源/格式/单元数/边界层；未知写“待确认”
+input_files: []                    # 规范输入：由 import_case 复制或登记到 input/；path 以 input/ 开头
+goal: ""                           # 本项目要回答的工程/物理问题
+intake:
+  question: ""                     # intake 要澄清的核心问题
+  quantity_of_interest: ""         # 目标量（如 Cd、附加质量矩阵系数等）
+  reference_case: ""               # 可对照的同类案例/模板/原算例
+  constraints: []                  # 约束（只读原始文件、预算、不得用一次性脚本等）
+  # 可选：原始文件已经放在 projects/<id>/ 其他子目录且不搬动时，只读登记盘点
+  original_location: ""            # 相对项目目录的 POSIX 路径，如 附加质量；空表示未使用
+  inventory: []                    # [{path, bytes, sha256, kind, role?}]，相对项目目录
+validation:
+  target_quantity: ""              # 要验收/对比的目标量（尽量写公式或分量定义）
+  reference: ""                    # 基准来源说明（论文/实验/厂商/原算例/本地文档路径）
+  doi: ""                          # DOI；没有或不明确留空，不要编造
+  expected: null                   # 期望值/区间/表格行；未确认前保持 null
+  acceptance: ""                   # 运行前写清怎样算通过（对比方式、统计窗口、收敛/网格要求等）
+  tolerance: null                  # 允许误差/容差（数值或文字规则）；未定前 null
+  evidence_level: unassessed       # 必须与 status 对应：unassessed / diagnostic_only / internal_verified / external_reference
+  budget:
+    max_iterations: null
+    wall_time_min: null
+    compute_note: ""
+  approval:
+    required: true                 # 真实 meshing/solve 默认必须用户明确批准
+    granted: false
+    approved_by: ""
+    approved_at: null
+    note: ""
+  capabilities:                    # 先做 capability gap 评估，再决定是否能走通用链路
+    moving_body: false
+    dynamic_mesh: false
+    added_mass: false
+    six_dof: false
+    udf: false
+    gap_assessment: not_started    # not_started | in_review | supported | blocked | unsupported
+    gap_notes: ""
+  next_step: ""                    # 验证下一步（与顶层 next_step 保持一致）
+next_step: ""                      # 项目下一步（真实运行前先只读 preflight / capability gap）
+created: '2026-12-21'              # 复制后改为实际创建日期 YYYY-MM-DD
+updated: '2026-12-21'              # 每次修改后更新为实际日期

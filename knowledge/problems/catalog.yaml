@@ -1,0 +1,87 @@
+# 社区问题库索引：只收录“问题是什么”（what），不写某一种解法。
+# 求解方法写到 knowledge/recipes/（一题可多配方）；文献证据仍在 knowledge/evidence/；本地算例在 cases/。
+schema: cfdautopipe.community.problems.catalog.v1
+updated: '2026-12-22'
+status_enum: [proposed, draft, reviewed, verified, deprecated]
+status_labels:
+  proposed: 提议（线索/待整理）
+  draft: 草稿/待评审
+  reviewed: 问题定义已评审（不代表已有验证解法）
+  verified: 已验证（至少一个关联配方已验收）
+  deprecated: 已废弃/合并
+default_license: CC-BY-4.0
+problems:
+  - id: cylinder-re100-2d
+    title: "二维圆柱绕流 Re=100：时均阻力、升力脉动与涡脱落频率"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: benchmark
+    domain: [fluid_mechanics, external_flow, bluff_body]
+    summary: >-
+      二维不可压层流圆柱绕流在 Re=100 的周期涡脱落基准：对照时均 CD、升力 rms/幅值、St 与回流区长度；
+      现有本地 Fluent 试算仅诊断、未周期饱和、未验收。
+    file: knowledge/problems/cards/cylinder-re100-2d.yaml
+    related_evidence:
+      - QU-2013-001
+      - QU-2013-002
+      - QU-2013-004
+      - QU-2013-005
+      - QU-2013-006
+      - QU-2013-007
+      - QU-2013-008
+      - QU-2013-009
+      - HENDERSON-1995-004
+      - HENDERSON-1995-005
+    related_cases: [cylinder2d_re100]
+    related_recipes: [cyl-re100-2d-fluent-diagnostic, cyl-re100-2d-lit-fvm-qu2013]
+    updated: '2026-12-22'
+  - id: suboff-added-mass-3d
+    title: "三维全附体水下航行体（SUBOFF 类）附加质量：PMM 规定简谐运动"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: benchmark
+    domain: [fluid_mechanics, marine_hydrodynamics, moving_body, added_mass]
+    summary: >-
+      三维全附体水下航行体在平面运动机构（PMM）规定简谐运动下的附加质量/加速度导数问题：
+      纯升沉、纯横荡、纯俯仰、纯艏摇；公开几何、工况、基准与验收口径待确认。
+    file: knowledge/problems/cards/suboff-added-mass-3d.yaml
+    related_evidence: []
+    related_cases: [added_mass_3d]
+    related_recipes: [suboff-added-mass-3d-starccm-pmm, suboff-added-mass-3d-fluent-bxxx-proposed]
+    updated: '2026-12-22'
+  - id: finite-wing-naca0012-3d
+    title: "三维有限展长 NACA 0012 矩形翼（Re_c=1000）：时均升阻力与有限翼效应"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: benchmark
+    domain: [fluid_mechanics, aerodynamics, external_flow, finite_wing]
+    summary: >-
+      三维不可压 NACA 0012 矩形有限翼在 Re_c=1000 的低 Re 数值基准（Pandi & Mittal 2023）：
+      如半展弦比 sAR=5（全 AR=10）、α=14° 的时均 CL/CD；注意它是三维非定常 DNS 基准，
+      不是高 Re RANS 验收阈值或实验验证。
+    file: knowledge/problems/cards/finite-wing-naca0012-3d.yaml
+    related_evidence:
+      - PANDI-MITTAL-2023-001
+      - PANDI-MITTAL-2023-002
+      - PANDI-MITTAL-2023-003
+      - PANDI-MITTAL-2023-004
+      - PANDI-MITTAL-2023-005
+      - PANDI-MITTAL-2023-006
+      - PANDI-MITTAL-2023-007
+    related_cases: []
+    related_recipes: [naca0012-finite-wing-3d-dns-proposed]
+    updated: '2026-12-22'
+  - id: simple-test-geometry-generation
+    title: "简单测试几何的程序化生成：封闭圆柱、开口圆柱与 T 形三通/开口壳"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: method
+    domain: [geometry_modeling, mesh_generation, cfd_preprocessing]
+    summary: >-
+      为 CFD 网格/封盖/边界命名等测试提供可参数化生成的三类简单几何：带端盖封闭圆柱、开口圆柱、
+      T 形三通开口壳；只记录通用生成方法，不包含或再分发示例 STL 文件本身。
+    file: knowledge/problems/cards/simple-test-geometry-generation.yaml
+    related_evidence: []
+    related_cases: []
+    related_recipes: [test-geometry-procedural-generation]
+    updated: '2026-12-22'

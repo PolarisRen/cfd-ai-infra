@@ -1,0 +1,74 @@
+# 二维 Re=100 圆柱绕流：从已完成 600 步试算（t=30 s）续算到 t=90 s 的通用配置
+# 输入：workflow_trial/cylinder2d_re100.cas.h5（t=30 s 的 case 设置）+ restarted data
+#       workflow_trial/cylinder2d_re100.dat.h5（solver 恢复 flow-time=30 s 的场）
+# 输出：新目录 data/runs/route_2d/cylinder_re100/workflow_saturation/（不覆盖 workflow_trial）
+# 物理/网格/数值设置与 examples/cylinder2d_re100.yaml 完全一致，仅预算改为再推进 1200 个
+# 时间步（dt=0.05 s → 30.00 s → 60.00 s 物理时间；累计 1800 步 = 90 s）。
+# 目的：前 600 步只看到 CL 振幅从 0.008→0.062 单调增长（脱落起始），未达周期饱和；
+#       本续算用于观察振幅是否饱和并取稳定周期统计 CD_mean / CL_rms / St。
+name: cylinder2d_re100_saturation
+dimension: 2d
+mesh_mode: manual
+case_file: "../data/runs/route_2d/cylinder_re100/workflow_trial/cylinder2d_re100.cas.h5"
+geometry:
+  file: ""
+  units: m
+mesh:
+  engine: auto
+  method: auto
+fluid:
+  model: pressure-based
+  viscosity_model: laminar
+  time: transient
+  density: 1.0
+  viscosity: 0.01
+  temperature: 300.0
+  operating_pressure: 0.0
+  energy: false
+boundary:
+  boundaries:
+    inlet:
+      type: velocity-inlet
+      magnitude: 1.0
+      direction: [1.0, 0.0, 0.0]
+      initial_gauge_pressure: 0.0
+    outlet:
+      type: pressure-outlet
+      gauge_pressure: 0.0
+    cylinder:
+      type: wall
+      no_slip: true
+    top:
+      type: symmetry
+    bottom:
+      type: symmetry
+solve:
+  # 续算预算：额外 1200 个时间步 × 0.05 s = 60 s（flow-time 30 s → 90 s）。
+  max_iterations: 1200
+  transient_time_step: 0.05
+  parallel: 2
+  # auto：restart_file 存在时 runpolicy.case_has_data=True → 跳过 initialize，保留读入的
+  # t=30 s 场直接续算（不能写 hybrid，否则会重新初始化覆盖恢复的流场）。
+  initialize: auto
+  restart_file: "../data/runs/route_2d/cylinder_re100/workflow_trial/cylinder2d_re100.dat.h5"
+  p_v_coupling: PISO
+  pyfluent_overrides:
+    solution.methods.transient_formulation: unsteady-2nd-order
+  convergence:
+    residuals: 1.0e-5
+results:
+  fields: [pressure, velocity]
+  export_formats: [csv]
+  forces: [cylinder]
+  reference:
+    velocity: 1.0
+    density: 1.0
+    area: 1.0
+    length: 1.0
+    lift_axis: y
+    drag_axis: x
+  save_format: h5
+report:
+  auto: true
+  format: docx
+output_dir: "../data/runs/route_2d/cylinder_re100/workflow_saturation"

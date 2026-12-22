@@ -1,0 +1,51 @@
+schema: cfdautopipe.community.recipe.v1
+id: suboff-added-mass-3d-starccm-pmm
+title: "SUBOFF 类三维附加质量：STAR-CCM+ 重叠网格 + 规定 PMM 运动（方法草稿）"
+status: draft
+status_reason: >-
+  只有对未公开用户算例的抽象方法摘要；没有可公开复核的独立复现或公开基准数值，
+  且来源/许可/公开边界未确认，因此为 draft，不能标 reviewed 或 verified。
+problem_ids: [suboff-added-mass-3d]
+approach_type: cfd_solver
+solver: "Simcenter STAR-CCM+（重叠/trimmed 网格 + 规定 PMM 运动；版本与细节待公开确认）"
+summary: "外部求解器思路：重叠网格 + PMM 规定简谐运动，力/力矩时程经谐波拟合提取附加质量；暂无公开数据/结果。"
+method_summary: >-
+  固定背景域 + 贴体运动前景网格实现规定运动（PMM 规定位移/转角，不是自由 6DOF）；
+  监测力/力矩时程；按频率分段取稳定周期做傅里叶/最小二乘，提取加速度同相项并对多频率回归，
+  得到无量纲加速度系数并按公开定义换算附加质量。
+mesh_and_geometry: >-
+  文献式思路为 trimmed 六面体为主的重叠网格（背景 + 前景）；具体网格量、几何版本、
+  参考长度、坐标系与转动中心待公开来源确认；本卡不包含也不上传任何私有 CAD/网格。
+model_and_turbulence: >-
+  三维非定常粘性流；层流/湍流模型、可压缩性、转捩/壁面处理待公开确认；
+  PMM 是规定运动，不应与自由 6DOF 混同。
+numerical_settings: >-
+  需记录规定运动规律（幅值、频率、相位、转动中心）、稳定周期数、时间步/内迭代与输出采样；
+  未公开算例的具体参数表不得当通用推荐值或公开验收依据。
+postprocessing: >-
+  按频率分段、取稳定周期做 sin/cos 最小二乘或傅里叶投影；加速度同相项对应附加质量，
+  速度同相项对应阻尼；符号、监测器轴/参考点/单位与无量纲化须先确认，并报告 R²、残差、
+  周期窗口与频率敏感性；不得挑单点或硬凑未记录的修正。
+validation_evidence: []
+limitations:
+  - "没有可公开复核的独立复现/冻结证据；本卡只是方法草稿，不是已验证配方。"
+  - "本地离线 CSV 诊断只覆盖部分通道/运动，且力矩通道口径未对上，不构成完整验证。"
+  - "求解器/版本、原始材料来源与许可待确认；不公开未发表数据或结果。"
+known_pitfalls:
+  - "把离线 CSV 后处理诊断或单频率接近当作完整配方验证。"
+  - "把 STAR-CCM+ 二进制文件当成 Fluent/其他求解器可直接读取的 case，或未授权就做转换。"
+  - "混淆监测器轴名与物理分量、参考点/符号/单位；未确认即拟合。"
+  - "把阻尼项（速度同相）与附加质量项（加速度同相）混淆，或不做稳定周期/分段处理。"
+related_evidence: []
+related_cases: [added_mass_3d]
+authors: ["PolarisRen"]
+source: >-
+  种子：对未公开用户算例的通用方法摘要（不含原始数据、私有路径或未发表数值）；
+  原始材料来源与公开引用授权仍待确认。
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；不得据此复制/再分发任何未公开原文、数据或结果。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [added-mass, pmm, starccm, overset, method-draft]

@@ -1,0 +1,48 @@
+schema: cfdautopipe.community.recipe.v1
+id: suboff-added-mass-3d-fluent-bxxx-proposed
+title: "SUBOFF 类三维附加质量：B-xxx 通用路径 overset + 规定运动（提议，未实现）"
+status: proposed
+status_reason: >-
+  通用路径 B-xxx 当前未见 overset/动网格/规定运动 UDF regime 的已验证通用实现；
+  本卡只是待立项/评估的通用能力路线，未运行、未实现，不能标 reviewed 或 verified。
+problem_ids: [suboff-added-mass-3d]
+approach_type: cfd_solver
+solver: "ANSYS Fluent（B-xxx 通用路径；overset + 规定刚体运动方案，尚未实现/验证）"
+summary: "待实现路线：B-xxx 通用 overset/动网格 + 规定 PMM 运动 + 通用力时程/谐波后处理；当前仅为提议。"
+method_summary: >-
+  以 B-xxx 通用配置/校验门控补齐 overset 或动网格能力；对物体施加规定简谐位移/角速度
+  （非自由 6DOF），用通用输出 schema 记录力/力矩时程，再用通用附加质量后处理
+  （谐波拟合、多频率回归、不确定度）提取系数；不在项目内写一次性求解脚本或绕过门控。
+mesh_and_geometry: >-
+  需从公开/授权 CAD 重建或由贡献者提供可公开网格；背景域 + overset 前景网格；
+  翼尖/远场/边界层/域敏感性与转动中心待方案评审；不提交私有网格。
+model_and_turbulence: >-
+  三维非定常；层流/湍流模型、壁面处理与可压缩性待公开口径确认；
+  先做 capability gap 评估（overset、规定运动、监测器定义、参考系）。
+numerical_settings: >-
+  尚未确定；候选包括规定运动表达式/Profile 或通用 DEFINE_CG_MOTION 运动模板、稳定周期判据、
+  时间步/内迭代与预算；任何真实求解须先用户批准并写明 acceptance/tolerance。
+postprocessing: >-
+  通用后处理：按频率与稳定周期分段、sin/cos 拟合、分离加速度/速度同相项、
+  多频率带截距回归（与问题卡验收口径一致）、R²/残差/周期窗口敏感性；必须保留符号、
+  参考点与 caveat；离线 CSV 演练只能作为诊断，不能替代 Fluent 结果验收。
+validation_evidence: []
+limitations:
+  - "未实现/未运行：B-xxx 当前无已验证的 overset/动网格/规定运动通用 regime。"
+  - "无公开网格/预算/验收阈值；不得将离线后处理诊断当作本配方结果。"
+  - "真实求解须另行批准并过门控；不得绕过通用路径或修改业务求解代码。"
+known_pitfalls:
+  - "把规定 PMM 运动误做成自由 6DOF，或把单网格动网格变形当 overset 等价替代。"
+  - "未验证能力就启动求解，或为单个算例写一次性脚本绕过 B-xxx 通用链路。"
+  - "监测器轴/参考点、符号与无量纲化未确认就回归；忽视周期/网格/时间步敏感性。"
+related_evidence: []
+related_cases: [added_mass_3d]
+authors: ["PolarisRen"]
+source: "种子：基于只读 intake/capability 评估与通用流程整理；纯提议，不含求解结果或私有参数。"
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；不含第三方受限材料或私有数据。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-21'
+updated: '2026-12-22'
+tags: [added-mass, pmm, fluent, b-xxx, overset, proposed]

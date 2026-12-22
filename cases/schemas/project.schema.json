@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cfdautopipe.cases.project.v1.schema.json",
+  "title": "CFDAutoPipe case project metadata (projects/<id>/project.yaml)",
+  "type": "object",
+  "required": [
+    "schema", "id", "title", "status", "category", "tags", "summary",
+    "owner", "source", "license", "physics", "geometry", "mesh",
+    "input_files", "goal", "intake", "validation", "next_step",
+    "created", "updated"
+  ],
+  "properties": {
+    "schema": {"const": "cfdautopipe.cases.project.v1"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"},
+    "title": {"type": "string", "minLength": 1},
+    "status": {
+      "enum": ["draft", "in_progress", "diagnostic_only", "verified", "reference"]
+    },
+    "category": {"type": "string", "minLength": 1},
+    "tags": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "summary": {"type": "string"},
+    "owner": {"type": "string"},
+    "source": {"type": "string"},
+    "license": {"type": "string"},
+    "physics": {"type": "string"},
+    "geometry": {"type": "string"},
+    "mesh": {"type": "string"},
+    "goal": {"type": "string", "description": "What question this case must answer."},
+    "next_step": {"type": "string"},
+    "created": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "updated": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "input_files": {
+      "type": "array",
+      "description": "Canonical inputs copied/registered under projects/<id>/input/.",
+      "items": {"$ref": "#/$defs/inputFile"}
+    },
+    "intake": {
+      "type": "object",
+      "required": ["question", "quantity_of_interest", "reference_case", "constraints"],
+      "properties": {
+        "question": {"type": "string"},
+        "quantity_of_interest": {"type": "string"},
+        "reference_case": {"type": "string"},
+        "constraints": {"type": "array", "items": {"type": "string"}},
+        "original_location": {
+          "type": "string",
+          "description": "Optional project-relative directory of unmoved originals (e.g. 附加质量); read-only, not under input/."
+        },
+        "inventory": {
+          "type": "array",
+          "description": "Optional read-only audit of pre-existing originals kept in place (bytes/SHA-256); distinct from canonical input_files.",
+          "items": {"$ref": "#/$defs/inventoryItem"}
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "required": [
+        "target_quantity", "reference", "doi", "expected", "acceptance",
+        "tolerance", "evidence_level", "budget", "approval",
+        "capabilities", "next_step"
+      ],
+      "properties": {
+        "target_quantity": {"type": "string"},
+        "reference": {"type": "string"},
+        "doi": {"type": "string"},
+        "expected": {"description": "Expected value(s)/row(s) from the chosen reference; null until confirmed. May be number, string, array or object."},
+        "acceptance": {"type": "string"},
+        "tolerance": {"description": "Acceptance tolerance (number or text) or null until agreed."},
+        "evidence_level": {
+          "enum": ["unassessed", "diagnostic_only", "internal_verified", "external_reference"]
+        },
+        "budget": {
+          "type": "object",
+          "required": ["max_iterations", "wall_time_min", "compute_note"],
+          "properties": {
+            "max_iterations": {"type": ["integer", "null"], "minimum": 0},
+            "wall_time_min": {"type": ["number", "null"], "minimum": 0},
+            "compute_note": {"type": "string"}
+          }
+        },
+        "approval": {
+          "type": "object",
+          "required": ["required", "granted", "approved_by", "approved_at", "note"],
+          "properties": {
+            "required": {"type": "boolean"},
+            "granted": {"type": "boolean"},
+            "approved_by": {"type": "string"},
+            "approved_at": {"type": ["string", "null"]},
+            "note": {"type": "string"}
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "description": "Capability-gap flags for generic-path assessment (no one-off solver scripts).",
+          "required": [
+            "moving_body", "dynamic_mesh", "added_mass", "six_dof", "udf",
+            "gap_assessment", "gap_notes"
+          ],
+          "properties": {
+            "moving_body": {"type": "boolean"},
+            "dynamic_mesh": {"type": "boolean"},
+            "added_mass": {"type": "boolean"},
+            "six_dof": {"type": "boolean"},
+            "udf": {"type": "boolean"},
+            "gap_assessment": {
+              "enum": ["not_started", "in_review", "supported", "blocked", "unsupported"]
+            },
+            "gap_notes": {"type": "string"}
+          }
+        },
+        "next_step": {"type": "string"}
+      }
+    }
+  },
+  "$defs": {
+    "inputFile": {
+      "type": "object",
+      "required": ["path", "bytes", "sha256"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^input/"},
+        "bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "inventoryItem": {
+      "type": "object",
+      "required": ["path", "bytes", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1, "description": "Project-relative POSIX path of the unmoved original."},
+        "bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "kind": {"type": "string"},
+        "role": {"type": "string"},
+        "note": {"type": "string"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"const": "draft"}}, "required": ["status"]},
+      "then": {"properties": {"validation": {"properties": {"evidence_level": {"const": "unassessed"}}}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "in_progress"}}, "required": ["status"]},
+      "then": {"properties": {"validation": {"properties": {"evidence_level": {"const": "unassessed"}}}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "diagnostic_only"}}, "required": ["status"]},
+      "then": {"properties": {"validation": {"properties": {"evidence_level": {"const": "diagnostic_only"}}}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "verified"}}, "required": ["status"]},
+      "then": {"properties": {"validation": {"properties": {"evidence_level": {"const": "internal_verified"}}}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "reference"}}, "required": ["status"]},
+      "then": {"properties": {"validation": {"properties": {"evidence_level": {"const": "external_reference"}}}}}
+    }
+  ]
+}

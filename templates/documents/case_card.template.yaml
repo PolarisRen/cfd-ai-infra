@@ -1,0 +1,41 @@
+# 案例卡模板（上传案例的说明卡，不是运行结果，也不自动等于已验证）
+# 与 templates/case_project/project.yaml 字段对齐，便于后续登记为 projects/<id>/project.yaml。
+# 真正的项目元数据契约仍是 cases/schemas/project.schema.json；不要把本模板直接当 project.yaml 提交。
+schema: cfdautopipe.document.case_card.v1
+id: replace-me                # 小写字母/数字/-/_，例如 my_case
+title: "<案例标题>"
+status: draft                 # draft | in_progress | diagnostic_only | verified | reference（与 case_library 一致）
+category: user_import
+tags: []
+authors: []                   # ["<贡献者>"]；匿名可留空
+affiliations: []
+contact: ""                   # 可选；不要写私人邮箱/电话等敏感信息
+version: "0.1"
+date: "YYYY-MM-DD"            # 实际整理日期
+source: "用户提供"             # 用户提供 / 文献 / 实验 / 厂商 / 内部；不明确写“待确认”
+license: "待确认"              # 未确认不要猜；第三方文件只留本机，不默认再分发
+citation: "<引用/致谢格式；待补充>"
+doi: ""                       # 未确认留空，不要编造
+summary: "<一句话说明是什么、当前到哪一步；未计算就写未计算>"
+physics: "<物理问题/工况/无量纲数（Re、Ma、运动形式等）>"
+geometry: "<几何/尺度/坐标系/对应 CAD 附件>"
+mesh: "<网格来源/格式/单元数/边界层；未知写待确认>"
+solver: "<原求解器/版本；未知写待确认>"
+goal: "<要回答的工程/物理问题>"
+intake:
+  question: "<intake 要澄清的核心问题>"
+  quantity_of_interest: "<目标量：如 Cd、附加质量矩阵分量；写清定义/单位>"
+  reference_case: "<可对照的同类案例/文献/原算例>"
+  constraints: ["只读原始文件；真实运行前需用户明确批准"]
+inputs: []                    # 由 manifest.json 复制/摘要而来：[{path, kind, canonical_name, bytes, sha256, description}]
+validation:
+  target_quantity: "<验收目标量（写清公式/分量/单位）>"
+  reference: "<基准来源说明>"
+  doi: ""
+  expected: null              # 未确认保持 null，不要编造
+  acceptance: "<运行前写清怎样算通过>"
+  tolerance: null             # 未定保持 null
+  evidence_level: unassessed  # unassessed | diagnostic_only | internal_verified | external_reference
+  notes: "<已做/未做的检查、预算与批准状态；不得把诊断当验证>"
+limitations: []               # ["未收敛/网格未验证/只做了单工况..."]
+attachments: []               # [{path, kind, description}]；大二进制只留本机

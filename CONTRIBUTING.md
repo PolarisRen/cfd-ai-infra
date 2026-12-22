@@ -1,0 +1,58 @@
+# 参与贡献（Contributing）
+
+感谢愿意一起把 CFD 问题库和解法库做得更好！**不会写代码也能贡献**：可以只填 Issue 表单，维护者会协助整理成卡片；熟悉 Git 的贡献者可直接复制模板提 PR。
+
+## 先看三份说明
+
+- [贡献指南：问题与解法](docs/贡献指南_问题与解法.md)（流程、内容边界、许可证/DCO、审查标准）
+- [社区问题库](knowledge/problems/README.md)（问题是什么：`knowledge/problems/cards/*.yaml`）
+- [社区配方/解法库](knowledge/recipes/README.md)（怎么求解：`knowledge/recipes/cards/*.yaml`，同一问题可有多张配方）
+
+## 最短路径
+
+```text
+Issue 表单（问题/配方/基准/缺陷/功能）
+   → 维护者分类与标注
+   → PR 或维护者按模板代录（保留贡献者署名）
+   → 自动校验（离线脚本 / CI）
+   → 领域志愿者审查
+   → 合并、打状态标签、记录 credit
+```
+
+1. **提交 Issue**：在仓库 Issues 页选择对应表单（[.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/)）。只贴可公开的摘要、物理设置、DOI/链接与已核验 EV-ID；**不要上传或粘贴私有/受控/未授权材料、文献全文/图表、本机路径、密钥或大二进制**。
+2. **或直接提 PR**：
+   - 复制 [templates/problem/problem.yaml](templates/problem/problem.yaml) 到 `knowledge/problems/cards/<id>.yaml` 并在 [knowledge/problems/catalog.yaml](knowledge/problems/catalog.yaml) 登记；
+   - 复制 [templates/recipe/recipe.yaml](templates/recipe/recipe.yaml) 到 `knowledge/recipes/cards/<id>.yaml` 并在 [knowledge/recipes/catalog.yaml](knowledge/recipes/catalog.yaml) 登记；
+   - 问题与配方双向关联；提交前本地运行：
+
+     ```powershell
+     .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
+     .\.venv\Scripts\python.exe tests\test_problem_library.py
+     ```
+
+   - 按 [PR 模板](.github/pull_request_template.md) 填写；Git 提交建议 `git commit -s` 加 DCO `Signed-off-by`（见贡献指南）。
+3. **如实标注状态**：`proposed` / `draft` / `diagnostic_only` / `reviewed` / `verified` / `deprecated` 的定义见两份 README。**未验证贡献不得标 `verified`**；仅跑过但未收敛/未过验收只能 `diagnostic_only` 或 `draft`。
+4. **审查与合并**：维护者会检查内容是否可公开、引用/证据是否真实、状态是否过吹、与 `cases/` 和 EV-ID 的链接是否一致；由领域志愿者复核技术内容。合并后按贡献记录 credit/署名。
+
+## 内容边界（务必阅读）
+
+- **可以**：自己的问题描述/总结、物理模型与无量纲参数、自己的（可公开）网格/方法步骤、DOI/arXiv/出版社/机构公开链接、引用 `knowledge/evidence/` 的已核验 EV-ID、公开基准的少量必要数值和 caveat。
+- **不可以**：受控/敏感/私有/未公开数据、未授权第三方 PDF 全文/图表/大段原文、个人敏感信息、API key/密码/私有地址、大二进制（CAD/网格/case/PDF/图片/归档）、把未核验线索当 verified、把私有项目或运行产物搬进公开仓库。
+- 如需公开数据/代码，请放到获得许可的独立公开数据仓库/DOI 并在问题/配方卡中链接；数据与代码许可另行声明，不自动套用文档许可。
+
+## 许可证、DCO 与信用
+
+- **许可证（已确定）**：社区问题卡/配方卡、文档与报告模板采用 **CC-BY-4.0**；代码/脚本采用 **GPL-3.0-or-later**。当前种子/模板卡 `license: CC-BY-4.0`。若某张卡含不宜按 CC-BY 再分发的第三方内容，保留 `license: pending` 并在 `license_note` 说明；不得替第三方材料授权。
+- **贡献者保留自己原创内容的版权**，同意按上述仓库许可证发布自己拥有的部分；第三方材料不得带入，除非许可兼容且已在卡内注明（默认禁止上传全文/图表）。
+- **DCO**：建议每个 commit 用 `git commit -s` 加 `Signed-off-by: Your Name <you@example.com>`（或把它写在 PR 描述里由维护者整理）；证明你有权提交该内容。Issue 代录的贡献者由维护者在 commit/卡内记录来源与署名。
+- **Credit / Citation**：`authors` 填贡献者姓名或 GitHub handle（无需公开邮箱/单位）；引用格式见两份 README。对实质性方法、可复现证据或重要审查的贡献会在作者列表/致谢/发布说明中记录；是否构成学术作者身份按实际贡献判断，DCO 不等于学术作者身份。
+- 引用政策遵循 [knowledge/CITATION_POLICY.md](knowledge/CITATION_POLICY.md)：外部事实只用已核验 EV-ID 或明确标“未核验”，不编造 DOI/页码/数值。
+
+## 需要维护者/社区决定的事项
+
+- 领域审查志愿者名单；种子卡作者已确认（PolarisRen），贡献者署名以卡内 `authors` 为准；
+- GitHub 组织/仓库正式 URL、Issue 模板 `config.yml` 的联系链接与标签设置；
+- 是否强制 DCO（本仓库先建议）、是否要求独立复现才能 `verified`、CI 是否启用与固定 action 版本/依赖锁定；
+- 后续公开数据仓库/第三方材料的单独许可方案（如出现不宜 CC-BY 的卡则保留 `pending` 并说明）。
+
+详细说明、模板字段、状态对照和审查清单见 [docs/贡献指南_问题与解法.md](docs/贡献指南_问题与解法.md)。
