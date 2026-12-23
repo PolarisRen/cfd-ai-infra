@@ -2597,9 +2597,9 @@ window.__ModuleLoader__.load({
     const HELP_UI = {
       zh: {
         kicker: '悬停帮助', regionLabel: '悬停帮助与公式说明', title: '界面说明', bodyLabel: '帮助内容', formulaLabel: '公式',
-        lead: '把鼠标移到任意界面元素上查看说明；按住右 Alt 锁定帮助后，可把鼠标移入这里上下滚动查看（支持公式）。',
-        stateTracking: '自动跟随', lockedHint: '已锁定（松开右 Alt 解锁）',
-        lockTip: '按住右侧 Alt 键（AltGr）锁定当前说明；松开即解锁并恢复跟随悬停。窗口失焦也会自动解锁。',
+        lead: '把鼠标移到任意界面元素上查看说明；按住 Alt（左右均可）锁定帮助后，可把鼠标移入这里上下滚动查看（支持公式）。',
+        stateTracking: '自动跟随', lockedHint: '已锁定（松开 Alt 解锁）',
+        lockTip: '按住 Alt 键（左右均可，含 AltGraph）锁定当前说明；松开即解锁并恢复跟随悬停。窗口失焦也会自动解锁。',
         followFoot: '悬停或 Tab 聚焦更新 · 可上下滚动', lockedFoot: '已锁定 · 可用滚轮或触控板滚动',
         collapse: '折叠', expand: '展开', unknownRegion: '当前页面',
         fallbackTitle: '界面元素：{kind}',
@@ -2611,9 +2611,9 @@ window.__ModuleLoader__.load({
       },
       en: {
         kicker: 'Hover help', regionLabel: 'Hover help and formula explanations', title: 'Interface guide', bodyLabel: 'Help content', formulaLabel: 'Formula',
-        lead: 'Move the pointer over any interface element to see its explanation. Hold Right Alt to lock the help, then move into this panel and scroll (formulas supported).',
-        stateTracking: 'Follows pointer', lockedHint: 'Locked (release Right Alt to unlock)',
-        lockTip: 'Hold Right Alt (AltGr) to lock the current entry; release to unlock and resume following the pointer. Window blur also unlocks.',
+        lead: 'Move the pointer over any interface element to see its explanation. Hold Alt (left or right) to lock the help, then move into this panel and scroll (formulas supported).',
+        stateTracking: 'Follows pointer', lockedHint: 'Locked (release Alt to unlock)',
+        lockTip: 'Hold Alt (left or right, including AltGraph) to lock the current entry; release to unlock and resume following the pointer. Window blur also unlocks.',
         followFoot: 'Updates on hover or Tab focus · scrollable', lockedFoot: 'Locked · scroll with wheel or touchpad',
         collapse: 'Collapse', expand: 'Expand', unknownRegion: 'current page',
         fallbackTitle: 'Interface element: {kind}',
@@ -2869,14 +2869,14 @@ window.__ModuleLoader__.load({
       },
       "helpLock": {
         "zh": {
-          "title": "锁定帮助（右 Alt）",
-          "body": "把鼠标移到任意界面元素上，右侧帮助区会显示对应说明。按住右侧 Alt 键（部分键盘标为 AltGr）即可锁定当前条目；锁定期间悬停其他元素不会替换内容，你可以把鼠标移入帮助区用滚轮或触控板上下滚动，公式会正常渲染。松开右 Alt 即解锁并恢复跟随；窗口失焦也会自动解锁，避免卡住。",
-          "note": "快捷键只拦截右 Alt / AltGraph，不影响正常输入；仅左侧 Alt 不会触发锁定。"
+          "title": "锁定帮助（Alt，左右均可）",
+          "body": "把鼠标移到任意界面元素上，右侧帮助区会显示对应说明。按住 Alt 键（左右均可，部分键盘标为 AltGr）即可锁定当前条目；锁定期间悬停其他元素不会替换内容，你可以把鼠标移入帮助区用滚轮或触控板上下滚动，公式会正常渲染。松开 Alt 即解锁并恢复跟随；窗口失焦也会自动解锁，避免卡住。",
+          "note": "快捷键只拦截 Alt（左右均可）/ AltGraph，不影响正常输入。"
         },
         "en": {
-          "title": "Lock help (Right Alt)",
-          "body": "Hover any interface element and the help panel shows its explanation. Hold Right Alt (AltGr on some keyboards) to lock the current entry; while locked, hovering other elements will not replace it, and you can move into the help panel to scroll with the wheel or touchpad while formulas render normally. Release Right Alt to unlock and resume following; window blur also unlocks so it never gets stuck.",
-          "note": "Only Right Alt / AltGraph is intercepted; normal typing and Left Alt are untouched."
+          "title": "Lock help (Alt, left or right)",
+          "body": "Hover any interface element and the help panel shows its explanation. Hold Alt (left or right; labelled AltGr on some keyboards) to lock the current entry; while locked, hovering other elements will not replace it, and you can move into the help panel to scroll with the wheel or touchpad while formulas render normally. Release Alt to unlock and resume following; window blur also unlocks so it never gets stuck.",
+          "note": "Alt (left or right) and AltGraph are intercepted; normal typing is untouched."
         }
       },
       "helpPanel": {
@@ -3055,7 +3055,7 @@ window.__ModuleLoader__.load({
     }
     const HELP_SEMANTIC_SELECTOR = 'button,a,input,select,textarea,label,summary,th,td,code,kbd,pre,h1,h2,h3,h4,h5,h6,[role]';
     const HELP_KEYWORDS = [
-      { id: 'helpLock', re: /(右\s*alt|altright|altgr|帮助锁定|lock(?:ed)?\s+help)/i },
+      { id: 'helpLock', re: /(\balt\b|altgr|帮助锁定|lock(?:ed)?\s+help)/i },
       { id: 'helpPanel', re: /(悬停帮助|帮助区|hover\s+help|help\s+panel)/i },
       { id: 'routeB', re: /(路线\s*b|route\s*b|通用路径|generic\s+(?:path|route))/i },
       { id: 'routeA', re: /(从几何到网格|几何到网格|route\s*a|geometry\s+to\s+mesh)/i },
@@ -6353,7 +6353,7 @@ window.__ModuleLoader__.load({
         };
         const onPointer = (e) => { updateFrom(e && e.target); };
         const onFocusIn = (e) => { updateFrom(e && e.target); };
-        const isAltRight = (e) => !!e && (e.code === 'AltRight' || e.code === 'AltGraph' || (e.code == null && typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')));
+        const isAltKey = (e) => !!e && (e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'AltGraph' || (e.code == null && typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) || e.key === 'Alt');
         const lockNow = () => {
           if (helpLockedRef.current) return;
           helpLockedRef.current = true;
@@ -6365,12 +6365,12 @@ window.__ModuleLoader__.load({
           setHelpLocked(false);
         };
         const onKeyDown = (e) => {
-          if (!isAltRight(e)) return;
+          if (!isAltKey(e)) return;
           try { e.preventDefault(); } catch (err) { /* ignore */ }
           lockNow();
         };
         const onKeyUp = (e) => {
-          if (!isAltRight(e)) return;
+          if (!isAltKey(e)) return;
           try { e.preventDefault(); } catch (err) { /* ignore */ }
           unlockNow();
         };

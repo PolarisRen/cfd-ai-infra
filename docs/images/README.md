@@ -12,6 +12,11 @@ clean public-UI browser-QA screenshots by scaling, adding caption bars and, for
 the cylinder animation, a text-only limits card. They are not new runs, new data
 or validation evidence; frame-by-frame details are in section 5 below.
 
+One social-preview card, `social_preview.png` (1280 x 640 RGB PNG), is a
+derived presentation asset built from the published real force-history figure
+with a dark background, title, captions and a limits strip. It is not a new
+run, new data or validation evidence; see section 6 below.
+
 本目录收录 4 张来自已有真实运行记录的诊断图，仅重命名为公开的描述性文件名；
 图像字节与内嵌元数据均未改动，未重绘、未修饰、未伪造数据。这些图用于说明
 CFDAutoPipe 工作流如何保留残差、力历史与统计窗口证据，**不是验证级
@@ -21,6 +26,10 @@ CFDAutoPipe 工作流如何保留残差、力历史与统计窗口证据，**不
 `workbench_public_ui_qa.gif`）。它们是展示用派生素材：由已公开的真实图或
 干净的公开 UI 浏览器 QA 截图缩放并加说明条得到，圆柱动图另含一帧纯文字限制
 说明卡。它们不是新的运行、新的数据，也不是验证证据；逐帧说明见下文第 5 节。
+
+目录还含一张派生的社交预览图 `social_preview.png`（1280 x 640 RGB PNG）：
+以已公开的真实力历史图为底图，加深色背景、标题、说明条与限制条合成。它同样
+不是新的运行、新的数据或验证证据；详见第 6 节。
 
 Source run labels below are relative identifiers of the recorded runs, not
 paths in the public repository. Raw solver files, case binaries, exported CSV
@@ -49,7 +58,7 @@ output archive is redistributed here.
 
 ## Integrity summary / 完整性一览
 
-All four PNGs are 8-bit RGBA PNGs at 11,811 px/m (about 300 dpi). Their only
+All four source diagnostic PNGs are 8-bit RGBA PNGs at 11,811 px/m (about 300 dpi). Their only
 non-image metadata is the standard Matplotlib `Software` text field; no host
 paths, usernames, EXIF or custom text chunks are embedded.
 
@@ -76,6 +85,16 @@ Both GIFs loop forever, use a 128-colour global palette with no dithering, and
 carry no comment, author or custom metadata fields.
 两个 GIF 均无限循环，使用 128 色全局调色板、无抖动，不含注释、作者或自定义
 元数据字段。
+
+One derived social-preview card (not source evidence; the hash identifies the
+presentation file in this directory):
+
+| Public file | Pixels (W x H) | Mode | Bytes | SHA-256 |
+|---|---|---:|---:|---|
+| `social_preview.png` | 1280 x 640 | 8-bit RGB PNG | 327,675 | `e7b035c596836273d9f2f5b360b1465827b09609c0cc4116058951a6ade62835` |
+
+It is an opaque RGB PNG with no text, EXIF or custom metadata chunks and no host
+paths; only standard PNG image data and end chunks are present.
 
 ---
 
@@ -310,6 +329,42 @@ carry no comment, author or custom metadata fields.
 任务、数值与“QA 示例网格”均为 QA 示例数据，不是求解器结果，不能当作 CFD
 结果引用；截图中没有本机路径、原始日志、凭据或内部项目记录。GIF 只做缩放、
 圆角与外加说明条，未改动截图内的界面。
+
+---
+
+## 6. `social_preview.png` — derived social-preview card
+
+![Social preview card: CFDAutoPipe, deterministic local CFD workflow, evidence and verification platform, with the real Re = 100 force-history figure and a limits strip](social_preview.png)
+
+- **Source / 来源**: the already-published real force-history figure
+  `cylinder_re100_force_history.png` from the single-mesh, single-time-step
+  Re = 100 cylinder record described in section 1. No other figure or solver
+  data is embedded.
+- **What was changed / 做了哪些处理**: the source plot was downscaled and placed
+  on a dark navy card with rounded corners and a shadow, plus a title
+  (`CFDAutoPipe`), a `v1.5.0` version badge, subtitle, three short feature lines, repository URL and a
+  limits footer. The plot curves, axes, legend, annotations and numbers were not
+  edited; the card adds no simulation data. The source PNG in this directory is
+  unchanged.
+- **Format and integrity / 格式与完整性**: 1280 x 640, 8-bit RGB PNG, 327,675
+  bytes, SHA-256
+  `e7b035c596836273d9f2f5b360b1465827b09609c0cc4116058951a6ade62835`.
+  The file has no text, EXIF or custom metadata chunks and no host paths.
+- **Limits / 边界**: this is a presentation card for sharing, not a new solver
+  run, independent evidence or a validation-grade result. Its footer restates
+  the caveats published for the source run: single mesh, single time step,
+  continuity residual never below `1e-5`, preliminary evidence only. Because
+  the plot is downscaled, use the original PNGs and this README for exact labels
+  and values. Attribution: *CFDAutoPipe contributors (maintainer: PolarisRen)*,
+  CC-BY-4.0; indicate changes when reusing.
+
+中文说明：`social_preview.png` 为 1280 x 640 RGB PNG 展示用社交预览图，以第 1 节
+真实 Re=100 单网格、单时间步力历史原图缩放后置于深色圆角卡片上，并添加标题、
+`v1.5.0` 版本徽标、副标题、三条特点、仓库地址与底部限制说明。原图的曲线、坐标轴、图例、标注与
+数值未改动，只做缩放；卡片不是新的仿真、独立证据或验证级结果，原 PNG 未被
+修改。图中限制沿用第 1、3 节：单网格、单时间步、连续性残差从未低于 `1e-5`，
+仅作初步证据；小字号标注以原始 PNG 和本说明为准。该卡按 CC-BY-4.0 共享，
+署名 *CFDAutoPipe contributors（维护者：PolarisRen）*，再编辑请注明修改。
 
 ---
 

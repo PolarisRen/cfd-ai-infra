@@ -340,6 +340,37 @@ def detect_installed_extras(
     return tuple(extra for extra in mapping if payload.get(extra) is True)
 
 
+def detect_installed_version(
+    root: Path,
+    venv_python: Path,
+    *,
+    run: Optional[Callable[..., "CommandResult"]] = None,
+) -> Optional[str]:
+    """Return the cfdautopipe version installed in the existing .venv.
+
+    Returns None when the version cannot be determined (for example a broken
+    venv or a missing package). Read-only: reads package metadata only; it
+    does not import the project, call pip or start a solver.
+    """
+    runner = run or run_command
+    if not Path(venv_python).is_file():
+        return None
+    result = runner(
+        [
+            str(venv_python),
+            "-c",
+            "import importlib.metadata as md\nprint(md.version('cfdautopipe'))\n",
+        ],
+        root,
+        timeout=30.0,
+        env=None,
+    )
+    if result.returncode != 0:
+        return None
+    lines = [line.strip() for line in (result.stdout or "").splitlines() if line.strip()]
+    return lines[-1] if lines else None
+
+
 @dataclass(frozen=True)
 class InstallSpec:
     spec: str
@@ -644,18 +675,19 @@ def fetch_latest_tag_ls_remote(
         parts = line.split()
         if len(parts) == 2 and parts[1].startswith("refs/tags/"):
             tags.append(parts[1][len("refs/tags/"):])
-    best = pick_latest_semver_tag(tags)
-    if best is None:
-        raise NetworkError("remote has no SemVer tags (vX.Y.Z)")
-    # Match GitHub's "latest release" semantics when possible: ignore
-    # prereleases if any stable SemVer tag exists.
+    # Match GitHub's "latest release" semantics: prerelease tags are ignored
+    # unless the user selects one explicitly with --tag.
     stable_tags: list[str] = []
     for tag in tags:
         version = parse_version(tag)
         if version is not None and not version.prerelease:
             stable_tags.append(tag)
-    if stable_tags:
-        best = pick_latest_semver_tag(stable_tags) or best
+    best = pick_latest_semver_tag(stable_tags)
+    if best is None:
+        raise NetworkError(
+            "remote has no stable SemVer tags (vX.Y.Z); prerelease tags are "
+            "ignored unless selected explicitly"
+        )
     return LatestInfo(
         tag=best,
         version=parse_version(best),
@@ -798,8 +830,11 @@ def check_update(
         warning = version_consistency_warning(root)
         if warning:
             _emit(f"[warn] {warning}", err)
-        repo = resolve_repo(root, getattr(args, "repo", None), remote, run=run)
-        remote_url = get_remote_url(root, remote, run=run)
+        explicit_repo = getattr(args, "repo", None)
+        repo = resolve_repo(root, explicit_repo, remote, run=run)
+        # An explicit --repo must drive both the API lookup and the ls-remote
+        # fallback; only an auto-detected repo may reuse the git remote URL.
+        remote_url = None if explicit_repo else get_remote_url(root, remote, run=run)
         latest = check_latest(
             repo, remote_url, timeout, release_fetcher=release_fetcher, run=run
         )
@@ -1217,14 +1252,18 @@ def apply_update(
             )
 
         current_version = _resolve_target_version(root)
-        repo = resolve_repo(root, getattr(args, "repo", None), remote, run=run)
+        explicit_repo = getattr(args, "repo", None)
+        repo = resolve_repo(root, explicit_repo, remote, run=run)
+
+        def installed_version_matches(expected: str) -> bool:
+            return detect_installed_version(root, venv_python, run=run) == expected
 
         # For tag strategy without an explicit tag, decide "newer?" BEFORE
         # fetching or checking out anything.
         target_tag: Optional[str] = explicit_tag
         latest: Optional[LatestInfo] = None
         if strategy == "tag" and not target_tag:
-            remote_url = get_remote_url(root, remote, run=run)
+            remote_url = None if explicit_repo else get_remote_url(root, remote, run=run)
             latest = latest_check(repo, remote_url, timeout, run=run)
             if latest.version is None:
                 raise ConfigError(
@@ -1233,20 +1272,28 @@ def apply_update(
                 )
             target_tag = latest.tag
             cmp_latest = compare_versions(current_version, latest.tag)
-            if cmp_latest >= 0:
-                if cmp_latest == 0:
+            if cmp_latest > 0:
+                _emit(
+                    f"Local version {current_version} is ahead of the latest "
+                    f"published version {latest.tag}; no update applied.",
+                    out,
+                )
+                return EXIT_OK
+            if cmp_latest == 0:
+                if installed_version_matches(current_version):
                     _emit(
                         f"Already up to date: local version {current_version} matches "
                         f"the latest published version {latest.tag}.",
                         out,
                     )
-                else:
-                    _emit(
-                        f"Local version {current_version} is ahead of the latest "
-                        f"published version {latest.tag}; no update applied.",
-                        out,
-                    )
-                return EXIT_OK
+                    return EXIT_OK
+                _emit(
+                    f"[update] Code is already at version {current_version} (latest "
+                    f"{latest.tag}), but the existing .venv does not report the expected "
+                    "installed version; retrying reinstall and verification without "
+                    "changing git.",
+                    out,
+                )
         if strategy == "ff" and info.branch is None:
             raise RefusedError(
                 "HEAD is detached; fast-forward strategy needs a checked-out branch. "
@@ -1277,6 +1324,7 @@ def apply_update(
         old_branch = info.branch
         target_sha = ""
         target_label = ""
+        reinstall_only = False
         if strategy == "ff":
             if explicit_tag:
                 target_ref = f"refs/tags/{explicit_tag}"
@@ -1299,47 +1347,58 @@ def apply_update(
                     "HEAD was not changed. Check the tag/upstream and try again."
                 )
             if old_sha == target_sha:
-                _emit(
-                    f"Already up to date: branch {old_branch} is at {target_label} "
-                    f"({old_sha[:12]}); nothing was changed and no reinstall was needed.",
-                    out,
-                )
-                return EXIT_OK
-            ahead = _is_ancestor(root, old_sha, target_sha, run=run)
-            if ahead is None:
-                raise RefusedError("could not determine whether the update is a fast-forward")
-            if not ahead:
-                behind = _is_ancestor(root, target_sha, old_sha, run=run)
-                if behind:
+                expected_version = _resolve_target_version(root)
+                if installed_version_matches(expected_version):
                     _emit(
-                        f"Local branch {old_branch} is already ahead of {target_label}; "
-                        "no update applied. Nothing was changed.",
+                        f"Already up to date: branch {old_branch} is at {target_label} "
+                        f"({old_sha[:12]}); nothing was changed and no reinstall was needed.",
                         out,
                     )
                     return EXIT_OK
-                raise RefusedError(
-                    f"branch {old_branch} has diverged from {target_label}; refusing to "
-                    "update without a fast-forward (no reset or force will be used). "
-                    "Reconcile the branch manually (or use --strategy tag to check out "
-                    "a release tag without moving the branch). HEAD was not changed."
-                )
-            _check_clean_again(root, run)
-            _emit(
-                f"[update] Fast-forwarding branch {old_branch} to {target_label} "
-                f"({old_sha[:12]} -> {target_sha[:12]})",
-                out,
-            )
-            moved = git_run(root, ["merge", "--ff-only", target_sha], run=run, timeout=120.0)
-            if moved.returncode != 0:
-                detail = sanitize_text((moved.stderr or moved.stdout or "").strip())
                 _emit(
-                    f"[ERROR] git merge --ff-only failed (exit code {moved.returncode}). "
-                    "No rollback command was run automatically.\n"
-                    f"{sanitize_text(detail)}\n"
-                    + format_rollback_steps(root, old_sha, old_branch, spec_info.spec, venv_python),
-                    err,
+                    f"[update] Code is already at {target_label} ({old_sha[:12]}), but the "
+                    f"existing .venv does not report the expected installed version "
+                    f"{expected_version}; retrying reinstall and verification without "
+                    "changing git.",
+                    out,
                 )
-                return EXIT_APPLY_FAILED
+                reinstall_only = True
+            else:
+                ahead = _is_ancestor(root, old_sha, target_sha, run=run)
+                if ahead is None:
+                    raise RefusedError("could not determine whether the update is a fast-forward")
+                if not ahead:
+                    behind = _is_ancestor(root, target_sha, old_sha, run=run)
+                    if behind:
+                        _emit(
+                            f"Local branch {old_branch} is already ahead of {target_label}; "
+                            "no update applied. Nothing was changed.",
+                            out,
+                        )
+                        return EXIT_OK
+                    raise RefusedError(
+                        f"branch {old_branch} has diverged from {target_label}; refusing to "
+                        "update without a fast-forward (no reset or force will be used). "
+                        "Reconcile the branch manually (or use --strategy tag to check out "
+                        "a release tag without moving the branch). HEAD was not changed."
+                    )
+                _check_clean_again(root, run)
+                _emit(
+                    f"[update] Fast-forwarding branch {old_branch} to {target_label} "
+                    f"({old_sha[:12]} -> {target_sha[:12]})",
+                    out,
+                )
+                moved = git_run(root, ["merge", "--ff-only", target_sha], run=run, timeout=120.0)
+                if moved.returncode != 0:
+                    detail = sanitize_text((moved.stderr or moved.stdout or "").strip())
+                    _emit(
+                        f"[ERROR] git merge --ff-only failed (exit code {moved.returncode}). "
+                        "No rollback command was run automatically.\n"
+                        f"{sanitize_text(detail)}\n"
+                        + format_rollback_steps(root, old_sha, old_branch, spec_info.spec, venv_python),
+                        err,
+                    )
+                    return EXIT_APPLY_FAILED
         else:
             assert target_tag is not None
             resolved = git_run(root, ["rev-parse", "--verify", "--quiet", f"refs/tags/{target_tag}^{{commit}}"], run=run)
@@ -1359,29 +1418,40 @@ def apply_update(
                     err,
                 )
             if old_sha == target_sha:
+                expected_version = _resolve_target_version(root)
+                if installed_version_matches(expected_version):
+                    _emit(
+                        f"Already at {target_label} ({target_sha[:12]}); nothing was "
+                        "changed and no reinstall was needed.",
+                        out,
+                    )
+                    return EXIT_OK
                 _emit(
-                    f"Already at {target_label} ({target_sha[:12]}); nothing was "
-                    "changed and no reinstall was needed.",
+                    f"[update] Code is already at {target_label} ({target_sha[:12]}), but the "
+                    f"existing .venv does not report the expected installed version "
+                    f"{expected_version}; retrying reinstall and verification without "
+                    "moving git.",
                     out,
                 )
-                return EXIT_OK
-            _check_clean_again(root, run)
-            _emit(
-                f"[update] Checking out {target_label} in detached HEAD "
-                f"({old_sha[:12]} -> {target_sha[:12]}); no branch is moved",
-                out,
-            )
-            moved = git_run(root, ["checkout", "--detach", target_sha], run=run, timeout=120.0)
-            if moved.returncode != 0:
-                detail = sanitize_text((moved.stderr or moved.stdout or "").strip())
+                reinstall_only = True
+            else:
+                _check_clean_again(root, run)
                 _emit(
-                    f"[ERROR] git checkout --detach failed (exit code {moved.returncode}). "
-                    "No rollback command was run automatically.\n"
-                    f"{sanitize_text(detail)}\n"
-                    + format_rollback_steps(root, old_sha, old_branch, spec_info.spec, venv_python),
-                    err,
+                    f"[update] Checking out {target_label} in detached HEAD "
+                    f"({old_sha[:12]} -> {target_sha[:12]}); no branch is moved",
+                    out,
                 )
-                return EXIT_APPLY_FAILED
+                moved = git_run(root, ["checkout", "--detach", target_sha], run=run, timeout=120.0)
+                if moved.returncode != 0:
+                    detail = sanitize_text((moved.stderr or moved.stdout or "").strip())
+                    _emit(
+                        f"[ERROR] git checkout --detach failed (exit code {moved.returncode}). "
+                        "No rollback command was run automatically.\n"
+                        f"{sanitize_text(detail)}\n"
+                        + format_rollback_steps(root, old_sha, old_branch, spec_info.spec, venv_python),
+                        err,
+                    )
+                    return EXIT_APPLY_FAILED
 
         new_sha = _rev_parse(root, "HEAD", run=run) or ""
         if new_sha != target_sha:
@@ -1417,12 +1487,19 @@ def apply_update(
             return EXIT_APPLY_FAILED
 
         new_version = _resolve_target_version(root)
-        _emit(
-            f"[update] Update complete: {old_sha[:12]} -> {new_sha[:12]}, "
-            f"version {current_version} -> {new_version} ({version_text or 'verified'})",
-            out,
-        )
-        if strategy == "tag":
+        if reinstall_only:
+            _emit(
+                f"[update] Reinstall and verification complete at {new_sha[:12]} "
+                f"(version {new_version}, {version_text or 'verified'}).",
+                out,
+            )
+        else:
+            _emit(
+                f"[update] Update complete: {old_sha[:12]} -> {new_sha[:12]}, "
+                f"version {current_version} -> {new_version} ({version_text or 'verified'})",
+                out,
+            )
+        if strategy == "tag" and not reinstall_only:
             _emit(
                 "[update] HEAD is now detached at the release tag. Use "
                 "--strategy tag again to move to a newer tag, or 'git switch <branch>' "

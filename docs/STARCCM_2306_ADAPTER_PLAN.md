@@ -2,7 +2,7 @@
 
 **简体中文** | [English](STARCCM_2306_ADAPTER_PLAN.en.md)
 
-> 状态：P1 离线骨架已实现（只读检测、dry-run 计划、确定性 fake backend）。真实 STAR-CCM+ 求解器适配器（P2）尚未实现，也没有做过真实 STAR-CCM+ 运行或验证。现有 SUBOFF STAR-CCM+ 配方仍是 `draft` 方法草稿，没有已核验证据。
+> 状态：P1 离线骨架已实现（只读检测、dry-run 计划、确定性 fake backend）；P2 的离线部分也已实现（Java macro 仅预览生成器、离线输出/日志解析器和契约测试）。真实 STAR-CCM+ 2306 执行、Java 编译/2306 API 校验与真实许可契约仍未实现，也没有做过真实 STAR-CCM+ 运行或验证。现有 SUBOFF STAR-CCM+ 配方仍是 `draft` 方法草稿，没有已核验证据。
 
 ## 基线
 
@@ -25,7 +25,14 @@
 - `FakeStarCCM2306Backend` / `run_starccm()`：确定性 fake 后端，支持 `steady_converge`（默认）与 `steady_diverge` 场景；结果带 `simulated=true`、`backend=fake`、`provenance.simulated=true`、`real_solver_invoked=false`、`solver_version=2306`。仅通过显式 backend 参数（`fake`/`mock`/`starccm-fake`/`simulated`）、`CFDAUTOPIPE_STARCCM_BACKEND=fake` 或 `CFDAUTOPIPE_STARCCM_FAKE=1` 启用；`auto` 永不选 fake；未安装/无许可/超基线时返回显式非模拟失败状态；显式 `real` 在 P1 返回 `real_backend_not_implemented`。通用 Fluent 假后端开关不会让 STAR-CCM+ `auto` 选 fake。
 - 只读 CLI：`python -m cfdautopipe starccm-probe [--json] [--mode all|detect|dry-run|fake] [--yaml case.yaml] [--output-dir DIR] [--max-iterations N] [--wall-time-s S] [--max-cores N]`；等价包装脚本 `python scripts/starccm_probe.py ...`。仅输出 detect/dry-run/fake 状态，不自动运行求解、不创建输出目录。
 - 离线测试：`tests/test_starccm_2306_adapter.py`（合成安装目录、空环境、无子进程求解调用）。
-- 尚未完成：MCP/API/公开只读 UI 展示未在本次改动；`cfdautopipe/drivers/starccm.py`、真实 Java macro 生成/执行、`.sim` 解析均未实现。共享 `solver_backend.py`（如后续合并）尚未接入本模块。SUBOFF 配方保持 `draft`、`validation_evidence: []`，没有新增未核验证据。
+- 尚未完成：MCP/API/公开只读 UI 展示未在本次改动；`cfdautopipe/drivers/starccm.py`、真实 Java 编译/执行与真实日志捕获、`.sim` 解析均未实现。共享 `solver_backend.py`（如后续合并）尚未接入本模块。SUBOFF 配方保持 `draft`、`validation_evidence: []`，没有新增未核验证据。
+
+## P2 离线部分已实现（2026-12-23，不需 STAR-CCM+ 许可）
+
+- `cfdautopipe/starccm_macro.py`：从经 `load_sim` / `validate_config` 校验的 YAML/配置以及可选 P1 dry-run plan 生成 STAR-CCM+ 2306 Java macro **预览骨架**（`build_macro_preview` / `preview_starccm_macro` / `generate_java_macro`）。骨架分阶段包含 case/geometry 导入、边界、物性、参考量、求解控制、监测与输出占位函数，并显式标注 `UNCONFIRMED_API_*` 与 API 说明。纯字符串，不写盘、不调用 Java/求解器；字符串按 Java 规则转义，非法名称/类型/参考量/计划覆盖项 fail-closed。`execute()` 故意抛出 `UnsupportedOperationException`，**不是可直接运行的真实 macro**；仍需在授权 2306 环境录制/验证 API。
+- `cfdautopipe/starccm_output.py`：纯标准库离线日志解析器（`parse_starccm_output` / `StarCCMOutputParser`）。解析版本（基线 `2306`）、残差表、监测点、总力/力矩、阻力/升力系数、收敛/未收敛、超时及许可/致命错误；可用 `patterns` 覆盖默认正则。空输入返回 `status=empty`，未知非空文本返回 `empty/unknown_format` 空态（`strict=True` 抛 `UnknownStarCCMFormatError`），坏数字/残差列数不符/单位冲突抛 `StarCCMParseError`；不编造数值、不做单位换算、不解析 `.sim`、不启动求解器。
+- `tests/test_starccm_p2_offline.py`：离线契约测试覆盖参数校验/转义/注入拒绝/无真实外部调用、解析器成功/空/未知/坏数据/单位冲突/诊断与自定义格式、`auto` 不选 fake、P1 检测/dry-run 兼容、文档与配方仍为 `draft`。
+- 仍未实现/阻塞：`cfdautopipe/drivers/starccm.py`、真实 2306 Java 编译与 API 契约、真实许可检测/启动/进程清理、真实 stdout 捕获、证据哈希、运行记录/审批/报告/UI 接线；均需授权安装与明确批准。预览生成器和解析器不构成真实执行或验证证据。
 
 ## 计划工作
 
@@ -40,10 +47,10 @@
 
 ### P2 — 最小真实求解适配（需已授权的 STAR-CCM+ 2306）
 
-1. 实现 `cfdautopipe/drivers/starccm.py`，调用本机 2306 安装的 Java macro/headless 批处理。
-2. 从已校验的 YAML 方案生成最小 Java macro：case/网格导入、边界条件、材料物性、参考量、求解设置。
-3. 捕获 stdout/日志、残差、监测点、总力/力矩、阻力/升力系数，写 `results.json`、快照与证据哈希。
-4. 接入审批记录、运行记录、超时/进程清理、报告、MCP/CLI/WebUI 状态。
+1. [未实现，需真实环境] 实现 `cfdautopipe/drivers/starccm.py`，调用本机 2306 安装的 Java macro/headless 批处理。
+2. [仅离线预览完成] `cfdautopipe/starccm_macro.py` 可从已校验 YAML/plan 生成最小 Java macro 骨架；真实 API 映射、2306 编译/运行仍需许可环境。
+3. [仅离线解析器完成] `cfdautopipe/starccm_output.py` 可从调用者提供的文本解析残差、监测点、总力/力矩、阻力/升力系数与诊断；真实 stdout 捕获、结果写入、快照与证据哈希仍未实现。
+4. [未实现] 接入审批记录、运行记录、超时/进程清理、报告、MCP/CLI/WebUI 状态。
 5. 先用**一个小型稳态外流算例**验证，不要一上来做 SUBOFF PMM/重叠网格。
 
 ### P3 — SUBOFF PMM / 重叠网格（以后）
@@ -62,6 +69,6 @@
 
 ## 验证清单
 
-- 离线：fake backend 测试、backend 解析测试、dry-run/CLI/MCP/API 测试、报告/UI simulated 来源检查。当前已完成 adapter/CLI/fake 的离线测试；MCP/API/UI 的 simulated 来源展示检查待相关接口接入后补齐。
+- 离线：fake backend 测试、backend 解析测试、dry-run/CLI/MCP/API 测试、报告/UI simulated 来源检查。当前已完成 adapter/CLI/fake 与 P2 离线宏/解析器测试；MCP/API/UI 的 simulated 来源展示检查待相关接口接入后补齐。
 - 真实 2306（具备条件时）：detect/版本、启动/清理、最小稳态算例、残差/监测/力提取、结果/证据/报告、失败/超时行为。
 - 知识库：只引用已核验证据；独立评审前保持 draft/proposed。

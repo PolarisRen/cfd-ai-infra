@@ -14,8 +14,8 @@ This tool is intentionally conservative:
   * Tokens are never printed; gh reads its own credentials.
 
 Usage:
-  python scripts/release_update.py --tag v1.4.0 --notes-file RELEASE_NOTES.md
-  python scripts/release_update.py --tag v1.4.0 --notes-file RELEASE_NOTES.md --apply
+  python scripts/release_update.py --tag v1.5.0 --notes-file RELEASE_NOTES.md
+  python scripts/release_update.py --tag v1.5.0 --notes-file RELEASE_NOTES.md --apply
 
 Exit codes: 0 ok, 2 configuration/prerequisite error, 3 validation/fast-check
 failure, 4 GitHub API or release-apply failure.
@@ -221,7 +221,7 @@ def validate_release_tag(tag: str) -> Version:
     if not tag or not TAG_RE.match(tag):
         raise ConfigError(
             f"invalid --tag {tag!r}: expected vMAJOR.MINOR.PATCH with an optional "
-            "-prerelease suffix (for example v1.4.0 or v1.4.0-rc.1)"
+            "-prerelease suffix (for example v1.5.0 or v1.5.0-rc.1)"
         )
     version = parse_version(tag)
     if version is None:

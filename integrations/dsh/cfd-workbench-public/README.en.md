@@ -2,7 +2,7 @@
 
 [English](README.en.md) | [简体中文](README.md)
 
-From mesh to report, making every simulation reproducible, traceable and understandable. This directory is the public read-only workbench UI plugin: it shows run progress, the validation archive entry, knowledge and preflight, the knowledge map, artifacts and environment, and provides global hover help, right-Alt locking, formula explanations and live flow-field probe charts. The page only reads evidence and results; it does not execute computations, start solvers or write files. Actual running or solving must be done through CFDAutoPipe MCP tools (execution interface) after the assistant proposes a plan and the user explicitly approves it.
+From mesh to report, making every simulation reproducible, traceable and understandable. This directory is the public read-only workbench UI plugin: it shows run progress, the validation archive entry, knowledge and preflight, the knowledge map, artifacts and environment, and provides global hover help, Alt (left or right) locking, formula explanations and live flow-field probe charts. The page only reads evidence and results; it does not execute computations, start solvers or write files. Actual running or solving must be done through CFDAutoPipe MCP tools (execution interface) after the assistant proposes a plan and the user explicitly approves it.
 
 ## Directory and loading
 
@@ -37,9 +37,9 @@ Refresh the workbench page, reopen a new session or have the host reload the plu
 - Read-only artifact directory (`/api/artifacts`) + local storage usage + ANSYS version overview + knowledge-base count overview; only public-whitelist fields are shown; no downloads or arbitrary file reads are provided.
 - The public edition does not show history-library summaries/record totals, raw log tails, technical operation details or raw error excerpts; artifact status and metrics map only generic fields, and non-public judgement fields such as acceptance/disposition are not shown.
 
-### Hover help, right-Alt locking and formulas
+### Hover help, Alt (left or right) locking and formulas
 - A fixed help panel on the right on desktop; on narrow screens it moves below the content and can be collapsed; triggered by mouse hover and keyboard focus.
-- Hold right Alt (labelled AltGr on some keyboards) to lock the current entry; while locked, the help area can be scrolled and formulas read; releasing right Alt or window blur unlocks automatically. Only right Alt/AltGraph is intercepted, without affecting normal input.
+- Hold Alt (left or right; labelled AltGr on some keyboards) to lock the current entry; while locked, the help area can be scrolled and formulas read; releasing Alt or window blur unlocks automatically. Only Alt (left or right)/AltGraph is intercepted, without affecting normal input.
 - Contains 32 bilingual concept entries (including Reynolds number, drag/lift coefficient, residuals, convergence criteria, added mass, etc.); formulas are typeset by a local lightweight LaTeX subset renderer, with no external resources and no raw HTML injection; parse failures fall back to the original text with a note.
 
 ### Live flow-field probes (point probes only)

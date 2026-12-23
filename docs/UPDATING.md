@@ -55,8 +55,8 @@ bash update.sh --apply --with-ansys
 `update.ps1 -Check`（或 `python scripts/update_cfdautopipe.py --check`）会输出本地版本、最新已发布版本及其来源：
 
 * 首先查询 GitHub Releases API，取该仓库最新已发布（非 draft、非 prerelease）的 Release。
-* 如果 API 不可用（例如尚未发布 Release、触发限流或 API 被阻断），回退到 `git ls-remote --tags --refs`，选择最高的 SemVer tag；若同时存在稳定 tag，则优先稳定 tag，不选 prerelease。
-* 仓库地址从 `origin` 远端 URL（或 `--remote` 指定远端）推导，也可用 `--repo OWNER/REPO` 明确指定（fork 或镜像请用此选项）。
+* 如果 API 不可用（例如尚未发布 Release、触发限流或 API 被阻断），回退到 `git ls-remote --tags --refs`，选择最高的稳定 SemVer tag；自动检查忽略 prerelease tag，若没有稳定 tag，则检查失败并以退出码 `3` 退出。
+* 仓库地址从 `origin` 远端 URL（或 `--remote` 指定远端）推导，也可用 `--repo OWNER/REPO` 明确指定（fork 或镜像请用此选项）。显式指定 `--repo` 时，API 查询和 tag 回退都使用该仓库。
 
 检查完全只读：不 fetch、不 checkout、不安装、不修改任何东西，也不会应用更新。若 API 与 tag 查询都失败，命令会明确报错并以退出码 `3` 退出；**不会**在无法确认最新版本时声称“已是最新”。若本地版本比最新发布版本更新（开发检出），会如实提示“Local ahead”，而不会建议降级。
 
@@ -87,6 +87,8 @@ bash update.sh --apply --with-ansys
    * 只有两项都通过才会报告更新完成。
 
 如果 git 已经移动后某一步失败（例如 PyPI 不可达导致 `pip install` 失败，或校验失败），更新器以退出码 `5` 退出，**不会**自动执行隐藏的破坏性 reset（git 停在新提交），并打印可直接复制的回滚步骤，其中带有实际的旧提交 SHA、旧分支（如有）和 extras spec。详见[回滚](#回滚)。
+
+排除故障后，如果代码已经在目标提交上而再次运行 `--apply`，更新器会检查现有 `.venv` 中已安装的版本：若与当前代码版本一致，则报告无需重装；若不一致（例如之前的 `pip install` 失败后缺少包元数据），则在不再次移动 git 的情况下重试重新安装和校验。
 
 ### 试运行（dry-run）
 
@@ -167,7 +169,7 @@ Rollback steps (NOT run automatically; review before copy/pasting):
 
    ```powershell
    .\.venv\Scripts\python.exe scripts\release_update.py `
-       --tag v1.4.0 --notes-file path\to\RELEASE_NOTES.md
+      --tag v1.5.0 --notes-file path\to\RELEASE_NOTES.md
    ```
 
    发布工具会：
@@ -180,7 +182,7 @@ Rollback steps (NOT run automatically; review before copy/pasting):
 
    ```powershell
    .\.venv\Scripts\python.exe scripts\release_update.py `
-       --tag v1.4.0 --notes-file path\to\RELEASE_NOTES.md --apply
+      --tag v1.5.0 --notes-file path\to\RELEASE_NOTES.md --apply
    ```
 
    * 若 tag 尚不存在：用 `POST git/tags` 创建 annotated tag 对象，再用 `POST git/refs` 创建 tag 引用。

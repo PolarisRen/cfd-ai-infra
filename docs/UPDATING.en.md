@@ -72,9 +72,11 @@ the local version, the latest published version and where it came from:
   non-prerelease) Release of the repository.
 * If that is unavailable (for example no Release yet, rate limit, or API
   blocked), it falls back to `git ls-remote --tags --refs` and picks the
-  highest SemVer tag. Stable tags are preferred over prerelease tags.
+  highest stable SemVer tag. Prerelease tags are ignored by automatic
+  checks; if no stable tag exists, the check fails with exit code `3`.
 * The repository is derived from the `origin` remote URL (or `--remote`), or
-  taken from `--repo OWNER/REPO` (use this for forks or mirrors).
+  taken from `--repo OWNER/REPO` (use this for forks or mirrors). An explicit
+  `--repo` applies to both the API lookup and the tag fallback.
 
 The check is read-only: it does not fetch, checkout, install or modify
 anything, and it does not apply an update. If neither the API nor tag lookup
@@ -146,6 +148,13 @@ PyPI is unreachable, or validation fails), the updater exits with code `5`,
 leaves git at the new commit (it does **not** run a hidden destructive reset),
 and prints copy-pasteable rollback steps with your actual previous commit,
 branch and extras spec. See [Rollback](#rollback).
+
+If you fix the cause and re-run `--apply` while the checkout is already at the
+target commit, the updater checks the installed version in the existing
+`.venv`: when it matches the checkout version, it reports that no reinstall is
+needed; when it does not match (for example package metadata is missing after
+a failed `pip install`), it retries the reinstall and verification without
+moving git again.
 
 ### Dry run
 
@@ -285,7 +294,7 @@ and Release writes.
 
    ```powershell
    .\.venv\Scripts\python.exe scripts\release_update.py `
-       --tag v1.4.0 --notes-file path\to\RELEASE_NOTES.md
+      --tag v1.5.0 --notes-file path\to\RELEASE_NOTES.md
    ```
 
    The release helper:
@@ -305,7 +314,7 @@ and Release writes.
 
    ```powershell
    .\.venv\Scripts\python.exe scripts\release_update.py `
-       --tag v1.4.0 --notes-file path\to\RELEASE_NOTES.md --apply
+      --tag v1.5.0 --notes-file path\to\RELEASE_NOTES.md --apply
    ```
 
    * If no tag exists, it creates an annotated tag object via `POST git/tags`

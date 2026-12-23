@@ -1,6 +1,6 @@
 [project]
 name = "cfdautopipe"
-version = "1.4.0"
+version = "1.5.0"
 description = "Deterministic local CFD workflow toolkit: validation, planning, run snapshots, reporting, read-only workbench and community problem/recipe library"
 readme = "README.md"
 authors = [{ name = "PolarisRen", email = "renpolaris30@gmail.com" }]

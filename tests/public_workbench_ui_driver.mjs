@@ -135,24 +135,35 @@ async function state() {
     };
   })()`);
 }
-async function altDown() {
-  await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Alt', code: 'AltRight', windowsVirtualKeyCode: 18, nativeVirtualKeyCode: 165, modifiers: 1 });
-  await sleep(120);
+function altKeyInfo(code) {
+  if (code === 'AltLeft') return { key: 'Alt', native: 164 };
+  if (code === 'AltRight') return { key: 'Alt', native: 165 };
+  return { key: 'AltGraph', native: 165 };
+}
+async function altDown(code = 'AltRight') {
+  const info = altKeyInfo(code);
+  if (info.key === 'Alt') {
+    await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: info.key, code, windowsVirtualKeyCode: 18, nativeVirtualKeyCode: info.native, modifiers: 1 });
+    await sleep(120);
+  }
   let st = await state();
   if (!st || !st.locked) {
-    report.notes.push('CDP AltRight rawKeyDown did not lock; using synthetic KeyboardEvent');
-    await ev(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'AltRight', key: 'Alt', altKey: true, cancelable: true, bubbles: true }))`);
+    report.notes.push(code + ' lock via synthetic KeyboardEvent');
+    await ev(`window.dispatchEvent(new KeyboardEvent('keydown', { code: ${JSON.stringify(code)}, key: ${JSON.stringify(info.key)}, altKey: true, cancelable: true, bubbles: true }))`);
     await sleep(120);
     st = await state();
   }
   return st;
 }
-async function altUp() {
-  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Alt', code: 'AltRight', windowsVirtualKeyCode: 18, nativeVirtualKeyCode: 165, modifiers: 0 });
-  await sleep(120);
+async function altUp(code = 'AltRight') {
+  const info = altKeyInfo(code);
+  if (info.key === 'Alt') {
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: info.key, code, windowsVirtualKeyCode: 18, nativeVirtualKeyCode: info.native, modifiers: 0 });
+    await sleep(120);
+  }
   let st = await state();
   if (st && st.locked) {
-    await ev(`window.dispatchEvent(new KeyboardEvent('keyup', { code: 'AltRight', key: 'Alt', altKey: false, cancelable: true, bubbles: true }))`);
+    await ev(`window.dispatchEvent(new KeyboardEvent('keyup', { code: ${JSON.stringify(code)}, key: ${JSON.stringify(info.key)}, altKey: false, cancelable: true, bubbles: true }))`);
     await sleep(120);
     st = await state();
   }
@@ -225,6 +236,8 @@ async function run() {
   const init = await state();
   check('panel_exists_with_semantics', !!init && init.role === 'complementary' && !!init.aria && init.live === 'polite' && init.bodyRole === 'region', init);
   check('panel_initial_placeholder_mentions_right_alt', !!init && init.current === '' && /Alt/.test(init.body), init);
+  const copyProbe = await ev(`(() => { const root = document.querySelector('.cfdwb-root'); const t = ((root && root.textContent) || '').replace(/\\s+/g, ' '); return { hasGeneric: /左右均可|left or right/i.test(t), hasOldZh: /右\\s*Alt|右侧\\s*Alt|仅左侧\\s*Alt/.test(t), hasOldEn: /(Right Alt|right Alt|Only right Alt)/i.test(t) }; })()`);
+  check('help_copy_uses_generic_alt_not_right_only', !!copyProbe && copyProbe.hasGeneric === true && copyProbe.hasOldZh === false && copyProbe.hasOldEn === false, copyProbe);
   check('panel_overflow_y_auto', !!init && init.overflowY === 'auto', init && init.overflowY);
   await shot('01_initial.png');
 
@@ -279,6 +292,7 @@ async function run() {
   await hover('.cfdwb-help-state');
   const f4 = await state();
   check('explicit_panel_data_help_still_works', f4.current === 'helpLock' && f4.title !== f3.title, { current: f4.current, title: f4.title });
+  check('help_lock_entry_describes_left_and_right_alt', f4.current === 'helpLock' && f4.title.indexOf('左右均可') >= 0 && f4.body.indexOf('左右均可') >= 0 && f4.body.indexOf('仅左侧') < 0 && f4.body.indexOf('松开右 Alt') < 0, { title: f4.title, body: f4.body.slice(0, 180) });
 
   // Added-mass formula with dot accent (inject a probe element using the real registry key).
   await ev(`(() => { const d = document.createElement('span'); d.id = 'qa-help-probe'; d.setAttribute('data-help', 'addedMass'); d.textContent = 'probe'; d.style.cssText = 'display:inline-block;padding:4px'; const host = document.querySelector('.cfdwb-detail-grid'); if (host) host.appendChild(d); return !!host; })()`);
@@ -290,6 +304,9 @@ async function run() {
   // Keyboard preventDefault check (synthetic, cancelable) and normal keys untouched.
   const keyProbe = await ev(`(() => { const e = new KeyboardEvent('keydown', { code: 'AltRight', key: 'Alt', altKey: true, cancelable: true, bubbles: true }); window.dispatchEvent(e); const prevented = e.defaultPrevented; window.dispatchEvent(new KeyboardEvent('keyup', { code: 'AltRight', key: 'Alt', cancelable: true, bubbles: true })); const a = new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', cancelable: true, bubbles: true }); window.dispatchEvent(a); return { prevented, aPrevented: a.defaultPrevented }; })()`);
   check('alt_right_keydown_is_prevented_normal_key_untouched', keyProbe.prevented === true && keyProbe.aPrevented === false, keyProbe);
+  await sleep(120);
+  const genericKeyProbe = await ev(`(() => { const out = {}; for (const pair of [['AltLeft', 'Alt'], ['AltGraph', 'AltGraph']]) { const code = pair[0], key = pair[1]; const d = new KeyboardEvent('keydown', { code, key, altKey: true, cancelable: true, bubbles: true }); window.dispatchEvent(d); const u = new KeyboardEvent('keyup', { code, key, altKey: false, cancelable: true, bubbles: true }); window.dispatchEvent(u); out[code] = { down: d.defaultPrevented, up: u.defaultPrevented }; } const a = new KeyboardEvent('keydown', { key: 'a', code: 'KeyA', cancelable: true, bubbles: true }); window.dispatchEvent(a); out.a = a.defaultPrevented; return out; })()`);
+  check('generic_alt_keydown_is_prevented_normal_key_untouched', genericKeyProbe.AltLeft.down === true && genericKeyProbe.AltLeft.up === true && genericKeyProbe.AltGraph.down === true && genericKeyProbe.AltGraph.up === true && genericKeyProbe.a === false, genericKeyProbe);
   await sleep(120);
 
   // Lock workflow with a tall formula entry at a shorter viewport so the body scrolls.
@@ -323,6 +340,28 @@ async function run() {
   await hover('.cfdwb-brand-name');
   const afterUnlock = await state();
   check('hover_tracking_resumes_after_unlock', afterUnlock.current === 'fallback:text' && afterUnlock.title !== preLock.title, { current: afterUnlock.current, title: afterUnlock.title });
+
+  // Generic Alt: left Alt and AltGraph also lock and keyup unlocks (not right-only).
+  await hover('#cfdwb-tab-knowledge');
+  const preLeft = await state();
+  const lockedLeft = await altDown('AltLeft');
+  check('left_alt_locks_current_entry', lockedLeft.locked === true && lockedLeft.current === 'evidence' && lockedLeft.title === preLeft.title && /Alt/.test(lockedLeft.stateText) && lockedLeft.cls.indexOf('is-locked') >= 0, { locked: lockedLeft.locked, current: lockedLeft.current, stateText: lockedLeft.stateText, cls: lockedLeft.cls });
+  await hover('#cfdwb-tab-archive');
+  const heldLeft = await state();
+  check('left_alt_locks_and_holds_current_entry', heldLeft.locked === true && heldLeft.current === 'evidence' && heldLeft.title === preLeft.title && heldLeft.body === preLeft.body, { locked: heldLeft.locked, current: heldLeft.current, title: heldLeft.title });
+  const releasedLeft = await altUp('AltLeft');
+  check('releasing_left_alt_unlocks', releasedLeft.locked === false && releasedLeft.current === 'evidence' && releasedLeft.cls.indexOf('is-locked') < 0, { locked: releasedLeft.locked, current: releasedLeft.current, stateText: releasedLeft.stateText });
+  check('generic_alt_lock_not_right_only', lockedLeft.locked === true && heldLeft.current === 'evidence' && releasedLeft.locked === false, { leftLocked: lockedLeft.locked, heldCurrent: heldLeft.current, leftUnlocked: releasedLeft.locked === false });
+
+  await hover('#cfdwb-tab-archive');
+  const preAg = await state();
+  const lockedAg = await altDown('AltGraph');
+  check('altgraph_locks_current_entry', lockedAg.locked === true && lockedAg.current === preAg.current && lockedAg.title === preAg.title && /Alt/.test(lockedAg.stateText) && lockedAg.cls.indexOf('is-locked') >= 0, { locked: lockedAg.locked, current: lockedAg.current, stateText: lockedAg.stateText, cls: lockedAg.cls });
+  await hover('#cfdwb-tab-tasks');
+  const heldAg = await state();
+  check('altgraph_lock_holds_current_entry', heldAg.locked === true && heldAg.current === preAg.current && heldAg.title === preAg.title && heldAg.body === preAg.body, { locked: heldAg.locked, current: heldAg.current, title: heldAg.title });
+  const releasedAg = await altUp('AltGraph');
+  check('releasing_altgraph_unlocks', releasedAg.locked === false && releasedAg.cls.indexOf('is-locked') < 0, { locked: releasedAg.locked, current: releasedAg.current, stateText: releasedAg.stateText });
 
   // Window blur clears the lock.
   await hover('.cfdwb-verdict');

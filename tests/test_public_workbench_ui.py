@@ -10,7 +10,7 @@ Covers:
      fixtures only (no real solver, no real port 8765, no external network):
      run progress, verification archive tab, knowledge/preflight, knowledge
      maps, artifacts/environment, live flow-field probes, hover help,
-     right-Alt lock, formulas, themes, zh/en and 390px layout.
+     generic Alt (left/right/AltGraph) lock, formulas, themes, zh/en and 390px layout.
 
 Run standalone:
     .venv\\Scripts\\python.exe tests\\test_public_workbench_ui.py
@@ -104,6 +104,16 @@ REQUIRED_BROWSER_CHECKS = (
     "locked_panel_body_is_scrollable_by_wheel",
     "scrolling_does_not_change_locked_help",
     "releasing_right_alt_unlocks",
+    "help_copy_uses_generic_alt_not_right_only",
+    "help_lock_entry_describes_left_and_right_alt",
+    "generic_alt_keydown_is_prevented_normal_key_untouched",
+    "left_alt_locks_current_entry",
+    "left_alt_locks_and_holds_current_entry",
+    "releasing_left_alt_unlocks",
+    "generic_alt_lock_not_right_only",
+    "altgraph_locks_current_entry",
+    "altgraph_lock_holds_current_entry",
+    "releasing_altgraph_unlocks",
     "hover_tracking_resumes_after_unlock",
     "window_blur_clears_lock",
     "hover_updates_after_blur_unlock",
@@ -256,7 +266,9 @@ def test_public_client_static_contract():
         assert sink not in src, sink
     # Generic feature markers remain available.
     for token in (
-        "function parseLatexMath(src)", "function renderHelpRich(", "e.code === 'AltRight' || e.code === 'AltGraph'",
+        "function parseLatexMath(src)", "function renderHelpRich(",
+        "e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'AltGraph'",
+        "e.key === 'Alt'", "const isAltKey = (e) =>",
         "rootEl.addEventListener('pointerover', onPointer, true);", "rootEl.addEventListener('focusin', onFocusIn, true);",
         "window.addEventListener('keydown', onKeyDown, true);",
         "function FieldWatchPanel({ T, fields, running })", "function FieldHistoryChart(",
@@ -268,6 +280,16 @@ def test_public_client_static_contract():
         "getJson('/api/jobs?status=all&limit=20&order='", "getJson('/api/artifacts?limit=' + artifactsLimit)",
     ):
         assert token in src, token
+    # Generic Alt lock copy: no right-only wording or legacy variable remains.
+    for old in ("右 Alt", "右侧 Alt", "Right Alt", "Only Right Alt", "仅左侧 Alt", "isAltRight"):
+        assert old not in src, old
+    for token in ("按住 Alt（左右均可）", "Hold Alt (left or right", "release Alt"):
+        assert token in src, token
+    # Public docs and manifest use the same generic Alt wording.
+    for rel in ("README.md", "docs/DETAIL.md", "package.json"):
+        doc = (PLUGIN / rel).read_text(encoding="utf-8")
+        for old in ("右 Alt", "右侧 Alt", "Right Alt", "right-Alt", "Only Right Alt", "仅左侧 Alt"):
+            assert old not in doc, (rel, old)
     # Core read-only/theme/start-card contracts survive.
     assert "workspace.startSession(undefined, { prompt: startPrompt, whenDraftExists: 'keep' })" in src
     assert "const APPEARANCE_KEY = 'cfdwb.appearance';" in src
@@ -295,7 +317,7 @@ const path = process.argv[2];
 const src = fs.readFileSync(path, 'utf8').replace(/\r\n/g, '\n');
 const marker = "    return {\n      inject: ['slots'],";
 if (!src.includes(marker)) throw new Error('capture marker missing');
-const injected = src.replace(marker, "    globalThis.__cap = { ZH: JSON.parse(JSON.stringify(ZH)), EN: JSON.parse(JSON.stringify(EN)), HELP_UI: JSON.parse(JSON.stringify(HELP_UI)), HELP_ENTRIES: JSON.parse(JSON.stringify(HELP_ENTRIES)) };\n" + marker);
+const injected = src.replace(marker, "    globalThis.__cap = { ZH: JSON.parse(JSON.stringify(ZH)), EN: JSON.parse(JSON.stringify(EN)), HELP_UI: JSON.parse(JSON.stringify(HELP_UI)), HELP_ENTRIES: JSON.parse(JSON.stringify(HELP_ENTRIES)), HELP_KEYWORDS };\n" + marker);
 const React = { createElement: () => null, Fragment: 'Fragment', useState: x => [typeof x === 'function' ? x() : x, () => {}], useEffect: () => {}, useRef: x => ({ current: x }), useCallback: x => x };
 const sandbox = { window: { __ModuleLoader__: { load: m => { sandbox.__mod = m; } } }, console, Date, Math, JSON, Object, Array, Number, String, Boolean, RegExp, Set, Map, Promise, setTimeout, clearTimeout, document: undefined, navigator: undefined };
 sandbox.globalThis = sandbox;
@@ -322,8 +344,10 @@ const zhKeys = Object.keys(cap.ZH).sort().join('|');
 const enKeys = Object.keys(cap.EN).sort().join('|');
 const refs = [...new Set((src.match(/T\.[A-Za-z0-9_]+/g) || []).map(x => x.slice(2)))];
 const undefinedRefs = refs.filter(k => !(k in cap.ZH) || !(k in cap.EN));
+const helpLockRe = cap.HELP_KEYWORDS.find(x => x.id === 'helpLock').re;
+const altRe = { leftZh: helpLockRe.test('左 Alt'), rightZh: helpLockRe.test('右 Alt'), genericEn: helpLockRe.test('Alt (left or right)'), altGraph: helpLockRe.test('AltGraph'), helpLockZh: helpLockRe.test('帮助锁定'), lockHelpEn: helpLockRe.test('lock help'), lockedHelpEn: helpLockRe.test('Locked help'), ordinary: ['alternative','altitude','salt','halt','altogether','AltRight'].filter(w => helpLockRe.test(w)) };
 const out = {
-  bad, parity: zhKeys === enKeys, zhKeys: Object.keys(cap.ZH).length, enKeys: Object.keys(cap.EN).length,
+  altRe, bad, parity: zhKeys === enKeys, zhKeys: Object.keys(cap.ZH).length, enKeys: Object.keys(cap.EN).length,
   helpIds: Object.keys(cap.HELP_ENTRIES), helpCount: Object.keys(cap.HELP_ENTRIES).length,
   undefinedRefs,
   formulas: ['coefficients', 'reynolds', 'addedMass', 'residuals'].map(id => [id, cap.HELP_ENTRIES[id].zh.formula || '']),
@@ -349,6 +373,41 @@ process.stdout.write(JSON.stringify(out));
     formulas = dict(out["formulas"])
     assert "C_D" in formulas["coefficients"] and "C_L" in formulas["coefficients"]
     assert "Re=" in formulas["reynolds"] and "lambda" in formulas["addedMass"]
+    alt_re = out["altRe"]
+    assert alt_re["leftZh"] and alt_re["rightZh"] and alt_re["genericEn"] and alt_re["altGraph"], alt_re
+    assert alt_re["helpLockZh"] and alt_re["lockHelpEn"] and alt_re["lockedHelpEn"], alt_re
+    assert alt_re["ordinary"] == [], alt_re["ordinary"]
+
+
+
+def test_public_generic_alt_predicate_node():
+    assert NODE, "node required"
+    src = CLIENT.read_text(encoding="utf-8")
+    m = re.search(r"const isAltKey = .*?;", src)
+    assert m, "isAltKey predicate missing"
+    program = "\n".join([
+        m.group(0),
+        "const mk = (o) => Object.assign({ key: '', getModifierState: () => false }, o);",
+        "const truthy = [",
+        "  { code: 'AltLeft', key: 'Alt' },",
+        "  { code: 'AltRight', key: 'Alt' },",
+        "  { code: 'AltGraph', key: 'AltGraph' },",
+        "  { code: null, key: 'AltGraph', getModifierState: (k) => k === 'AltGraph' },",
+        "  { code: undefined, key: 'Alt', getModifierState: () => false },",
+        "  { code: '', key: 'Alt' },",
+        "];",
+        "const falsy = [null, { code: 'KeyA', key: 'a' }, { code: 'KeyA', key: 'A', altKey: true }, { code: null, key: 'Control', getModifierState: () => false }];",
+        "process.stdout.write(JSON.stringify({ truthy: truthy.map(e => isAltKey(mk(e))), falsy: falsy.map(e => isAltKey(e)) }));",
+    ])
+    with tempfile.TemporaryDirectory(dir=str(QA_SCRATCH)) as td:
+        prog = Path(td) / "alt_predicate_check.cjs"
+        prog.write_text(program, encoding="utf-8")
+        proc = subprocess.run([NODE, str(prog)], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=30)
+    assert proc.returncode == 0, proc.stderr[-1500:]
+    out = json.loads(proc.stdout)
+    assert out["truthy"] == [True, True, True, True, True, True], out
+    assert out["falsy"] == [False, False, False, False], out
 
 
 def test_public_field_watch_node_helpers():

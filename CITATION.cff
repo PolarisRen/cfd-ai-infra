@@ -5,7 +5,7 @@ type: software
 authors:
   - name: PolarisRen
     email: renpolaris30@gmail.com
-version: 1.4.0
+version: 1.5.0
 repository-code: "https://github.com/PolarisRen/cfd-ai-infra"
 license: GPL-3.0-or-later
 keywords:

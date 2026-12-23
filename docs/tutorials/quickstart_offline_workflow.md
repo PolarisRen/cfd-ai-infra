@@ -6,7 +6,7 @@
 >
 > **本教程没有任何一步会启动 Fluent/ANSYS、签出许可证、运行求解器或产生验证级结果。** 只有 `run` 与 `batch-run --execute` 才可能启动求解器，两者都刻意不在教程范围内（见[边界汇总](#10-边界汇总)）。
 
-命令记录自公开 v1.3.0 检出的 Windows PowerShell 运行；本 v1.4.0 版本只更新下方显示的版本字符串。输出为节选；ID、时间戳和哈希每次都会变化。macOS/Linux 请把 `.\.venv\Scripts\python.exe` 换成 `.venv/bin/python`，路径改用正斜杠；两个平台的安装命令在第 1 步分别给出。
+命令记录自公开 v1.3.0 检出的 Windows PowerShell 运行；本 v1.5.0 版本只更新下方显示的版本字符串。输出为节选；ID、时间戳和哈希每次都会变化。macOS/Linux 请把 `.\.venv\Scripts\python.exe` 换成 `.venv/bin/python`，路径改用正斜杠；两个平台的安装命令在第 1 步分别给出。
 
 ## 0. 开始之前
 
@@ -35,7 +35,7 @@ bash install.sh
 预期结尾：
 
 ```text
-cfdautopipe 1.4.0
+cfdautopipe 1.5.0
 OK: 6 problem(s), 8 recipe(s), templates ok, ci=ok; verified problems=0, verified recipes=0
 ```
 
@@ -263,7 +263,7 @@ solve:
 
 ## 9. 可选：公开只读工作台 UI 与 Route-A 计划
 
-仓库还带一个可选的宿主适配器 [`integrations/dsh/cfd-workbench-public/`](../../integrations/dsh/cfd-workbench-public/README.md)：公开只读工作台 UI（运行进度、验证归档、知识与预检、知识地图、产物与环境），支持悬停/聚焦帮助、右 Alt 锁定、公式排版与深色主题。它没有运行、写入、批准、取消或删除按钮，是面向宿主运行时的浏览器模块，无需构建步骤。其隔离无头 Edge QA 产出 5 张截图、0 失败。
+仓库还带一个可选的宿主适配器 [`integrations/dsh/cfd-workbench-public/`](../../integrations/dsh/cfd-workbench-public/README.md)：公开只读工作台 UI（运行进度、验证归档、知识与预检、知识地图、产物与环境），支持悬停/聚焦帮助、Alt（左右均可）锁定、公式排版与深色主题。它没有运行、写入、批准、取消或删除按钮，是面向宿主运行时的浏览器模块，无需构建步骤。其隔离无头 Edge QA 产出 5 张截图、0 失败。
 
 ![公开只读工作台 UI 动图：浅色主题下的公式帮助，以及深色主题下的限制说明](../images/workbench_public_ui_qa.gif)
 

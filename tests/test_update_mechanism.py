@@ -168,19 +168,29 @@ def add_dummy_venv_python(repo: Path) -> Path:
     return venv_py
 
 
-def make_apply_runner(venv_paths):
+def make_apply_runner(venv_paths, installed_versions=None):
     known = {str(Path(p).resolve()) for p in venv_paths}
+    versions = {
+        str(Path(p).resolve()): version
+        for p, version in (installed_versions or {}).items()
+    }
 
     def runner(argv, cwd=None, *, timeout=None, input_text=None, env=None):
         cmd = [str(part) for part in argv]
-        if cmd and cmd[0] in known:
+        resolved_exe = str(Path(cmd[0]).resolve()) if cmd else ""
+        if cmd and resolved_exe in known:
             if len(cmd) >= 2 and cmd[1] == "-c":
                 code = cmd[2] if len(cmd) > 2 else ""
                 if "version_info" in code:
                     return UPD.CommandResult(cmd, 0, "", "")
                 if "importlib.metadata" in code:
-                    mapping = json.loads(cmd[3])
-                    return UPD.CommandResult(cmd, 0, json.dumps({k: True for k in mapping}), "")
+                    if "json.loads" in code:
+                        mapping = json.loads(cmd[3])
+                        return UPD.CommandResult(cmd, 0, json.dumps({k: True for k in mapping}), "")
+                    installed = versions.get(resolved_exe)
+                    if installed is None:
+                        return UPD.CommandResult(cmd, 1, "", "cfdautopipe not installed")
+                    return UPD.CommandResult(cmd, 0, installed + "\n", "")
             return UPD.CommandResult(cmd, 1, "", "unexpected venv command in test")
         return UPD.run_command(
             cmd, cwd, timeout=timeout, input_text=input_text, env=env
@@ -450,6 +460,106 @@ class CheckModeTests(unittest.TestCase):
         self.assertEqual(info.tag, "v1.5.0")
         self.assertEqual(info.source, "git-ls-remote")
 
+    def test_fallback_ignores_prerelease_only_tags(self):
+        def fake_run(argv, cwd=None, **kwargs):
+            return UPD.CommandResult(
+                [str(a) for a in argv],
+                0,
+                "1111111111111111111111111111111111111111\trefs/tags/v1.5.0-rc.1\n"
+                "2222222222222222222222222222222222222222\trefs/tags/v1.6.0-beta.2\n",
+                "",
+            )
+
+        with self.assertRaises(UPD.NetworkError) as ctx:
+            UPD.check_latest(
+                "example/repo",
+                "https://github.com/example/repo.git",
+                1.0,
+                release_fetcher=lambda repo, timeout: (_ for _ in ()).throw(
+                    UPD.ReleaseNotFound("no published Release")
+                ),
+                run=fake_run,
+            )
+        self.assertIn("no stable SemVer tags", str(ctx.exception))
+
+    def test_explicit_repo_drives_ls_remote_fallback_not_origin_url(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            write_project_files(root, "1.4.0")
+            calls = []
+
+            def fake_run(argv, cwd=None, **kwargs):
+                cmd = [str(a) for a in argv]
+                calls.append(cmd)
+                if "get-url" in cmd:
+                    return UPD.CommandResult(
+                        cmd, 0, "https://github.com/example/origin.git\n", ""
+                    )
+                if "ls-remote" in cmd:
+                    if cmd[-1] == "https://github.com/example/fork.git":
+                        return UPD.CommandResult(
+                            cmd, 0, "1111111111111111111111111111111111111111\trefs/tags/v1.4.0\n", ""
+                        )
+                    return UPD.CommandResult(
+                        cmd, 0, "2222222222222222222222222222222222222222\trefs/tags/v9.9.9\n", ""
+                    )
+                return UPD.CommandResult(cmd, 1, "", "unexpected git call")
+
+            args = SimpleNamespace(timeout=2.0, remote="origin", repo="example/fork")
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.check_update(
+                root,
+                args,
+                release_fetcher=lambda repo, timeout: (_ for _ in ()).throw(
+                    UPD.NetworkError("api blocked")
+                ),
+                run=fake_run,
+                out=out,
+                err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_OK, out.getvalue() + err.getvalue())
+            text = out.getvalue()
+            self.assertIn("Latest (git ls-remote tags): v1.4.0", text)
+            self.assertIn("[repo: example/fork]", text)
+            self.assertNotIn("v9.9.9", text)
+            ls_calls = [cmd for cmd in calls if "ls-remote" in cmd]
+            self.assertEqual(len(ls_calls), 1)
+            self.assertEqual(ls_calls[0][-1], "https://github.com/example/fork.git")
+            self.assertFalse([cmd for cmd in calls if "get-url" in cmd])
+
+    def test_explicit_repo_fallback_fails_for_unknown_repo(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            root = Path(tmp)
+            write_project_files(root, "1.4.0")
+
+            def fake_run(argv, cwd=None, **kwargs):
+                cmd = [str(a) for a in argv]
+                if "ls-remote" in cmd and cmd[-1] == "https://github.com/example/missing.git":
+                    return UPD.CommandResult(
+                        cmd, 128, "", "fatal: repository not found\n"
+                    )
+                if "ls-remote" in cmd:
+                    return UPD.CommandResult(
+                        cmd, 0, "2222222222222222222222222222222222222222\trefs/tags/v9.9.9\n", ""
+                    )
+                return UPD.CommandResult(cmd, 1, "", "unexpected git call")
+
+            args = SimpleNamespace(timeout=2.0, remote="origin", repo="example/missing")
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.check_update(
+                root,
+                args,
+                release_fetcher=lambda repo, timeout: (_ for _ in ()).throw(
+                    UPD.ReleaseNotFound("no published Release")
+                ),
+                run=fake_run,
+                out=out,
+                err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_NETWORK, out.getvalue() + err.getvalue())
+            self.assertIn("could not determine the latest published version", err.getvalue())
+            self.assertNotIn("v9.9.9", out.getvalue() + err.getvalue())
+
 
 # ---------------------------------------------------------------------------
 # CLI behavior on real local-only temp git repositories
@@ -678,6 +788,131 @@ class ApplyFlowTests(unittest.TestCase):
             self.assertIn("diverged", err.getvalue())
             self.assertEqual(head_sha(clone), local_sha)
             self.assertEqual(calls, [])
+
+    def test_already_latest_noop_requires_matching_installed_version(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_path = Path(tmp)
+            _, origin, clone, publisher = clone_pair(tmp_path)
+            new_sha = publish_version(publisher, "1.4.0", tag="v1.4.0")
+            git(clone, "fetch", "-q", "origin")
+            git(clone, "merge", "-q", "--ff-only", "origin/main")
+            self.assertEqual(head_sha(clone), new_sha)
+            venv_py = add_dummy_venv_python(clone)
+            runner = make_apply_runner([venv_py], {venv_py: "1.4.0"})
+
+            ff_calls = []
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.apply_update(
+                clone, make_apply_args(), run=runner,
+                reinstall=fake_reinstall(ff_calls), latest_fn=forbidden_latest,
+                out=out, err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_OK, out.getvalue() + err.getvalue())
+            self.assertEqual(ff_calls, [])
+            self.assertIn("Already up to date: branch main is at origin/main", out.getvalue())
+            self.assertIn("no reinstall was needed", out.getvalue())
+            self.assertEqual(head_sha(clone), new_sha)
+
+            tag_calls = []
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.apply_update(
+                clone, make_apply_args(strategy="tag", tag="v1.4.0"), run=runner,
+                reinstall=fake_reinstall(tag_calls), latest_fn=forbidden_latest,
+                out=out, err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_OK, out.getvalue() + err.getvalue())
+            self.assertEqual(tag_calls, [])
+            self.assertIn("Already at tag v1.4.0", out.getvalue())
+            self.assertIn("no reinstall was needed", out.getvalue())
+            self.assertEqual(head_sha(clone), new_sha)
+
+            auto_calls = []
+            latest_calls = []
+
+            def fake_latest(repo, remote_url, timeout, run=None):
+                latest_calls.append((repo, remote_url, timeout))
+                return UPD.LatestInfo(
+                    tag="v1.4.0", version=UPD.parse_version("v1.4.0"),
+                    source="github-release",
+                )
+
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.apply_update(
+                clone, make_apply_args(strategy="tag"), run=runner,
+                reinstall=fake_reinstall(auto_calls), latest_fn=fake_latest,
+                out=out, err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_OK, out.getvalue() + err.getvalue())
+            self.assertEqual(auto_calls, [])
+            self.assertEqual(len(latest_calls), 1)
+            self.assertIsNone(latest_calls[0][1])
+            self.assertIn("Already up to date: local version 1.4.0 matches", out.getvalue())
+            self.assertEqual(head_sha(clone), new_sha)
+
+    def test_retry_reinstall_when_git_at_target_but_venv_version_stale(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            tmp_path = Path(tmp)
+            _, origin, clone, publisher = clone_pair(tmp_path)
+            new_sha = publish_version(publisher, "1.4.0", tag="v1.4.0")
+            git(clone, "fetch", "-q", "origin")
+            git(clone, "merge", "-q", "--ff-only", "origin/main")
+            self.assertEqual(head_sha(clone), new_sha)
+            venv_py = add_dummy_venv_python(clone)
+
+            # Missing package metadata is treated as an incomplete install and retried.
+            missing_runner = make_apply_runner([venv_py], {})
+            ff_calls = []
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.apply_update(
+                clone, make_apply_args(), run=missing_runner,
+                reinstall=fake_reinstall(ff_calls), latest_fn=forbidden_latest,
+                out=out, err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_OK, out.getvalue() + err.getvalue())
+            self.assertEqual(len(ff_calls), 1)
+            self.assertEqual(ff_calls[0]["expected_version"], "1.4.0")
+            self.assertIn("retrying reinstall and verification without changing git", out.getvalue())
+            self.assertIn("Reinstall and verification complete", out.getvalue())
+            self.assertEqual(head_sha(clone), new_sha)
+
+            # A stale installed version is also retried for explicit and auto tag strategies.
+            stale_runner = make_apply_runner([venv_py], {venv_py: "1.3.0"})
+            tag_calls = []
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.apply_update(
+                clone, make_apply_args(strategy="tag", tag="v1.4.0"), run=stale_runner,
+                reinstall=fake_reinstall(tag_calls), latest_fn=forbidden_latest,
+                out=out, err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_OK, out.getvalue() + err.getvalue())
+            self.assertEqual(len(tag_calls), 1)
+            self.assertEqual(tag_calls[0]["expected_version"], "1.4.0")
+            self.assertIn("retrying reinstall and verification without moving git", out.getvalue())
+            self.assertIn("Reinstall and verification complete", out.getvalue())
+            self.assertEqual(head_sha(clone), new_sha)
+
+            auto_calls = []
+            latest_calls = []
+
+            def fake_latest(repo, remote_url, timeout, run=None):
+                latest_calls.append((repo, remote_url, timeout))
+                return UPD.LatestInfo(
+                    tag="v1.4.0", version=UPD.parse_version("v1.4.0"),
+                    source="github-release",
+                )
+
+            out, err = io.StringIO(), io.StringIO()
+            code = UPD.apply_update(
+                clone, make_apply_args(strategy="tag"), run=stale_runner,
+                reinstall=fake_reinstall(auto_calls), latest_fn=fake_latest,
+                out=out, err=err,
+            )
+            self.assertEqual(code, UPD.EXIT_OK, out.getvalue() + err.getvalue())
+            self.assertEqual(len(auto_calls), 1)
+            self.assertEqual(len(latest_calls), 1)
+            self.assertIn("Code is already at version 1.4.0", out.getvalue())
+            self.assertIn("Reinstall and verification complete", out.getvalue())
+            self.assertEqual(head_sha(clone), new_sha)
 
 
 # ---------------------------------------------------------------------------

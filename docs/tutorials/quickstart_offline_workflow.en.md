@@ -6,7 +6,7 @@
 >
 > **No step in the walkthrough starts Fluent/ANSYS, checks out a licence, runs a solver or produces a validation-grade result.** The only commands that can start a solver are `run` and `batch-run --execute`; both are deliberately excluded (see the [boundary table](#10-boundary-summary)).
 
-Commands were recorded on the public v1.3.0 checkout on Windows PowerShell; this v1.4.0 edition updates the version string shown below. Output snippets are abridged; IDs, timestamps and hashes change on every run. On macOS/Linux replace `.\.venv\Scripts\python.exe` with `.venv/bin/python` and use forward slashes in paths; installer commands for both platforms are given in step 1.
+Commands were recorded on the public v1.3.0 checkout on Windows PowerShell; this v1.5.0 edition updates the version string shown below. Output snippets are abridged; IDs, timestamps and hashes change on every run. On macOS/Linux replace `.\.venv\Scripts\python.exe` with `.venv/bin/python` and use forward slashes in paths; installer commands for both platforms are given in step 1.
 
 ## 0. Before you start
 
@@ -35,7 +35,7 @@ The installer creates or reuses a project-local `.venv`, upgrades pip, installs 
 Expected ending:
 
 ```text
-cfdautopipe 1.4.0
+cfdautopipe 1.5.0
 OK: 6 problem(s), 8 recipe(s), templates ok, ci=ok; verified problems=0, verified recipes=0
 ```
 
@@ -263,7 +263,7 @@ The figures below and the animation at the top of the README come from an actual
 
 ## 9. Optional: public read-only workbench UI and Route-A plan
 
-The repository also ships an optional host adapter, [`integrations/dsh/cfd-workbench-public/`](../../integrations/dsh/cfd-workbench-public/README.en.md): a read-only workbench UI (run progress, verification archive, knowledge/preflight, knowledge map, artifacts/environment) with hover/focus help, right-Alt lock, typeset formulas and a dark theme. It has no run, write, approve, cancel or delete controls and is a browser module for its host runtime — no build step. Its isolated headless-Edge QA captures 5 screenshots with 0 failures.
+The repository also ships an optional host adapter, [`integrations/dsh/cfd-workbench-public/`](../../integrations/dsh/cfd-workbench-public/README.en.md): a read-only workbench UI (run progress, verification archive, knowledge/preflight, knowledge map, artifacts/environment) with hover/focus help, Alt lock (left or right), typeset formulas and a dark theme. It has no run, write, approve, cancel or delete controls and is a browser module for its host runtime — no build step. Its isolated headless-Edge QA captures 5 screenshots with 0 failures.
 
 ![Animated tour of the public read-only workbench UI: light theme formula help, then dark theme limitations help](../images/workbench_public_ui_qa.gif)
 

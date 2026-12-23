@@ -98,9 +98,12 @@ direction, execution/approval/evidence chain and extension rules.
   `scripts/update_cfdautopipe.py`): checks published versions and updates a
   clean clone only after explicit confirmation; see
   [docs/UPDATING.en.md](docs/UPDATING.en.md).
-- **STAR-CCM+ 2306 offline skeleton** (`cfdautopipe/starccm_adapter.py`,
-  `starccm-probe`): read-only detection, dry-run plan and explicit fake
-  backend; no real STAR-CCM+ solve or `.sim` parsing yet. See
+- **STAR-CCM+ 2306 offline adapter** (`cfdautopipe/starccm_adapter.py`,
+  `starccm_macro.py`, `starccm_output.py`, `starccm-probe`): read-only
+  detection, dry-run plan and explicit fake backend; the P2 offline pieces add
+  a Java-macro preview-only generator and an offline log parser. Real
+  STAR-CCM+ 2306 execution, Java compilation/API validation and `.sim` parsing
+  are not implemented yet. See
   [docs/STARCCM_2306_ADAPTER_PLAN.en.md](docs/STARCCM_2306_ADAPTER_PLAN.en.md).
 - **Optional saturation statistics in reports** (`cfdautopipe/report_saturation.py`):
   transcribes existing transient saturation statistics/evidence into reports,
@@ -111,12 +114,12 @@ direction, execution/approval/evidence chain and extension rules.
 
 ## Status (2026-12-23)
 
-This public v1.4.0 tree passes the offline regression suite: **164 passed,
+This public v1.5.0 tree passes the offline regression suite: **165 passed,
 1 explicit skip (real-solver layer not selected), 0 failed, 0 timed out**
-(2026-12-23 15:24, 63.4 s, 165 collected). The isolated public UI tests with
-headless Edge pass **59 checks, 0 failures** and capture 5 screenshots. No real
-Fluent/Ansys solver is started by the tests or by the planning/approval/
-runtime-estimate helpers. See [docs/UPDATING.en.md](docs/UPDATING.en.md) for the safe
+(2026-12-23 16:20, 68.2 s, 166 collected). The isolated public UI tests with
+headless Edge pass **69 checks, 0 failures**, capture 5 screenshots and pass
+6/6 UI test methods. No real Fluent/Ansys solver is started by the tests or by
+the planning/approval/runtime-estimate helpers. See [docs/UPDATING.en.md](docs/UPDATING.en.md) for the safe
 update flow and the [STAR-CCM+ 2306 offline plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md)
 for the current adapter scope.
 

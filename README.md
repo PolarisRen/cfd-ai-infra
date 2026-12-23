@@ -52,13 +52,13 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 - **文档规范化与模板**（`cfdautopipe/case_documents.py`、`templates/documents/`）：只读分类、安全命名、元数据抽取和清单校验；不会启动 Office、浏览器或求解器。
 - **只读批量进度**（`cfdautopipe/batch_progress.py`、`/api/batches`、MCP `get_batch_progress`）：只投影已有批量记录/状态，不包含本机路径、错误消息或审批身份，也不会启动、恢复或批准批量运行。
 - **安全更新器**（`update.ps1` / `update.cmd` / `update.sh`、`scripts/update_cfdautopipe.py`）：读取已发布版本，仅在用户确认后更新干净的克隆；见 [docs/UPDATING.md](docs/UPDATING.md)。
-- **STAR-CCM+ 2306 离线骨架**（`cfdautopipe/starccm_adapter.py`、`starccm-probe`）：只读检测、dry-run 计划与显式 fake 后端；尚未实现真实 STAR-CCM+ 求解或 `.sim` 解析。见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
+- **STAR-CCM+ 2306 离线适配**（`cfdautopipe/starccm_adapter.py`、`starccm_macro.py`、`starccm_output.py`，`starccm-probe`）：只读检测、dry-run 计划与显式 fake 后端；P2 离线部分提供 Java macro 仅预览生成器与离线日志解析器。真实 STAR-CCM+ 2306 执行、Java 编译/API 校验与 `.sim` 解析尚未实现。见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 - **报告中的可选饱和统计**（`cfdautopipe/report_saturation.py`）：仅转录已有的瞬态饱和统计/证据，缺失值保留为 `NOT_RUN`，不重算统计量，也不认定验证级通过。
 - **离线测试与小示例**：不需要运行中的 Fluent 会话即可执行。
 
 ## 当前状态（2026-12-23）
 
-- 本公开 v1.4.0 工作树离线回归：共收集 165 项，**164 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-23 15:24，63.4 s）；公开只读 UI 的隔离无头 Edge 场景 **59 checks passed、0 failures**，5 张截图。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解。
+- 本公开 v1.5.0 工作树离线回归：共收集 166 项，**165 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-23 16:20，68.2 s）；公开只读 UI 的隔离无头 Edge 场景 **69 checks passed、0 failures**，5 张截图，6/6 项 UI 测试通过。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解。
 - 安全更新流程见 [docs/UPDATING.md](docs/UPDATING.md)，STAR-CCM+ 2306 离线适配计划见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 
 ## 重要边界

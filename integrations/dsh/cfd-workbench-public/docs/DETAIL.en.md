@@ -41,7 +41,7 @@ The client contains no run, write, approve, cancel, retry, delete or arbitrary f
 ## Hover help and formula rendering
 
 - The help area sits on the right on desktop and moves below the content on narrow screens where it can be collapsed; `pointerover`/`mouseover`/`focusin` trigger updates, preferring the entry specified by `[data-help]`, then inferring from element semantics and visible text, and finally falling back to type/text/region descriptions.
-- Pressing right Alt / AltGraph locks the current entry; releasing it, window blur or page hiding unlocks automatically; while locked, the help area can be scrolled and hovering other elements does not replace the content.
+- Pressing Alt (left or right) or AltGraph locks the current entry; releasing it, window blur or page hiding unlocks automatically; while locked, the help area can be scrolled and hovering other elements does not replace the content.
 - Formulas are rendered as React nodes by a local lightweight LaTeX subset parser, without raw HTML; when parsing fails, the original text is shown with a note. The help area makes no network requests and uses no external resources.
 
 ## Live flow-field probes

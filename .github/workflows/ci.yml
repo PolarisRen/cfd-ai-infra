@@ -62,3 +62,4 @@ jobs:
           python tests/test_demo.py
           python tests/test_cli.py
           python tests/test_starccm_2306_adapter.py
+          python tests/test_starccm_p2_offline.py
