@@ -163,6 +163,22 @@ mesh without boundary-layer prism layers. The image index also documents an
 offline sway diagnostic; it is post-processing only, not independent validation,
 and its N channel remains unresolved.
 
+## Interface: public read-only workbench (QA sample data)
+
+These screenshots come from the isolated headless-Edge browser QA of the public read-only workbench UI (`integrations/dsh/cfd-workbench-public/`). All job, batch, mesh, numeric and progress values shown are **QA fixture sample data, not solver results**; the UI is read-only, never starts or controls a solver, supports zh/en switching and explains formulas and limits in hover help. Provenance, dimensions and SHA-256 values: [docs/images/README.md](docs/images/README.md).
+
+![Public read-only workbench run-progress overview with five read-only tabs and hover help](docs/images/public_workbench_overview.png)
+
+*Run-progress overview (QA sample): five read-only tabs, read-only status notes and the hover-help panel.*
+
+![CD/CL formula typography and result-panel help in the public read-only workbench](docs/images/public_workbench_help.png)
+
+*Result detail and hover formula help (QA sample, not solver results).*
+
+![Read-only batch progress and help panel at 390 px mobile width](docs/images/public_workbench_batch_progress.png)
+
+*Read-only batch progress and help panel at 390 px mobile width (QA sample).*
+
 ## Requirements
 
 - Python 3.10 or newer (Windows is the primary tested platform).

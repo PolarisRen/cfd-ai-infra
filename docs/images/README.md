@@ -17,6 +17,12 @@ derived presentation asset built from the published real force-history figure
 with a dark background, title, captions and a limits strip. It is not a new
 run, new data or validation evidence; see section 6 below.
 
+It also contains three byte-identical PNG copies of clean screenshots from the
+isolated headless-Edge browser QA of the public read-only workbench UI
+(`public_workbench_overview.png`, `public_workbench_help.png` and
+`public_workbench_batch_progress.png`). They show QA fixture sample data, not
+solver results; provenance, hashes and limits are in section 7 below.
+
 本目录收录 4 张来自已有真实运行记录的诊断图，仅重命名为公开的描述性文件名；
 图像字节与内嵌元数据均未改动，未重绘、未修饰、未伪造数据。这些图用于说明
 CFDAutoPipe 工作流如何保留残差、力历史与统计窗口证据，**不是验证级
@@ -30,6 +36,11 @@ CFDAutoPipe 工作流如何保留残差、力历史与统计窗口证据，**不
 目录还含一张派生的社交预览图 `social_preview.png`（1280 x 640 RGB PNG）：
 以已公开的真实力历史图为底图，加深色背景、标题、说明条与限制条合成。它同样
 不是新的运行、新的数据或验证证据；详见第 6 节。
+
+目录另含 3 张公开只读工作台 UI 的隔离无头 Edge 浏览器 QA 截图原样副本
+（`public_workbench_overview.png`、`public_workbench_help.png`、
+`public_workbench_batch_progress.png`）。画面为测试夹具示例数据，不是求解器
+结果；来源、哈希与限制见第 7 节。
 
 Source run labels below are relative identifiers of the recorded runs, not
 paths in the public repository. Raw solver files, case binaries, exported CSV
@@ -365,6 +376,67 @@ paths; only standard PNG image data and end chunks are present.
 修改。图中限制沿用第 1、3 节：单网格、单时间步、连续性残差从未低于 `1e-5`，
 仅作初步证据；小字号标注以原始 PNG 和本说明为准。该卡按 CC-BY-4.0 共享，
 署名 *CFDAutoPipe contributors（维护者：PolarisRen）*，再编辑请注明修改。
+
+---
+
+## 7. Public read-only workbench UI screenshots (QA sample data) / 公开只读工作台界面截图（QA 示例数据）
+
+The three PNGs are byte-identical copies of three of the five screenshots
+produced by the isolated headless-Edge browser QA of the public read-only
+workbench UI variant (`integrations/dsh/cfd-workbench-public/`; test
+`tests/test_public_workbench_ui.py` with `tests/public_workbench_ui_driver.mjs`;
+QA run: 69 checks passed, 0 failures, 5 screenshots). The QA server binds
+loopback only, serves the public `client.js` and synthetic API fixtures, and
+starts no real solver, no real workbench port and no external network. Only the
+filenames were changed; image pixels and embedded metadata were not edited.
+
+**The screenshots contain QA fixture sample data, not solver results.** The
+visible job (`qa_run_1`), batches (`batch-qa-1`, `batch-qa-2`), sample formulas
+and numbers, "QA 示例网格 · 1234 cells" and progress states come from the test
+fixtures. They illustrate the read-only UI surface (five tabs, hover formula
+help, zh/en switch, mobile layout and read-only batch progress), not solver
+accuracy, convergence, validation or acceptance. The UI has no run, write,
+approve, cancel or delete controls. The screenshots contain no local paths,
+usernames, credentials, raw logs or internal records; all three PNGs are 8-bit
+RGB with no text, EXIF or custom metadata chunks.
+
+| Public file | Source QA screenshot | Pixels (W x H) | Bytes | SHA-256 |
+|---|---|---:|---:|---|
+| `public_workbench_overview.png` | `01_initial.png` | 1360 x 900 | 188,940 | `ad6c748c1e1d1af3f783636139b9a5042f486287b14a9ad8ce1525e09ebf0d58` |
+| `public_workbench_help.png` | `02_formula_coefficients.png` | 1360 x 900 | 274,953 | `5a78fd15bbeda04b2d86bc27ad5ccc6d6b6ce57e8d6c91971797d9a7e0d94252` |
+| `public_workbench_batch_progress.png` | `05_mobile_390_help.png` | 390 x 844 | 106,821 | `5b4be0eeff615c984a0ecfae71ba63a1b5abbda546af9843993d2f63ec4d08ee` |
+
+- **Overview (`public_workbench_overview.png`) / 总览**: light theme, 1360 x
+  900; run-progress page with the five read-only tabs (运行进度 / 验证归档 /
+  知识与预检 / 知识地图 / 产物与环境), read-only status notes and the hover-help
+  panel.
+- **Formula help (`public_workbench_help.png`) / 帮助公式**: light theme,
+  1360 x 900; result detail with hover help for coefficients showing `C_D` and
+  `C_L` as typeset formulas, dynamic-pressure/Reynolds definitions and
+  read-only usability notes.
+- **Batch progress at 390 px (`public_workbench_batch_progress.png`) / 移动端批量进度**:
+  light theme, 390 x 844; mobile-width layout showing read-only batch progress
+  rows (`batch-qa-2`, pending/unexecuted) and the help panel explaining the
+  workbench scope and data boundaries.
+
+These screenshots are not new runs, new data or validation evidence. They
+document the public read-only UI only; displayed values must not be cited as
+CFD results. Attribution and licence: *CFDAutoPipe contributors (maintainer:
+PolarisRen)*, CC-BY-4.0; indicate changes when reusing.
+
+中文说明：本节 3 张 PNG 是公开只读工作台 UI 变体
+（`integrations/dsh/cfd-workbench-public/`）隔离无头 Edge 浏览器 QA 所产 5 张
+截图中的 3 张原样副本（测试 `tests/test_public_workbench_ui.py` 与
+`tests/public_workbench_ui_driver.mjs`；QA 结果 69 项检查通过、0 失败、5 张
+截图）。QA 服务仅监听回环地址，提供公开 `client.js` 与合成 API 夹具，不启动
+真实求解器、不占用真实工作台端口、不访问外部网络；仅重命名，像素与内嵌元数据
+均未改动。画面中的任务 `qa_run_1`、批次 `batch-qa-1` / `batch-qa-2`、示例
+公式与数值、“QA 示例网格 · 1234 cells”及进度状态均来自测试夹具，**不是求解器
+结果**，不能用于精度、收敛、验证或验收结论；界面不含运行、写入、审批、取消或
+删除控件，也不含本机路径、用户名、凭据、原始日志或内部记录。三张图均为 8 位
+RGB PNG，无文本、EXIF 或自定义元数据块；尺寸、字节数与 SHA-256 见上表。许可
+与署名同本目录：CC-BY-4.0，*CFDAutoPipe contributors（维护者：PolarisRen）*，
+再使用请注明修改。
 
 ---
 

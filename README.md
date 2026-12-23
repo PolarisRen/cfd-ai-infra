@@ -88,6 +88,22 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 1e-5 判据（末值 7.8362e-4，记录为 `not_converged`）。图片索引另含一张离线
 横荡诊断图；它只做离线后处理诊断，不是独立验证，N 通道仍未闭合。
 
+## 界面：公开只读工作台（QA 示例数据）
+
+以下截图来自公开只读工作台（`integrations/dsh/cfd-workbench-public/`）的隔离无头 Edge 浏览器 QA。画面中的任务、批次、网格、数值与进度均为**测试夹具示例数据，不是求解器结果**；该界面只读、不启动或控制求解，支持中英文切换，并在悬停帮助中给出公式与限制说明。图源、尺寸与 SHA-256 见 [docs/images/README.md](docs/images/README.md)。
+
+![公开只读工作台运行进度总览：五个只读标签页与悬停帮助](docs/images/public_workbench_overview.png)
+
+*运行进度总览（QA 示例）：五个只读标签页、只读状态提示与悬停帮助面板。*
+
+![公开只读工作台的 CD/CL 公式排版与结果面板帮助](docs/images/public_workbench_help.png)
+
+*结果详情与悬停公式帮助（QA 示例，非求解结果）。*
+
+![公开只读工作台在 390 px 移动端宽度下的批量进度与帮助面板](docs/images/public_workbench_batch_progress.png)
+
+*390 px 移动端宽度下的只读批量进度与帮助面板（QA 示例）。*
+
 ## 环境要求
 
 - Python 3.10 或更高版本（主要测试平台为 Windows）。
