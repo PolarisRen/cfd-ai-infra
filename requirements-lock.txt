@@ -112,7 +112,7 @@ docker==7.2.0
     #   ansys-meshing-prime
 docstring-parser==0.18.0
     # via cyclopts
-docutils==0.23
+docutils==0.23.1
     # via nicegui
 fastapi==0.157.0
     # via nicegui
