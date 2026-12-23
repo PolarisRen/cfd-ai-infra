@@ -82,6 +82,38 @@ def _mesh_topo_faces_with_timeout(prime: Any, model: Any, part: Any,
     return box.get("r")
 
 
+def _remesh_face_zonelets_with_timeout(prime: Any, model: Any, part: Any,
+                                       zonelets: Any, size: float,
+                                       timeout: Optional[float]) -> Any:
+    """Daemon/timeout wrapper for faceted parts without topology (STL).
+
+    ``Surfer.mesh_topo_faces`` has no topo faces to act on for a faceted STL
+    import; it leaves the raw CAD triangles in place (long end-cap spokes).
+    ``Surfer.remesh_face_zonelets`` actually re-triangulates those zonelets.
+    The same abandon-on-timeout contract as the topo-face helper applies.
+    """
+    box: Dict[str, Any] = {}
+
+    def _work() -> None:
+        try:
+            box["r"] = prime.Surfer(model).remesh_face_zonelets(
+                part_id=part.id, face_zonelets=zonelets, edge_zonelets=[],
+                params=prime.SurferParams(model=model, constant_size=size))
+        except Exception as exc:  # noqa: BLE001
+            box["err"] = exc
+            logger.warning("prime remesh_face_zonelets size=%g call abandoned "
+                           "(kernel terminated): %s", size, exc)
+
+    t = threading.Thread(target=_work, daemon=True)
+    t.start()
+    t.join(timeout=float(timeout) if timeout else None)
+    if t.is_alive():
+        return _TIMEOUT
+    if "err" in box:
+        return None
+    return box.get("r")
+
+
 def available() -> bool:
     try:
         import ansys.meshing.prime as _p  # noqa: F401
@@ -230,10 +262,14 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
                   bl_growth: Optional[float] = None,
                   units: str = "mm",
                   on_progress: Optional[Any] = None,
-                  stage_timeout: float = 600.0) -> Dict[str, Any]:
+                  stage_timeout: float = 600.0,
+                  remesh_surface: bool = False) -> Dict[str, Any]:
     """Headless Prime meshing -> Fluent-Meshing ``.msh`` (with prisms if asked).
 
     ``bl_first_height`` is in ``units`` (geometry units), NOT metres.
+    ``remesh_surface=True`` re-triangulates faceted (no-topology) inputs such
+    as STL with ``Surfer.remesh_face_zonelets`` instead of the no-op topo-face
+    path; it is opt-in so the default behaviour is unchanged.
     """
     def _fail(msg: str, stage: str, **extra: Any) -> Dict[str, Any]:
         return {"success": False, "files": [], "failure_stage": stage,
@@ -304,6 +340,18 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
                     parts=[getattr(p, "name", "?") for (p, _tf, _fz) in rows])
             part = cand[0]
             topo = list(part.get_topo_faces())
+            use_remesh = bool(remesh_surface) and not topo
+            surface_zonelets: List[int] = []
+            if use_remesh:
+                surface_zonelets = [int(x) for x in part.get_face_zonelets()]
+                if not surface_zonelets:
+                    return _fail(
+                        "remesh_surface=True 需要 faceted part 的 face zonelets，"
+                        "但该 part 没有可重构的面 zonelet", "surface")
+            elif remesh_surface and topo:
+                warnings.append(
+                    "remesh_surface=True 仅适用于无拓扑面的 faceted 输入（如 STL）；"
+                    "该 part 有拓扑面，仍使用 mesh_topo_faces。")
 
             # ---- optional body-local size (HardSizing on labels) ----------
             # Without this, a 300 mm farfield size also controls the airfoil surface, so a 10 mm
@@ -350,8 +398,13 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
                     except Exception:  # noqa: BLE001
                         pass
                 t0 = time.time()
-                r = _mesh_topo_faces_with_timeout(
-                    prime, model, part, topo, sz, timeout=stage_timeout)
+                if use_remesh:
+                    r = _remesh_face_zonelets_with_timeout(
+                        prime, model, part, surface_zonelets, sz,
+                        timeout=stage_timeout)
+                else:
+                    r = _mesh_topo_faces_with_timeout(
+                        prime, model, part, topo, sz, timeout=stage_timeout)
                 if r is _TIMEOUT:
                     # fail-closed: do NOT try the next band, do NOT degrade to
                     # another engine. Abandoning the call + leaving the
@@ -535,6 +588,8 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
                    "n_prism_cells": n_prism,
                    "boundary_layers": int(boundary_layers or 0),
                    "length_unit": unit_enum.name,
+                   "surface_strategy": ("remesh_face_zonelets"
+                                        if use_remesh else "mesh_topo_faces"),
                    "final_labels": [str(x) for x in part.get_labels()],
                    "message": (f"Prime mesh written: {msh.name}"
                                + (f" (+{n_prism} prism cells)" if want_bl
