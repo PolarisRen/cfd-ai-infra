@@ -92,6 +92,10 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 
 以下截图来自公开只读工作台（`integrations/dsh/cfd-workbench-public/`）的隔离无头 Edge 浏览器 QA。画面中的任务、批次、网格、数值与进度均为**测试夹具示例数据，不是求解器结果**；该界面只读、不启动或控制求解，支持中英文切换，并在悬停帮助中给出公式与限制说明。图源、尺寸与 SHA-256 见 [docs/images/README.md](docs/images/README.md)。
 
+![公开只读工作台 UI 动图：悬停帮助公式与深色主题（QA 示例数据）](docs/images/workbench_public_ui_qa.gif)
+
+*公开工作台 UI 动图：悬停帮助、公式排版与深色主题（QA 示例数据，非求解结果）。*
+
 ![公开只读工作台运行进度总览：五个只读标签页与悬停帮助](docs/images/public_workbench_overview.png)
 
 *运行进度总览（QA 示例）：五个只读标签页、只读状态提示与悬停帮助面板。*

@@ -167,6 +167,10 @@ and its N channel remains unresolved.
 
 These screenshots come from the isolated headless-Edge browser QA of the public read-only workbench UI (`integrations/dsh/cfd-workbench-public/`). All job, batch, mesh, numeric and progress values shown are **QA fixture sample data, not solver results**; the UI is read-only, never starts or controls a solver, supports zh/en switching and explains formulas and limits in hover help. Provenance, dimensions and SHA-256 values: [docs/images/README.md](docs/images/README.md).
 
+![Public read-only workbench UI animation: hover-help formulas and dark theme (QA sample data)](docs/images/workbench_public_ui_qa.gif)
+
+*Public workbench UI animation: hover help, formula typesetting and dark theme (QA sample data, not solver results).*
+
 ![Public read-only workbench run-progress overview with five read-only tabs and hover help](docs/images/public_workbench_overview.png)
 
 *Run-progress overview (QA sample): five read-only tabs, read-only status notes and the hover-help panel.*
