@@ -421,8 +421,23 @@ def _parse_quality(text: str) -> Dict[str, Any]:
                 out[key] = float(m.group(1))
             except ValueError:
                 pass
-    # meshing volume table: <name> <id> <cells_below> <min_quality> <cells>
-    m = re.search(r"^\s*\S+[ \t]+\d+[ \t]+(\d+)[ \t]+" + _NUM + r"[ \t]+(\d+)\s*$",
+    # Solver ``mesh/size-info`` table (legacy .msh readback prints this):
+    #     Level    Cells    Faces    Nodes   Partitions
+    #         0    20349    43834     5055            1
+    m = re.search(r"^\s*Level\s+Cells\s+Faces\s+Nodes\s+Partitions\s*$\s*"
+                  r"^\s*\d+[ \t]+(\d+)[ \t]+(\d+)[ \t]+(\d+)[ \t]+\d+\s*$",
+                  text, re.MULTILINE)
+    if m:
+        out.setdefault("cells", int(m.group(1)))
+        out.setdefault("faces", int(m.group(2)))
+        out.setdefault("nodes", int(m.group(3)))
+    # meshing volume table: <name> <id> <cells_below> <min_quality> <cells>.
+    # The name must contain a letter/underscore: without this requirement the
+    # generic ``\S+`` also matched the numeric solver size-info row above and
+    # reported its partition count (1) as the cell count (observed on a legacy
+    # Fluent 2025 R1 .msh readback).
+    m = re.search(r"^\s*(?:[^\s]*[A-Za-z_][^\s]*)[ \t]+\d+[ \t]+(\d+)[ \t]+"
+                  + _NUM + r"[ \t]+(\d+)\s*$",
                   text, re.MULTILINE)
     if m:
         out.setdefault("cells_below_quality", int(m.group(1)))
@@ -561,34 +576,22 @@ def evaluate_quality(
                 "advice": "", "problems": [f"mesh not found: {mesh_file}"],
                 "next_target_size": None, "message": f"mesh not found: {mesh_file}"}
 
-    from cfdautopipe import solver_backend as _sb
-
-    if _sb.is_fake_selected():
-        from cfdautopipe.testing import fake_mesher
-
-        return fake_mesher.evaluate_quality(
-            str(path), dimension, target_size=target_size,
-            processor_count=processor_count,
-            min_orthogonality=min_orthogonality,
-            max_skewness=max_skewness)
-
-    if not _sb.real_backend_available(launch_fluent):
-        try:
-            import ansys.fluent.core as _fl  # noqa: F401
-        except Exception as exc:  # noqa: BLE001
-            return {"success": False, "verdict": "fail", "metrics": {},
-                    "advice": "", "problems": [f"ansys-fluent-core missing: {exc}"],
-                    "next_target_size": None,
-                    "message": f"ansys-fluent-core not installed: {exc}"}
+    try:
+        import ansys.fluent.core as fl
+    except Exception as exc:  # noqa: BLE001
+        return {"success": False, "verdict": "fail", "metrics": {},
+                "advice": "", "problems": [f"ansys-fluent-core missing: {exc}"],
+                "next_target_size": None,
+                "message": f"ansys-fluent-core not installed: {exc}"}
 
     dim = 2 if str(dimension).lower().startswith("2") else 3
     lines: List[str] = []
     sess = None
     try:
-        sess = _sb.launch_real_session(
-            launch_fn=launch_fluent, mode="solver", dimension=dim,
-            precision="double", processor_count=processor_count or 2,
-            start_timeout=600, cleanup_on_exit=True)
+        sess = launch_fluent(fl, 
+            mode="solver", dimension=dim, precision="double",
+            processor_count=processor_count or 2, start_timeout=600,
+            cleanup_on_exit=True)
         try:
             sess.transcript.register_callback(lambda m: lines.append(str(m)))
             sess.transcript.start()

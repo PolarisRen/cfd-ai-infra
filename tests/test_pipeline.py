@@ -421,6 +421,37 @@ def test_quality_verdicts():
     assert m["cells"] == 25548
 
 
+def test_quality_parser_fluent_legacy_mesh_size_table():
+    """Solver readback of a legacy .msh prints a numeric Mesh Size table.
+
+    It must not be mistaken for the meshing volume-quality table (whose last
+    two columns are quality/cells), and the real Fluent cell/face/node totals
+    should be reported.
+    """
+    from cfdautopipe.mesh_advisor import _parse_quality
+
+    text = (
+        "    6272 triangular wall faces, zone  2, binary.\n"
+        "   20349 tetrahedral cells, zone  1, binary.\n"
+        "\nMesh Size\n\n"
+        "Level    Cells    Faces    Nodes   Partitions\n"
+        "    0    20349    43834     5055            1\n"
+        "\n"
+        "Mesh Quality:\n"
+        "Minimum Orthogonal Quality =  3.74784e-03\n"
+        "Maximum Cell Equivolume Skewness =  9.96252e-01\n"
+        "Maximum Aspect Ratio =  4.30294e+01\n"
+    )
+    m = _parse_quality(text)
+    assert m["cells"] == 20349, m
+    assert m["faces"] == 43834, m
+    assert m["nodes"] == 5055, m
+    assert "cells_below_quality" not in m, m
+    assert abs(m["min_orthogonal_quality"] - 3.74784e-3) < 1e-9
+    assert abs(m["max_skewness"] - 0.996252) < 1e-9
+    assert abs(m["max_aspect_ratio"] - 43.0294) < 1e-6
+
+
 def test_evaluate_mesh_missing_file():
     from cfdautopipe.mesh_advisor import evaluate_quality
 
@@ -540,6 +571,7 @@ if __name__ == "__main__":
     test_recommend_sizing_bad_name_expr()
     test_recommend_sizing_needs_length()
     test_quality_verdicts()
+    test_quality_parser_fluent_legacy_mesh_size_table()
     test_mesh_quality_report_parses_log()
     test_evaluate_mesh_missing_file()
     test_fluent_mesh_real_geometry_slow()
