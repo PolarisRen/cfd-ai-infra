@@ -1,0 +1,15 @@
+# Keep source and text artifacts LF so byte-pinned tests and hashes are
+# identical on Windows, Linux and macOS checkouts.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.docx binary
+*.xlsx binary
+*.zip binary
+*.gz binary
