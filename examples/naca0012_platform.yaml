@@ -64,5 +64,5 @@ report:
   auto: true          # 跑完自动生成交付报告
   format: docx        # docx | md | both
 
-output_dir: "..\\output\\platform_naca"
+output_dir: "../output/platform_naca"
 headless: true
