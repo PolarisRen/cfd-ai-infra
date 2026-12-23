@@ -1,7 +1,7 @@
 # 社区问题库索引：只收录“问题是什么”（what），不写某一种解法。
 # 求解方法写到 knowledge/recipes/（一题可多配方）；文献证据仍在 knowledge/evidence/；本地算例在 cases/。
 schema: cfdautopipe.community.problems.catalog.v1
-updated: '2026-12-22'
+updated: '2026-12-23'
 status_enum: [proposed, draft, reviewed, verified, deprecated]
 status_labels:
   proposed: 提议（线索/待整理）
@@ -24,6 +24,7 @@ problems:
     related_evidence:
       - QU-2013-001
       - QU-2013-002
+      - QU-2013-003
       - QU-2013-004
       - QU-2013-005
       - QU-2013-006
@@ -34,7 +35,7 @@ problems:
       - HENDERSON-1995-005
     related_cases: [cylinder2d_re100]
     related_recipes: [cyl-re100-2d-fluent-diagnostic, cyl-re100-2d-lit-fvm-qu2013]
-    updated: '2026-12-22'
+    updated: '2026-12-23'
   - id: suboff-added-mass-3d
     title: "三维全附体水下航行体（SUBOFF 类）附加质量：PMM 规定简谐运动"
     status: draft
@@ -48,7 +49,7 @@ problems:
     related_evidence: []
     related_cases: [added_mass_3d]
     related_recipes: [suboff-added-mass-3d-starccm-pmm, suboff-added-mass-3d-fluent-bxxx-proposed]
-    updated: '2026-12-22'
+    updated: '2026-12-23'
   - id: finite-wing-naca0012-3d
     title: "三维有限展长 NACA 0012 矩形翼（Re_c=1000）：时均升阻力与有限翼效应"
     status: draft
@@ -70,7 +71,7 @@ problems:
       - PANDI-MITTAL-2023-007
     related_cases: []
     related_recipes: [naca0012-finite-wing-3d-dns-proposed]
-    updated: '2026-12-22'
+    updated: '2026-12-23'
   - id: simple-test-geometry-generation
     title: "简单测试几何的程序化生成：封闭圆柱、开口圆柱与 T 形三通/开口壳"
     status: draft

@@ -5,9 +5,12 @@
 >
 > - 机器可读索引：[catalog.yaml](catalog.yaml)；字段契约：[schema/problem.schema.json](schema/problem.schema.json)、[schema/catalog.schema.json](schema/catalog.schema.json)
 > - 模板：[templates/problem/problem.yaml](../../templates/problem/problem.yaml)；贡献说明：[docs/贡献指南_问题与解法.md](../../docs/贡献指南_问题与解法.md)
+> - 第一次贡献：[5 分钟贡献走查](../../docs/快速开始_贡献问题与配方.md)（Issue 表单 → 模板 → 校验 → PR/DCO → 审查 → credit）；提交前/评审时对照：[知识库评审清单](../REVIEW_CHECKLIST.md)
 > - 文献证据仍在 [knowledge/evidence/](../evidence/)（只读、已核验 EV-ID）；本目录不改证据内容。
 
 ## 当前种子问题（均为待评审草稿，不是已验证结论）
+
+当前 **4 张种子问题卡均为 `draft`（0 `reviewed`、0 `verified`）**；种子数量与状态以 [catalog.yaml](catalog.yaml) 和校验输出为准，卡片数值/引用细节以已核验 EV-ID 与审计结果为准。
 
 | 问题 `id` | 标题 | 状态 | 关联证据 EV | 关联本地 case | 关联配方 |
 |---|---|---|---|---|---|
@@ -44,17 +47,17 @@
 
 ## 新增/修改问题卡
 
-1. 看 [模板](../../templates/problem/problem.yaml)；不会写代码也可先在仓库 Issues 页选择 Problem 表单提交摘要（Issue 模板见 `.github/ISSUE_TEMPLATE/`，具体仓库地址待维护者确认）。实际 Issue 入口与流程见贡献指南。
-2. 复制模板到 `knowledge/problems/cards/<id>.yaml`，并在 [catalog.yaml](catalog.yaml) 登记；如关联配方，确保 recipe 的 `problem_ids` 反向列出本问题。
-3. 参考文献/数值只用已核验 EV-ID（`related_evidence`）或明确写“待核验/待确认”；禁止编造 DOI/页码/数值，禁止把二手转引当已核验。不要在公开卡上传未授权文献全文/图/表、私有数据、本机路径、密钥或大二进制。
-4. 本地校验：
+1. 看 [模板](../../templates/problem/problem.yaml) 与 [5 分钟贡献走查](../../docs/快速开始_贡献问题与配方.md)；不会写代码/不会 YAML 也可在仓库 Issues 页选择 Problem 表单（[.github/ISSUE_TEMPLATE/problem.yml](../../.github/ISSUE_TEMPLATE/problem.yml)）提交摘要。已知仓库：`https://github.com/PolarisRen/cfd-ai-infra`（正式发布/迁移后以维护者更新为准）。
+2. 复制模板到 `knowledge/problems/cards/<id>.yaml`，并在 [catalog.yaml](catalog.yaml) 登记同一 `id`、标题、状态、类型、domain、摘要、关联列表与 `updated`；如关联配方，确保 recipe 的 `problem_ids` 反向列出本问题，并把 recipe id 写入本卡 `related_recipes`。
+3. 参考来源/数值只用已核验 EV-ID（`related_evidence`）或明确写“待核验/待确认”；禁止编造 DOI/页码/数值，禁止把二手转引当已核验。不要在公开卡上传未授权文献全文/图/表、私有数据、本机路径、密钥或大二进制。必填/必查项见 [评审清单](../REVIEW_CHECKLIST.md)。本地校验：
 
    ```powershell
    .\.venv\Scripts\python.exe scripts\validate_problem_library.py
    .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
    ```
 
-5. 提交 PR 并按 [贡献指南](../../docs/贡献指南_问题与解法.md) 完成 DCO 签核与审查。内容/文档采用 `CC-BY-4.0`，代码/脚本采用 `GPL-3.0-or-later`；含不宜 CC-BY 的第三方材料请保留 `license: pending` 并在 `license_note` 说明，贡献者不得自行把第三方材料标为可再分发。
+4. 提交 PR 并按 [贡献指南](../../docs/贡献指南_问题与解法.md) 完成 DCO 签核与审查。内容/文档采用 `CC-BY-4.0`，代码/脚本采用 `GPL-3.0-or-later`；含不宜 CC-BY 的第三方材料请保留 `license: pending` 并在 `license_note` 说明，贡献者不得自行把第三方材料标为可再分发。
+5. 评审与升级：领域评审人按 [评审清单](../REVIEW_CHECKLIST.md) 逐项核对；`reviewed` 需至少 1 名非作者独立领域评审人及真实 `reviewed_by`/`reviewed_at`；`verified` 还需至少一个关联配方为 `verified` 并完成双人复核。作者不得自评/代签；不满足时保持 `proposed`/`draft`（或降级/`deprecated`）。维护者同步卡片与 catalog 状态及 `status_label`、更新 `updated`，并记录 credit。
 
 ## 引用与信用
 

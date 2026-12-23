@@ -14,7 +14,7 @@ method_summary: >-
   监测力/力矩时程；按频率分段取稳定周期做傅里叶/最小二乘，提取加速度同相项并对多频率回归，
   得到无量纲加速度系数并按公开定义换算附加质量。
 mesh_and_geometry: >-
-  文献式思路为 trimmed 六面体为主的重叠网格（背景 + 前景）；具体网格量、几何版本、
+  外部求解器方法草稿思路：以 trimmed 六面体为主的背景与重叠前景网格；具体网格量、几何版本、
   参考长度、坐标系与转动中心待公开来源确认；本卡不包含也不上传任何私有 CAD/网格。
 model_and_turbulence: >-
   三维非定常粘性流；层流/湍流模型、可压缩性、转捩/壁面处理待公开确认；
@@ -47,5 +47,5 @@ license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-
 reviewed_by: []
 reviewed_at: null
 created: '2026-12-21'
-updated: '2026-12-22'
+updated: '2026-12-23'
 tags: [added-mass, pmm, starccm, overset, method-draft]

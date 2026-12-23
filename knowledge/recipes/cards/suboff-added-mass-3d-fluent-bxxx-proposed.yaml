@@ -15,7 +15,7 @@ method_summary: >-
   （谐波拟合、多频率回归、不确定度）提取系数；不在项目内写一次性求解脚本或绕过门控。
 mesh_and_geometry: >-
   需从公开/授权 CAD 重建或由贡献者提供可公开网格；背景域 + overset 前景网格；
-  翼尖/远场/边界层/域敏感性与转动中心待方案评审；不提交私有网格。
+  尾翼/围壳/远场/边界层/域敏感性与转动中心待方案评审；不提交私有网格。
 model_and_turbulence: >-
   三维非定常；层流/湍流模型、壁面处理与可压缩性待公开口径确认；
   先做 capability gap 评估（overset、规定运动、监测器定义、参考系）。
@@ -44,5 +44,5 @@ license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-
 reviewed_by: []
 reviewed_at: null
 created: '2026-12-21'
-updated: '2026-12-22'
+updated: '2026-12-23'
 tags: [added-mass, pmm, fluent, b-xxx, overset, proposed]

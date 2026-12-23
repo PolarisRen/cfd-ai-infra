@@ -1,2 +1,11 @@
-# Issue 模板选择页配置。维护者确认正式仓库 URL / 联系方式后，可在这里增加 contact_links。
+# Issue 模板选择页配置。
+# 当前已知仓库：https://github.com/PolarisRen/cfd-ai-infra
+# 正式发布/迁移或默认分支变化后，请维护者同步核对下面的 contact_links 与文档。
 blank_issues_enabled: false
+contact_links:
+  - name: "贡献指南与 5 分钟走查（先读）"
+    url: "https://github.com/PolarisRen/cfd-ai-infra"
+    about: "先看仓库 README / CONTRIBUTING / docs/快速开始_贡献问题与配方.md / knowledge/REVIEW_CHECKLIST.md，再回来选表单"
+  - name: "查看已有 Issues（避免重复提交）"
+    url: "https://github.com/PolarisRen/cfd-ai-infra/issues"
+    about: "先搜索已有问题/配方；新贡献请用上方对应表单，不要粘贴私有数据或大文件"

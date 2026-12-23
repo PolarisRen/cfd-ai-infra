@@ -490,6 +490,24 @@ def validate_library(root: str | Path | None = None) -> dict[str, Any]:
         if isinstance(eid, str):
             recipes[eid] = card
 
+    # Every card file under cards/ must be registered in its catalog; otherwise
+    # an unregistered card can silently bypass catalog parity and link checks.
+    for kind, rel_dir, entries in (
+        ("problem", "knowledge/problems/cards", p_entries),
+        ("recipe", "knowledge/recipes/cards", r_entries),
+    ):
+        registered = {
+            e.get("file") for e in entries if isinstance(e.get("file"), str)
+        }
+        card_dir = base / rel_dir
+        if card_dir.is_dir():
+            for card_path in sorted(card_dir.rglob("*.y*ml")):
+                rel_path = card_path.relative_to(base).as_posix()
+                if rel_path not in registered:
+                    errors.append(
+                        f"{kind} card file is not registered in catalog: {rel_path}"
+                    )
+
     # Bidirectional problem <-> recipe links, no dangling references.
     for pid, pcard in problems.items():
         for rid in pcard.get("related_recipes") or []:

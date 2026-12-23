@@ -11,15 +11,17 @@ CFDAutoPipe 是本地 CFD 工作流、证据与验证平台，不是单一宿主
 | 核心库 | `cfdautopipe/` | 校验、规划、求解适配、证据/审批、报告、文档规范化 |
 | CLI / 批处理 | `cfdautopipe/cli.py`、`batch_run.py`、`scripts/` | 命令行工作流、离线校验、批量安全执行 |
 | MCP | `cfdautopipe/mcp_server.py` | 只读/受门控工具、资源、提示词 |
-| WebUI / 只读工作台 | `webui/`、公开前端资源 | 进度、结果、知识、产物查看界面 |
+| WebUI / 工作台 | `webui/`、公开前端资源 | 本地工作台与只读进度/结果/知识/产物查看界面 |
 | 知识库 | `knowledge/problems/`、`knowledge/recipes/`、`docs/` | 物理问题、解法/配方、证据综述、文档 |
 | 宿主适配器（可选） | `integrations/` | DSH 等工作台/UI 集成；不是项目核心，也不要求所有贡献者写插件 |
 
 如果你来自 Web、CFD、HPC 或 AI 助手背景，欢迎按上表选一层，不必先学 DSH 插件。
 
-## 先看三份说明
+## 先看这几份
 
+- [5 分钟贡献走查](docs/快速开始_贡献问题与配方.md)（第一次来：Issue 表单 → 模板 → 校验 → PR/DCO → 审查 → credit；含已填写示例）
 - [贡献指南：问题与解法](docs/贡献指南_问题与解法.md)（流程、内容边界、许可证/DCO、审查标准）
+- [知识库评审清单](knowledge/REVIEW_CHECKLIST.md)（问题卡/配方卡必查项、状态升级/降级条件、谁可审、双人复核、利益冲突、撤回）
 - [社区问题库](knowledge/problems/README.md)（问题是什么：`knowledge/problems/cards/*.yaml`）
 - [社区配方/解法库](knowledge/recipes/README.md)（怎么求解：`knowledge/recipes/cards/*.yaml`，同一问题可有多张配方）
 
@@ -34,11 +36,11 @@ Issue 表单（问题/配方/基准/缺陷/功能）
    → 合并、打状态标签、记录 credit
 ```
 
-1. **提交 Issue**：在仓库 Issues 页选择对应表单（[.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/)）。只贴可公开的摘要、物理设置、DOI/链接与已核验 EV-ID；**不要上传或粘贴私有/受控/未授权材料、文献全文/图表、本机路径、密钥或大二进制**。
+1. **提交 Issue**：在仓库 Issues 页（`https://github.com/PolarisRen/cfd-ai-infra/issues`）选择对应表单（[.github/ISSUE_TEMPLATE/](.github/ISSUE_TEMPLATE/)）。只贴可公开的摘要、物理设置、目标量/验收口径、DOI/链接与已核验 EV-ID；**不要上传或粘贴私有/受控/未授权材料、文献全文/图表、本机路径、密钥或大二进制**。
 2. **或直接提 PR**：
-   - 复制 [templates/problem/problem.yaml](templates/problem/problem.yaml) 到 `knowledge/problems/cards/<id>.yaml` 并在 [knowledge/problems/catalog.yaml](knowledge/problems/catalog.yaml) 登记；
+   - 复制 [templates/problem/problem.yaml](templates/problem/problem.yaml) 到 `knowledge/problems/cards/<id>.yaml` 并在 [knowledge/problems/catalog.yaml](knowledge/problems/catalog.yaml) 登记（字段与卡片一致）；
    - 复制 [templates/recipe/recipe.yaml](templates/recipe/recipe.yaml) 到 `knowledge/recipes/cards/<id>.yaml` 并在 [knowledge/recipes/catalog.yaml](knowledge/recipes/catalog.yaml) 登记；
-   - 问题与配方双向关联；提交前本地运行：
+   - 问题与配方双向关联（问题 `related_recipes` ↔ 配方 `problem_ids`）；提交前本地运行：
 
      ```powershell
      .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
@@ -46,8 +48,8 @@ Issue 表单（问题/配方/基准/缺陷/功能）
      ```
 
    - 按 [PR 模板](.github/pull_request_template.md) 填写；Git 提交建议 `git commit -s` 加 DCO `Signed-off-by`（见贡献指南）。
-3. **如实标注状态**：`proposed` / `draft` / `diagnostic_only` / `reviewed` / `verified` / `deprecated` 的定义见两份 README。**未验证贡献不得标 `verified`**；仅跑过但未收敛/未过验收只能 `diagnostic_only` 或 `draft`。
-4. **审查与合并**：维护者会检查内容是否可公开、引用/证据是否真实、状态是否过吹、与 `cases/` 和 EV-ID 的链接是否一致；由领域志愿者复核技术内容。合并后按贡献记录 credit/署名。
+3. **如实标注状态**：`proposed` / `draft` / `diagnostic_only` / `reviewed` / `verified` / `deprecated` 的定义见两份 README 与 [评审清单](knowledge/REVIEW_CHECKLIST.md)。**未验证贡献不得标 `verified`**；仅跑过但未收敛/未过验收只能 `diagnostic_only` 或 `draft`；`reviewed` 需非作者独立评审，`verified` 需双人复核与冻结证据，作者不能自评。
+4. **审查与合并**：维护者会检查内容是否可公开、引用/证据是否真实、状态是否过吹、与 `cases/` 和 EV-ID 的链接是否一致；由领域志愿者按 [评审清单](knowledge/REVIEW_CHECKLIST.md) 复核技术内容与利益冲突。作者可申请撤回/降级；维护者可依规降级/标 `deprecated`。合并后按贡献记录 credit/署名。
 
 ## 内容边界（务必阅读）
 
@@ -65,9 +67,9 @@ Issue 表单（问题/配方/基准/缺陷/功能）
 
 ## 需要维护者/社区决定的事项
 
-- 维护者与领域审查志愿者名单、种子卡署名（当前 `authors: PolarisRen`）与评审确认；
-- GitHub 组织/仓库正式 URL、Issue 模板 `config.yml` 的联系链接与标签设置；
-- 是否强制 DCO（本仓库先建议）、是否要求独立复现才能 `verified`、CI 是否启用与固定 action 版本/依赖锁定；
+- 维护者与领域审查志愿者名单/资格确认、种子卡署名（当前 `authors: PolarisRen`）与评审人确认（`reviewed_by` 仍为空）；
+- GitHub 仓库正式发布/迁移后的 URL 同步（当前已知 `https://github.com/PolarisRen/cfd-ai-infra`，Issue 表单 `config.yml` 的 `contact_links` 指向该仓库主页与 Issues）、标签创建与 `config.yml` 复核；
+- 是否强制 DCO（本仓库先建议）、是否要求独立复现才能 `verified`、CI 草案是否启用与固定 action commit SHA/依赖锁定；
 - 后续公开数据仓库/第三方材料的单独许可方案（如出现不宜 CC-BY 的卡则保留 `pending` 并说明）。
 
 详细说明、模板字段、状态对照和审查清单见 [docs/贡献指南_问题与解法.md](docs/贡献指南_问题与解法.md)。

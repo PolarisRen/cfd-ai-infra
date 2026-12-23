@@ -3,7 +3,7 @@
 # status=verified 必须满足：reviewed_by/reviewed_at 非空 + 有已验收 case_record 或仓库内冻结证据；
 # 未验证贡献不得写 verified；仅跑过但未验收只能 diagnostic_only 或 draft。
 schema: cfdautopipe.community.recipes.catalog.v1
-updated: '2026-12-22'
+updated: '2026-12-23'
 status_enum: [proposed, draft, diagnostic_only, reviewed, verified, deprecated]
 status_labels:
   proposed: 提议（思路/未验证）
@@ -37,6 +37,7 @@ recipes:
     file: knowledge/recipes/cards/cyl-re100-2d-lit-fvm-qu2013.yaml
     related_evidence:
       - QU-2013-001
+      - QU-2013-003
       - QU-2013-004
       - QU-2013-005
       - QU-2013-006
@@ -44,7 +45,7 @@ recipes:
       - QU-2013-008
       - QU-2013-009
     related_cases: []
-    updated: '2026-12-22'
+    updated: '2026-12-23'
   - id: suboff-added-mass-3d-starccm-pmm
     title: "SUBOFF 类三维附加质量：STAR-CCM+ 重叠网格 + 规定 PMM 运动（方法草稿）"
     status: draft
@@ -56,7 +57,7 @@ recipes:
     file: knowledge/recipes/cards/suboff-added-mass-3d-starccm-pmm.yaml
     related_evidence: []
     related_cases: [added_mass_3d]
-    updated: '2026-12-22'
+    updated: '2026-12-23'
   - id: suboff-added-mass-3d-fluent-bxxx-proposed
     title: "SUBOFF 类三维附加质量：B-xxx 通用路径 overset + 规定运动（提议，未实现）"
     status: proposed
@@ -68,7 +69,7 @@ recipes:
     file: knowledge/recipes/cards/suboff-added-mass-3d-fluent-bxxx-proposed.yaml
     related_evidence: []
     related_cases: [added_mass_3d]
-    updated: '2026-12-22'
+    updated: '2026-12-23'
   - id: naca0012-finite-wing-3d-dns-proposed
     title: "三维有限展长 NACA 0012 翼 Re_c=1000：高保真 DNS/解析尺度思路（提议）"
     status: proposed
@@ -81,10 +82,11 @@ recipes:
     related_evidence:
       - PANDI-MITTAL-2023-001
       - PANDI-MITTAL-2023-002
+      - PANDI-MITTAL-2023-003
       - PANDI-MITTAL-2023-004
       - PANDI-MITTAL-2023-005
     related_cases: []
-    updated: '2026-12-22'
+    updated: '2026-12-23'
   - id: test-geometry-procedural-generation
     title: "简单测试几何的程序化生成：Gmsh/OpenCASCADE 参数化生成封闭圆柱、开口圆柱与 T 形三通（通用方法草稿）"
     status: draft

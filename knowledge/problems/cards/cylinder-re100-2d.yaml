@@ -51,9 +51,10 @@ target_quantities:
     note: "强烈依赖统计窗口与尾迹定义；需注明采样与拟合方法"
 acceptance: >-
   待具体配方与维护者确认；文献离散范围只作对照，不是自动阈值。
-  Qu et al. (2013) 已核验数值研究在 Re=100 给出约 CD=1.31–1.33、St≈0.164–0.166、
-  CL′(rms)≈0.21–0.23（对应幅值约 0.30–0.32）、Lc≈1.41–1.49（数值离散范围，不是实验误差条）。
-  Henderson (1995) 经验式的 Re=100 评估 CD≈1.35 属推断卡，定义/条件与 Qu 不同。
+  Qu et al. (2013) 已核验数值研究在 Re=100 给出约 CD=1.31–1.33、St≈0.1645–0.1660、
+  CL′(rms)≈0.203–0.225（对应幅值约 0.287–0.319）、Lc≈1.41–1.49（数值离散范围，不是实验误差条）。
+  Henderson (1995) 谱元模拟经验式的 Re=100 算术评估 CD≈1.35 属推断卡（非原文表值），
+  与 Qu D2 的方法/离散不同，不是验收阈值。
   必须在同一 Re 定义、二维层流、周期饱和统计下自行复核，并以网格/时间步/统计窗口证据验收；
   未满足时只能标 diagnostic_only 或 draft。
 known_pitfalls:
@@ -65,6 +66,7 @@ known_pitfalls:
 related_evidence:
   - QU-2013-001
   - QU-2013-002
+  - QU-2013-003
   - QU-2013-004
   - QU-2013-005
   - QU-2013-006
@@ -84,5 +86,5 @@ license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-
 reviewed_by: []
 reviewed_at: null
 created: '2026-12-21'
-updated: '2026-12-22'
+updated: '2026-12-23'
 tags: [cylinder, re100, laminar, vortex-shedding, 2d, benchmark]

@@ -40,7 +40,7 @@ target_quantities:
     note: "无量纲化/符号/单位/矩阵下标以公开来源与验收方案为准；离线拟合仅作诊断"
   - name: force_moment_time_histories
     definition: "规定运动下监测的力/力矩时程、采样时间与周期窗口（含分量、参考点、符号）"
-    unit: "N / N·m"
+    unit: "N（力）/ N·m（力矩）"
     note: "监测器轴/参考中心/列名不可直接当物理分量；先核对再拟合"
 acceptance: >-
   待确认：需要公开或经授权的权威基准（问题来源、几何/工况、目标分量、参考点/符号、归一化）与验收容差，
@@ -65,5 +65,5 @@ license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-
 reviewed_by: []
 reviewed_at: null
 created: '2026-12-21'
-updated: '2026-12-22'
+updated: '2026-12-23'
 tags: [added-mass, 3d, suboff, pmm, moving-body, hydrodynamics]

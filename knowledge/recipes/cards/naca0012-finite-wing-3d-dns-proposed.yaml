@@ -14,7 +14,7 @@ method_summary: >-
   二阶时间 Crank–Nicolson、GMRES；无 RANS/LES 模型），对 sAR=5（全 AR=10）、
   α=14°、Re_c=1000 等基准做时均 CL/CD；可作为未来 B-xxx/开放求解器三维解析尺度能力的目标。
 mesh_and_geometry: >-
-  真三维矩形翼 NACA 0012；半展+中展对称面或全展（文献以全展核验对称性）；
+  真三维矩形翼 NACA 0012；半展+中展对称面或全展（文献对 3 个算例以全展计算核验对称性）；
   上游 4.5c、下游 15.5c、侧向 10c，翼尖到侧向边界随 sAR（sAR=5 时 10c）；
   禁止用 EEW/2D/准三维代替；网格需覆盖 M3/M4/M5 级别研究。
 model_and_turbulence: >-
@@ -38,6 +38,7 @@ known_pitfalls:
 related_evidence:
   - PANDI-MITTAL-2023-001
   - PANDI-MITTAL-2023-002
+  - PANDI-MITTAL-2023-003
   - PANDI-MITTAL-2023-004
   - PANDI-MITTAL-2023-005
 related_cases: []
@@ -48,5 +49,5 @@ license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-
 reviewed_by: []
 reviewed_at: null
 created: '2026-12-21'
-updated: '2026-12-22'
+updated: '2026-12-23'
 tags: [finite-wing, naca0012, re1000, dns, 3d, proposed]

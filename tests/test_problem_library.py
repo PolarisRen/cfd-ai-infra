@@ -276,6 +276,14 @@ def test_temp_library_catalog_mutations_and_bidirectional_links():
         data["problems"].append(dict(data["problems"][0]))
         _dump(pcat, data)
         _assert_errors(PL.validate_library(tmp)["errors"], "duplicate id")
+    with tempfile.TemporaryDirectory(prefix="cfd_prob_lib4_") as td:
+        tmp = Path(td)
+        _copy_real_repo(tmp)
+        _write(tmp / "knowledge/problems/cards/orphan-problem.yaml", "id: orphan-problem\n")
+        _write(tmp / "knowledge/recipes/cards/orphan-recipe.yaml", "id: orphan-recipe\n")
+        errs = PL.validate_library(tmp)["errors"]
+        _assert_errors(errs, "problem card file is not registered in catalog: knowledge/problems/cards/orphan-problem.yaml")
+        _assert_errors(errs, "recipe card file is not registered in catalog: knowledge/recipes/cards/orphan-recipe.yaml")
 
 
 def test_ci_public_scan_catches_private_paths_credentials_binaries_and_broken_links():
