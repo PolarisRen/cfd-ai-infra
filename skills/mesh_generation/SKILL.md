@@ -77,6 +77,12 @@ when: ["画网格", "网格", "mesh", "曲率捕捉", "边界层", "BL", "BOI", 
 - **STAR-CCM+ 2306**：自动化网格/曲率/边界层按 2306 API；当前仓库只有 P1 检测/dry-run 与 P2 离线宏/解析器，真实 2306 未实现。
 - **其他现成**：OpenFOAM `snappyHexMesh`、Gmsh、Pointwise/ICEM；不要假设仓库已经接入。
 
+## 7.1 一个通用 skill + 算例预设（不要一个算例一个 skill）
+
+- 网格只保留本 skill 作为入口；外气动、内流、CHT 等差异写成 **preset/参数模板**，不新增独立 skill。
+- 已有预设：[NACA0012 外气动](presets/external_aero_naca0012.md)、[共轭传热 CHT](presets/conjugate_heat_transfer.md)。
+- 新算例先补 preset（几何/域/边界/曲率/BL/BOI/质量门/参考量），再复用本 skill 的通用流程与检查。
+
 ## 8. 报告与证据
 
 - 报告必须写：流体域形状/尺寸/边界、几何/单位、曲率分段/表面尺寸、BL/BOI 参数、cells/nodes、质量数字、失败轮次与未做项。

@@ -62,6 +62,12 @@ This is a method and checklist, not a promise that any geometry can be meshed au
 - STAR-CCM+ 2306: only P1 detect/dry-run and P2 offline macro/parser exist; real 2306 execution is not implemented.
 - Other tools: OpenFOAM `snappyHexMesh`, Gmsh, Pointwise/ICEM; do not assume they are integrated.
 
+## 7.1 One generic skill plus case presets (never one skill per case)
+
+- Keep this skill as the single meshing entry point; encode case differences as **presets/parameter templates**, not new skills.
+- Presets: [NACA0012 external aerodynamics](presets/external_aero_naca0012.md), [conjugate heat transfer](presets/conjugate_heat_transfer.md).
+- Add a new preset (domain/boundaries/curvature/BL/BOI/quality gates/reference values) before adding another skill.
+
 ## 8. Reporting and evidence
 
 - Report the domain shape/dimensions/boundaries, geometry/units, curvature/segment sizes, BL/BOI parameters, cells/nodes, quality metrics, failed trials and what was not done.
