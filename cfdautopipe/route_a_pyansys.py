@@ -18,7 +18,8 @@ The builders return plain JSON-serialisable dictionaries that are explicitly
 marked ``executable=False``.  A future, separately approved executor must add
 license/service checks, live entity readback, unit conversion and Fluent
 solver-mode quality gates.  The real API findings behind these plan shapes are
-recorded in ``data/scratch/route_a_pyansys/REPORT.md``.
+recorded in the internal evaluation report (not distributed with this
+repository).
 """
 from __future__ import annotations
 

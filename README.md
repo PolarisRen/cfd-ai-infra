@@ -85,6 +85,12 @@ summary is [docs/状态更新_2026-12-22_收口.md](docs/状态更新_2026-12-22
 - Optional PyAnsys backend probing in `route_a_pyansys.py` inspects installed
   `ansys-geometry-core` / `ansys-meshing-prime` packages only when asked; they
   are not bundled and never required for offline tests.
+- **Dependency version note (as of 2026-12-22):** PyFluent's latest release is
+  `ansys-fluent-core` 0.45.1 (Python ≥3.12). This project pins 0.42.1, verified
+  against Fluent 2025 R1; 0.43.1 is the highest release compatible with the
+  current Python 3.11 environment. PyWorkbench (`ansys-workbench-core`) latest
+  is 0.15.0 (Python ≥3.12) and is not a current runtime dependency. Upgrade
+  only after a separate compatibility regression.
 - The public UI plugin is a browser module for its host runtime; no build step
   or extra JavaScript package is required. Its isolated browser QA uses a local
   Node.js, Microsoft Edge and React runtime (not bundled in this source tree).

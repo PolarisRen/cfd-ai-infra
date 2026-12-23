@@ -907,7 +907,7 @@ RESOURCE_GUARDS = {
     "single_heavy_session_at_a_time": True,
     "runtime_lock_label_proposed": "ansr-arl4929-validation",
     "scratch_isolation": {
-        "temp_tmp_tmpdir_ansys_temp": "route to this run's scratch under data/scratch/route_a_pilot/<run>/",
+        "temp_tmp_tmpdir_ansys_temp": "route to this run's isolated scratch directory",
         "copy_scdocx_to_scratch_before_import": True,
         "snapshot_or_redirect_ansys_user_dirs": True,
         "do_not_delete_user_files_or_old_evidence": True,
