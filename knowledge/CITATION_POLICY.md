@@ -1,5 +1,7 @@
 # 引用与证据政策（CITATION_POLICY）
 
+[English](CITATION_POLICY.en.md) | [简体中文](CITATION_POLICY.md)
+
 > 适用于 CFDAutoPipe 的所有分析、报告、论文草稿、技术报告和 Agent 输出。
 > 原则：**先证据，后结论；可追溯，可反驳；不知道就说不知道。**
 

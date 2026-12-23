@@ -1,5 +1,7 @@
 # Content Licence / 内容许可
 
+[English](CONTENT_LICENSE.md) | [简体中文](CONTENT_LICENSE.zh-CN.md)
+
 Copyright (C) 2026 PolarisRen.
 
 Except where a file or card states otherwise for third-party material, the

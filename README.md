@@ -150,10 +150,42 @@ and its N channel remains unresolved.
 
 ## Quick start
 
+### One-command install (recommended)
+
+Windows: double-click `install.cmd`, or run from PowerShell in the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+macOS/Linux:
+
+```bash
+bash install.sh
+```
+
+The installer creates a project-local `.venv` (or reuses an existing valid one),
+upgrades pip, installs CFDAutoPipe in editable mode with the recommended extras
+`mcp,report,viz` by default, then runs `cfdautopipe --version` and the offline
+knowledge-library check. Options: `-CoreOnly` (core only: `-e .`), `-WithAnsys`
+(adds the `ansys,prime` extras; requires a separately licensed local ANSYS
+installation), `-All` (all extras, including `mechanical`), `-DryRun` (print
+commands only), `-NoUpgradePip`. On macOS/Linux use `--core-only`,
+`--with-ansys`, `--all`, `--dry-run`, `--no-upgrade-pip`. The installer does not
+start Fluent/ANSYS, configure licences, approve runs or install the optional DSH
+host adapter. See [INSTALL.md](INSTALL.md) ([简体中文](INSTALL.zh-CN.md)) for
+prerequisites and troubleshooting.
+
+### Manual install (alternative)
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
+```
 
+### Use it
+
+```powershell
 # Read-only environment detection and dry-run plan
 .\.venv\Scripts\python.exe -m cfdautopipe detect
 .\.venv\Scripts\python.exe -m cfdautopipe dry-run examples/pipe_flow.yaml

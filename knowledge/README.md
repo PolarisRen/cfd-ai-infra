@@ -1,5 +1,7 @@
 # CFDAutoPipe 知识库（公开版）
 
+[English](README.en.md) | [简体中文](README.md)
+
 本目录是公开知识库的入口：**问题库 + 配方/解法库 + 被引用的公开证据**。
 
 当前公开种子：**6 张问题卡、8 张配方卡**；被引用的公开证据文件在 `evidence/`。卡片状态以各自 `catalog.yaml`、校验输出和卡片内容为准：问题卡均为 `draft`，配方卡为 `draft`/`proposed`/`diagnostic_only`，**0 个 `reviewed` / 0 个 `verified`**。

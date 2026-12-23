@@ -1,5 +1,7 @@
 # 知识库评审清单：问题卡 / 配方卡（Review Checklist）
 
+[English](REVIEW_CHECKLIST.en.md) | [简体中文](REVIEW_CHECKLIST.md)
+
 > 适用对象：领域评审志愿者、证据/许可复核者、仓库维护者，以及准备提 PR 的贡献者（可先自查）。
 > 配套阅读：[5 分钟贡献走查](../docs/快速开始_贡献问题与配方.md)、[贡献指南](../docs/贡献指南_问题与解法.md)、[问题库](problems/README.md)、[配方库](recipes/README.md)、[引用政策](CITATION_POLICY.md)。
 >

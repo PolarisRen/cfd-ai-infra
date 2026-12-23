@@ -1,5 +1,7 @@
 # 参与贡献（Contributing）
 
+[English](CONTRIBUTING.en.md) | [简体中文](CONTRIBUTING.md)
+
 感谢愿意一起把 CFD 问题库和解法库做得更好！**不会写代码也能贡献**：可以只填 Issue 表单，维护者会协助整理成卡片；熟悉 Git 的贡献者可直接复制模板提 PR。
 
 ## 你可以在哪一层贡献

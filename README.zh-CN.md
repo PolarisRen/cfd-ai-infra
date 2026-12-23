@@ -79,10 +79,40 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 
 ## 快速开始
 
+### 一键安装（推荐）
+
+Windows：双击 `install.cmd`，或在仓库根目录的 PowerShell 中运行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+macOS/Linux：
+
+```bash
+bash install.sh
+```
+
+安装脚本会在项目内创建 `.venv`（若已有可用环境则复用）、升级 pip、以可编辑
+模式安装 CFDAutoPipe（默认附带推荐 extras `mcp,report,viz`），随后运行
+`cfdautopipe --version` 与离线知识库校验。选项：`-CoreOnly`（仅核心：`-e .`）、
+`-WithAnsys`（追加 `ansys,prime` extras，需本机已授权安装 ANSYS）、`-All`
+（全部 extras，含 `mechanical`）、`-DryRun`（只打印命令）、`-NoUpgradePip`；
+macOS/Linux 对应 `--core-only`、`--with-ansys`、`--all`、`--dry-run`、
+`--no-upgrade-pip`。脚本不会启动 Fluent/ANSYS、配置许可、批准运行，也不会安装
+可选的 DSH 宿主适配器。前置条件与排错见 [INSTALL.zh-CN.md](INSTALL.zh-CN.md)
+（[English](INSTALL.md)）。
+
+### 手动安装（备选）
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
+```
 
+### 开始使用
+
+```powershell
 # 只读环境探测与 dry-run 方案
 .\.venv\Scripts\python.exe -m cfdautopipe detect
 .\.venv\Scripts\python.exe -m cfdautopipe dry-run examples/pipe_flow.yaml

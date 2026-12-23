@@ -1,5 +1,7 @@
 # CFD 可复现验证工作台 · CFD Reproducible Verification Workbench — 实现说明
 
+[English](DETAIL.en.md) | [简体中文](DETAIL.md)
+
 这是宿主窗口内的原生只读 React 页面，不是独立聊天应用、不是 iframe。它从只读本地 JSON 服务获取运行进度、证据、预检、知识地图与产物环境信息，始终只读：不执行计算、不写文件、不启动或停止求解。真正运行/求解由 CFDAutoPipe MCP 工具（执行接口）在用户同意方案后进行。
 
 ## 文件与加载

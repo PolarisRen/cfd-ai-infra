@@ -1,5 +1,7 @@
 # CFDAutoPipe 架构总览
 
+[English](ARCHITECTURE.en.md) | [简体中文](ARCHITECTURE.md)
+
 [English README](README.md) | [简体中文 README](README.zh-CN.md)
 
 > 一句话：**CFDAutoPipe 是一个确定性的本地 CFD 工作流、证据与验证平台。**

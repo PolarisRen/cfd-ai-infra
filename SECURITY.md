@@ -1,5 +1,7 @@
 # Security Policy
 
+[English](SECURITY.md) | [简体中文](SECURITY.zh-CN.md)
+
 ## Supported versions
 
 CFDAutoPipe is currently pre-1.0. Security fixes are made on the latest `main`

@@ -1,5 +1,7 @@
 # Third-Party Notices
 
+[English](THIRD_PARTY_NOTICES.md) | [简体中文](THIRD_PARTY_NOTICES.zh-CN.md)
+
 CFDAutoPipe code and scripts are licensed under **GPL-3.0-or-later**;
 community problem/recipe cards, documentation and report/paper templates are
 licensed under **CC-BY-4.0** (see `LICENSE` and `CONTENT_LICENSE.md`). The
