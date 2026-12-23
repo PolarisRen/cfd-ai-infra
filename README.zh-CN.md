@@ -2,9 +2,21 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**一个确定性的本地 CFD 工作流工具包：配置校验、方案规划、运行记录、结构化结果、报告导出、文档规范化、社区问题/配方库，以及只读工作台。**
+**CFDAutoPipe 是一个确定性的本地 CFD 工作流、证据与验证平台：配置校验、方案规划、审批记录、运行记录、结构化结果、报告导出、社区问题/配方库，以及只读 WebUI。**
 
 CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审阅的方案；重计算只在用户明确批准后执行；记录实际发生了什么；再导出可追溯的结果。外部助手可以通过 MCP 接口协调工作流，而核心本身不内嵌 LLM 或聊天服务。
+
+## 项目形态：CFDAutoPipe 是什么（以及不是什么）
+
+CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主的单一插件：
+
+- **Python 库**（`cfdautopipe/`）：确定性核心。
+- **CLI**（`python -m cfdautopipe ...`）：脚本化、批量规划/执行、审批、离线校验与报告。
+- **MCP server**（`cfdautopipe-mcp`）：面向 AI 助手的集成入口；默认只读，重计算需经门控。
+- **只读 WebUI/工作台**（`webui/`）：给人查看进度、证据、知识和产物。
+- **可选宿主适配器**（`integrations/...`）：例如 `integrations/dsh/cfd-workbench-public/` 只是 DSH 宿主的 UI 适配器，不是项目全部，也不定义核心架构。
+
+它不是聊天机器人，不是单一 WebUI，也不是只给 DSH 用的插件。核心不内嵌 LLM 或聊天服务；外部助手通过 MCP/CLI/API 使用平台。
 
 ## 包含什么
 
@@ -13,7 +25,7 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 - **逐次运行同意记录**（`cfdautopipe/run_approval.py`、`approve-run`）：绑定 YAML 字节、规范化有效配置、案例名、输出目录与预算的完整性记录；`approved_by` 是调用方声明身份，不是 SSO/证书/密码学签名，也不会替用户创造同意。
 - **离线耗时估算**（`cfdautopipe/runtime_estimate.py`、`estimate-runtime`）：只从本地真实运行记录读取显式计时字段，返回描述统计；样本不足时返回 `insufficient_data` 而不编造 ETA。结果明确标为未标定的历史同类运行参考，不是排期承诺或收敛预测。
 - **Route-A PyAnsys 规划适配器**（`cfdautopipe/route_a_pyansys.py`、`scripts/route_a_pyansys_poc.py`）：只构造 JSON 计划并标记 `executable=False`，不启动 SpaceClaim/Discovery/Prime/Fluent/MPI，不签出许可；可选探测已安装的 PyAnsys 包，模块导入不强制依赖。
-- **只读工作台 API/UI**：用于查看运行记录与证据，包括 `integrations/dsh/cfd-workbench-public/` 下的公开工作台 UI 插件（悬停帮助、公式解释、运行进度、知识/预检和实时流场观察）。
+- **只读工作台 API/UI**：用于查看运行记录与证据，包括 `integrations/dsh/cfd-workbench-public/` 下的可选 DSH 工作台 UI 适配器（悬停帮助、公式解释、运行进度、知识/预检和实时流场观察）。
 - **离线工程辅助**：边界层第一层网格高度估算、能力探测、工作流指南和 field-watch 辅助。
 - **MCP 集成入口**：外部助手默认调用只读工具，重计算前必须请求用户明确批准。
 - **社区问题与配方库**（`knowledge/problems/`、`knowledge/recipes/`）：带 JSON Schema、贡献模板、GitHub Issue 表单和离线校验器。种子卡目前是草案/提案，请以每张卡的状态和说明为准。示例几何 STL 二进制文件不随仓库分发，只包含它们的程序化生成问题与配方卡。

@@ -1,12 +1,32 @@
 # CFDAutoPipe
 
-**A deterministic local CFD workflow toolkit: validation, planning, run records, structured results, report export, document normalization, community problem/recipe libraries and a read-only workbench.**
+**CFDAutoPipe is a deterministic local CFD workflow, evidence and verification platform: validation, planning, approvals, run records, structured results, report export, community problem/recipe libraries, and a read-only WebUI.**
 
 CFDAutoPipe keeps the numerical workflow explicit: validate inputs, prepare a
 reviewable plan, run heavy work only after the user explicitly approves it,
 record what happened, and export traceable results. An external assistant can
 coordinate the workflow through the MCP surface, while the core does not embed
 an LLM or chat service.
+
+## Project shape: what CFDAutoPipe is (and is not)
+
+CFDAutoPipe is a **platform/toolkit with several entry points**, not a single
+plugin for one host:
+
+- **Python library** (`cfdautopipe/`): the deterministic core.
+- **CLI** (`python -m cfdautopipe ...`): scripting, batch planning/execution,
+  approvals, offline validation and reports.
+- **MCP server** (`cfdautopipe-mcp`): the assistant-facing integration; read-only
+  by default and heavy operations are gated.
+- **Read-only WebUI/workbench** (`webui/`): human inspection of progress,
+  evidence, knowledge and artifacts.
+- **Optional host adapters** (`integrations/...`): for example
+  `integrations/dsh/cfd-workbench-public/` is a DSH-host UI adapter only. It is
+  not the whole project and does not define the core architecture.
+
+It is not a chatbot, not a single WebUI, and not a DSH-only plugin. The core
+does not embed an LLM or chat service; external assistants use the MCP/CLI/API
+surfaces.
 
 ## What is included
 
@@ -29,8 +49,8 @@ an LLM or chat service.
   `scripts/route_a_pyansys_poc.py`): read-only backend probing and
   JSON-serialisable geometry/mesh plans marked `executable=False`; it never
   starts SpaceClaim/Discovery/Prime/Fluent/MPI or checks out a licence.
-- **Read-only workbench API/UI** for inspecting runs and evidence, including the
-  public workbench UI plugin under `integrations/dsh/cfd-workbench-public/`
+- **Read-only workbench API/UI** for inspecting runs and evidence, including
+  the optional DSH workbench UI adapter under `integrations/dsh/cfd-workbench-public/`
   (hover help, formula explanations, run progress, knowledge/preflight and
   field-watch visualisation).
 - **Offline engineering helpers**, including boundary-layer first-cell height
