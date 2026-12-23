@@ -14,6 +14,7 @@
 | 看同一问题有哪些解法/配方 | [recipes/README.md](recipes/README.md) |
 | 5 分钟提交第一个问题，或给已有问题加一个新配方 | [docs/快速开始_贡献问题与配方.md](../docs/快速开始_贡献问题与配方.md) |
 | 看完整规则、红线、许可证与 DCO | [docs/贡献指南_问题与解法.md](../docs/贡献指南_问题与解法.md) |
+| 验收口径：5% 工程可行 vs 学术验证 | [docs/验收标准_工程可行与学术验证.md](../docs/验收标准_工程可行与学术验证.md) |
 | 评审卡片、判断能否升级状态 | [REVIEW_CHECKLIST.md](REVIEW_CHECKLIST.md) |
 | 查引用政策 | [CITATION_POLICY.md](CITATION_POLICY.md) |
 | 查被引用的公开证据 | [evidence/](evidence/) |

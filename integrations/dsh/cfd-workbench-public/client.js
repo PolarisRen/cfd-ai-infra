@@ -3087,6 +3087,13 @@ window.__ModuleLoader__.load({
           pos += 1;
           return nodes;
         }
+        // TeX's unbraced argument is a single token: \frac12 means 1/2,
+        // not numerator "12". parseAtom would otherwise consume multi-digit numbers.
+        if (/[0-9]/.test(s.charAt(pos))) {
+          const d = s.charAt(pos);
+          pos += 1;
+          return [mk('span', { className: 'cfdwb-math-rm' }, [d])];
+        }
         return [parseAtom()];
       };
       const parseAtom = () => {
