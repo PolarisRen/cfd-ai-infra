@@ -16,6 +16,7 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 
 | 30 秒能做什么 | 从这里开始 |
 |---|---|
+| **安装 / 快速开始** | Windows 双击 `install.cmd`，或运行 `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1`；macOS/Linux 运行 `bash install.sh`。详见 [INSTALL.md](INSTALL.md)（[English](INSTALL.en.md)）。 |
 | **走一遍离线流程** | [离线快速上手教程](docs/tutorials/quickstart_offline_workflow.md)（[English](docs/tutorials/quickstart_offline_workflow.en.md)）：安装、`detect`、`dry-run`、知识库校验、审批记录、耗时估算、离线批量规划，以及如何阅读 Re=100 结果。所有命令在干净检出上即可运行，**全程不会启动 Fluent**。 |
 | **核对证据与边界** | [图源、统计量、哈希与限制](docs/images/README.md)——包括为什么这次单网格运行不是验证级结果。 |
 | **看看只读界面** | [公开工作台 UI 动图](docs/images/workbench_public_ui_qa.gif)——带公式排版的悬停帮助、限制说明与深色主题（浏览器 QA 示例数据，不是求解器结果）。另见[教程索引](docs/tutorials/README.md)与[公开 UI README](integrations/dsh/cfd-workbench-public/README.md)（独立的 `中文 / English` 切换与只读脱敏边界）。 |

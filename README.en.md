@@ -20,6 +20,7 @@ The run completed to `t = 90 s`, but its continuity residual never fell below th
 
 | In 30 seconds | Start here |
 |---|---|
+| **Install / quick start** | Windows: double-click `install.cmd`, or run `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1`; macOS/Linux: `bash install.sh`. See [INSTALL.en.md](INSTALL.en.md) ([简体中文](INSTALL.md)). |
 | **Try the offline workflow** | [Quickstart: offline workflow](docs/tutorials/quickstart_offline_workflow.en.md) ([简体中文](docs/tutorials/quickstart_offline_workflow.md)): install, `detect`, `dry-run`, knowledge-library validation, approval record, runtime estimate, offline batch planning and reading the Re = 100 results. Every command runs on a clean checkout and **never starts Fluent**. |
 | **Check the evidence and limits** | [Figure provenance, statistics and SHA-256 values](docs/images/README.md) — including why this single-mesh run is not validation-grade. |
 | **See the read-only UI** | [Public workbench UI animation](docs/images/workbench_public_ui_qa.gif) — hover help with typeset formulas, limitations and a dark theme (browser QA sample data, not solver results). See also the [tutorials index](docs/tutorials/README.md) and the [public UI README](integrations/dsh/cfd-workbench-public/README.en.md) for the independent Chinese/English switch and read-only display boundaries. |
