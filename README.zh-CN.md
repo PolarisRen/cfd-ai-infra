@@ -9,12 +9,21 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 ## 包含什么
 
 - **确定性执行辅助**：配置校验、规划、网格/求解器适配、运行快照、结构化结果和报告导出。
+- **安全批量运行**（`cfdautopipe/batch_run.py`）：不可变 batch record（计划/YAML/网格/输入 SHA-256、预算与审批要求）与可变 state 分离；默认仅离线规划/预检，执行需显式批准（`approve=True` + `approved_by` 或绑定记录的审批文件）；严格单并发、执行/恢复前哈希校验、不覆盖已有产物、支持每案/总墙钟预算与失败隔离。
+- **逐次运行同意记录**（`cfdautopipe/run_approval.py`、`approve-run`）：绑定 YAML 字节、规范化有效配置、案例名、输出目录与预算的完整性记录；`approved_by` 是调用方声明身份，不是 SSO/证书/密码学签名，也不会替用户创造同意。
+- **离线耗时估算**（`cfdautopipe/runtime_estimate.py`、`estimate-runtime`）：只从本地真实运行记录读取显式计时字段，返回描述统计；样本不足时返回 `insufficient_data` 而不编造 ETA。结果明确标为未标定的历史同类运行参考，不是排期承诺或收敛预测。
+- **Route-A PyAnsys 规划适配器**（`cfdautopipe/route_a_pyansys.py`、`scripts/route_a_pyansys_poc.py`）：只构造 JSON 计划并标记 `executable=False`，不启动 SpaceClaim/Discovery/Prime/Fluent/MPI，不签出许可；可选探测已安装的 PyAnsys 包，模块导入不强制依赖。
 - **只读工作台 API/UI**：用于查看运行记录与证据，包括 `integrations/dsh/cfd-workbench-public/` 下的公开工作台 UI 插件（悬停帮助、公式解释、运行进度、知识/预检和实时流场观察）。
 - **离线工程辅助**：边界层第一层网格高度估算、能力探测、工作流指南和 field-watch 辅助。
 - **MCP 集成入口**：外部助手默认调用只读工具，重计算前必须请求用户明确批准。
 - **社区问题与配方库**（`knowledge/problems/`、`knowledge/recipes/`）：带 JSON Schema、贡献模板、GitHub Issue 表单和离线校验器。种子卡目前是草案/提案，请以每张卡的状态和说明为准。示例几何 STL 二进制文件不随仓库分发，只包含它们的程序化生成问题与配方卡。
 - **文档规范化与模板**（`cfdautopipe/case_documents.py`、`templates/documents/`）：只读分类、安全命名、元数据抽取和清单校验；不会启动 Office、浏览器或求解器。
 - **离线测试与小示例**：不需要运行中的 Fluent 会话即可执行。
+
+## 当前状态（2026-12-23）
+
+- 当前完整工作树离线回归 **178/178 通过、0 失败、0 超时**（2026-12-23 08:43:21，335.3 s）；本公开 staging 保留 **151/151** 个可公开测试，包含公开只读 UI 的隔离无头 Edge 场景（**42 checks passed、0 failures**，5 张截图）。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解。
+- 最新公开摘要见 [docs/状态更新_2026-12-22_收口.md](docs/状态更新_2026-12-22_收口.md)。
 
 ## 重要边界
 
@@ -29,6 +38,7 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 - 核心依赖：PyYAML、NumPy、NiceGUI（见 `pyproject.toml`）。
 - 可选 extras：`.[ansys]`、`.[prime]`、`.[mechanical]`、`.[mcp]`、`.[report]`、`.[viz]`。ANSYS 相关包需要单独授权的本机安装，不随仓库分发。
 - 文档元数据抽取可选使用 `python-docx`、`pypdf` 或 `PyPDF2`（如果已安装）；缺少这些包时会优雅降级。
+- `route_a_pyansys.py` 仅在显式请求时探测可选的 `ansys-geometry-core` / `ansys-meshing-prime`；不随仓库分发，离线测试不要求安装。
 - 公开 UI 插件是其宿主运行时使用的浏览器模块，不需要额外构建步骤或 JavaScript 包。其隔离浏览器 QA 使用本机 Node.js、Microsoft Edge 和 React 运行时（不随源码树分发）。
 - **依赖版本说明（截至 2026-12-22）**：PyFluent 最新版本是 `ansys-fluent-core` **0.45.1**，要求 Python ≥3.12。本项目当前锁定 **0.42.1**（已针对 Fluent 2025 R1 验证）；在当前 Python 3.11 环境下，可安装的最高版本是 **0.43.1**。PyWorkbench（`ansys-workbench-core`）最新为 **0.15.0**（要求 Python ≥3.12），目前不是本项目的运行依赖。升级前应单独做兼容性回归。
 
@@ -44,6 +54,16 @@ python -m venv .venv
 
 # 离线校验社区问题/配方库
 .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
+
+# 生成单次运行审批记录并查看离线耗时估算
+.\.venv\Scripts\python.exe -m cfdautopipe approve-run case.yaml --approved-by NAME --out approval.json
+.\.venv\Scripts\python.exe -m cfdautopipe estimate-runtime --yaml case.yaml --json
+
+# 离线规划批量运行（真实执行需显式批准与授权求解环境）
+.\.venv\Scripts\python.exe -m cfdautopipe batch-run STUDY_BUNDLE --out batch.json
+
+# 打印 Route-A PyAnsys dry-run 计划（不启动服务、不签出许可）
+.\.venv\Scripts\python.exe scripts\route_a_pyansys_poc.py --dry-run --pretty
 
 # 可选：审阅方案并明确批准后，才运行算例
 .\.venv\Scripts\python.exe -m cfdautopipe run examples/pipe_flow.yaml

@@ -673,7 +673,8 @@ def test_render_case_yaml_roles_direction_mach_moments_and_no_leak():
             assert cfg["name"] == case["config_name"]
             assert cfg["case_file"] == str(mesh)
             assert cfg["dimension"] == "2d" and cfg["mesh_mode"] == "manual"
-            assert cfg["geometry"] == {"file": "", "units": "mm"}
+            assert cfg["geometry"] == {
+                "file": "", "units": "mm", "reference_length": 0.5}
             assert cfg["report"] == {"auto": False, "format": "md"}
             assert cfg["output_dir"] == case["output_dir"]
             assert cfg["solve"] == {

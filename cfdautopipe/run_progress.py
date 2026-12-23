@@ -208,13 +208,24 @@ class GenericRunProgress:
         try:
             interval = _finite(heartbeat_interval_s)
             self._heartbeat_interval_s = float(interval) if interval and interval > 0 else 10.0
-            store = Path(store_dir) if store_dir is not None else _store_for_cfg(cfg)
+            # Optional batch context attached by cfdautopipe.batch_run to the
+            # same cfg object (never a solver input): study_id, case_index /
+            # case_total, approval evidence, per-case summaries and the batch
+            # job store.  Absent for ordinary single runs -> old fields kept.
+            batch_ctx = getattr(cfg, "_batch_progress", None)
+            if not isinstance(batch_ctx, Mapping):
+                batch_ctx = {}
+            ctx_store = batch_ctx.get("store_dir")
+            if ctx_store:
+                store = Path(str(ctx_store))
+            else:
+                store = Path(store_dir) if store_dir is not None else _store_for_cfg(cfg)
             if store is None:
                 return
             from cfdautopipe import job_progress as JP
 
             name = str(getattr(cfg, "name", "") or "run")
-            jid = job_id or JP.new_job_id("run")
+            jid = job_id or batch_ctx.get("job_id") or JP.new_job_id("run")
             if not JP.validate_job_id(jid):
                 return
             dim = str(getattr(cfg, "dimension", "") or "")
@@ -235,36 +246,73 @@ class GenericRunProgress:
             if str(time_model).lower() == "transient":
                 limits.append("transient run: progress counts iterations from the solver transcript; "
                               "iteration budget is not a convergence target")
+            is_batch = bool(batch_ctx)
+            study_id = str(batch_ctx.get("study_id") or name) if is_batch else name
+            study_title = str(batch_ctx.get("study_title") or study_id) if is_batch else name
+            case_id = str(batch_ctx.get("case_id") or name) if is_batch else name
+            case_label = str(batch_ctx.get("case_label") or case_id) if is_batch else name
+            try:
+                case_index = int(batch_ctx.get("case_index") or 1) if is_batch else 1
+                case_total = int(batch_ctx.get("case_total") or 1) if is_batch else 1
+            except (TypeError, ValueError):
+                case_index, case_total = 1, 1
+            batch_approval = batch_ctx.get("approval") if is_batch else None
+            approval = dict(batch_approval) if isinstance(batch_approval, Mapping) else {"required": False}
+            if not is_batch:
+                # Verified per-run consent record attached by service.execute.
+                # Absent for legacy/unapproved runs -> the old {"required": False}
+                # shape is kept (it never claimed "approved").
+                run_approval = getattr(cfg, "_run_approval", None)
+                if isinstance(run_approval, Mapping) and run_approval.get("approval_id"):
+                    approval = {
+                        "required": True,
+                        "approved_by": run_approval.get("approved_by"),
+                        "approved_at": run_approval.get("approved_at"),
+                        "approval_ref": run_approval.get("approval_id"),
+                    }
+            batch_budget = batch_ctx.get("budget_summary") if is_batch else None
+            batch_progress = batch_ctx.get("study_progress") if is_batch else None
             meta = {
                 "job_id": jid,
-                "study_id": name,
+                "study_id": study_id,
                 "route": "B",  # job_progress schema only has A/B; dimension is recorded below
-                "study_title": name,
+                "study_title": study_title,
                 "goal_summary": (f"通用 run 工作流：{name}（{dim or 'n/a'} · {time_model or 'n/a'}"
                                  + (f" · max_iterations={max_iter_int}" if max_iter_int else "")
                                  + "）；仅展示真实过程进度，不宣称收敛或验证级"),
-                "case_id": name,
-                "case_label": name,
-                "case_index": 1,
-                "case_total": 1,
+                "case_id": case_id,
+                "case_label": case_label,
+                "case_index": case_index,
+                "case_total": case_total,
                 "mesh": {"label": Path(case_file).name if case_file else None},
                 "owner_label": "service.execute",
-                "approval": {"required": False},
+                "approval": approval,
                 "budget_summary": {
                     "max_iterations": max_iter_int,
                     "dimension": dim,
                     "time": time_model,
                     "budget_is_convergence_target": False,
+                    **({"batch": dict(batch_budget)} if isinstance(batch_budget, Mapping) else {}),
                 },
                 "heartbeat_interval_s": self._heartbeat_interval_s,
                 "stale_after_s": 60.0,
-                "on_case_failure": "stop_study",
+                "on_case_failure": str(batch_ctx.get("on_case_failure") or "stop_study") if is_batch else "stop_study",
                 "report_requested": False,
                 "status": "running",
                 "initial_status": "running",
                 "started_at": self._started_at,
                 "limitations": limits,
             }
+            if isinstance(batch_progress, Mapping):
+                meta["study_progress"] = batch_progress
+                summaries = batch_progress.get("cases")
+                if isinstance(summaries, list):
+                    meta["case_summaries"] = summaries
+            if is_batch:
+                meta["limitations"] = list(limits) + [
+                    "batch run: sequential/single concurrency; per-case failures are isolated",
+                    "per-case approval is recorded by cfdautopipe.batch_run; real solving still needs explicit user approval",
+                ]
             writer = JP.ProgressWriter(store, meta=meta, job_id=jid, strict=False)
             ts = self._started_at
             writer.job_created(status="running", ts=ts)

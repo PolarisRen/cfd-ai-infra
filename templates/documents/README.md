@@ -2,8 +2,6 @@
 
 > 模板许可：本目录模板本身 © 2026 PolarisRen，采用 CC-BY-4.0；模板内 `license: "待确认"` 等字段用于你创建的文档，不代表模板自身许可；代码/脚本采用 GPL-3.0-or-later。
 
-> 模板许可：本目录模板本身 © 2026 PolarisRen，采用 CC-BY-4.0；模板内 `license: "待确认"` 等字段用于你创建的文档，不代表模板自身许可；代码/脚本采用 GPL-3.0-or-later。
-
 面向“用户上传自己的案例、报告、论文/文献笔记”的**元数据与内容模板**。它是公共可提交模板，不直接填写真实数据；规范、限制与校验命令见 [docs/文档上传规范.md](../../docs/文档上传规范.md)。
 
 > 边界：本目录不替代 [templates/case_project/](../case_project/README.md)（`projects/<id>/project.yaml` 的项目元数据契约），也不替代 [knowledge/problems/](../../knowledge/problems/README.md)（社区问题卡）。上传/规范化只读原件，不启动 Fluent/Prime/StarCCM+、不打开 Office/浏览器、不执行宏/脚本/外链，也不把任何材料自动标成“已验证”。

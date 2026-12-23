@@ -17,7 +17,7 @@
 | [`naca0012-finite-wing-3d-dns-proposed`](cards/naca0012-finite-wing-3d-dns-proposed.yaml) | `finite-wing-naca0012-3d` | 高保真三维非定常 DNS/解析尺度（文献思路） | `proposed` 提议（未验证） | 引用已核验 `PANDI-MITTAL-2023-*`；本库未实现、未复跑 |
 | [`test-geometry-procedural-generation`](cards/test-geometry-procedural-generation.yaml) | `simple-test-geometry-generation` | Gmsh/OpenCASCADE 参数化生成封闭圆柱、开口圆柱、T 形三通（通用方法） | `draft` 草稿（未验收） | 无；不是示例 STL 的原始生成脚本，未在本轮实现/运行；不随库上传 STL |
 
-> 当前 **0 个 `reviewed`、0 个 `verified` 配方**。所有种子卡 `license: CC-BY-4.0`、`authors: PolarisRen`、`reviewed_by: []`（内容许可 CC-BY-4.0；代码/脚本 GPL-3.0-or-later）。不要把 `draft`、`proposed` 或 `diagnostic_only` 当作“已验证”。
+> 当前 **0 个 `reviewed`、0 个 `verified` 配方**。所有种子卡 `license: CC-BY-4.0`、`authors: ["PolarisRen"]`、`reviewed_by: []`（内容许可 CC-BY-4.0；代码/脚本 GPL-3.0-or-later）。不要把 `draft`、`proposed` 或 `diagnostic_only` 当作“已验证”。
 
 ## 配方卡状态（未验收不得 verified）
 

@@ -294,11 +294,20 @@ if FastMCP is not None:
                  user_intent: str = "",
                  max_iterations: int = 200,
                  auto_mesh: bool = False, output_dir: str = "",
-                 timeout_s: float = 1800.0) -> str:
+                 timeout_s: float = 1800.0,
+                 approve: bool = False,
+                 approved_by: str = "",
+                 approval_ref: str = "",
+                 approval_file: str = "") -> str:
         """Run a YAML case end to end and return a STRUCTURED result.
 
         Always carries ``converged`` and ``mesh_warnings`` so a caller cannot mistake a short test run for a
         validated aerodynamic result. ``CL``/``CD`` are None when the force report failed.
+
+        Optional per-run consent: ``approve=True`` with ``approved_by`` records a
+        caller-declared approval bound to the effective config/budget; or pass a
+        verified ``approval_file``. Without either, the heavy gate still applies
+        and a started run reports ``approval.status == "unrecorded"``.
 
         KNOWN LIMITS (disclosed on purpose): boundary layers are currently absent (BL=0), so viscous drag and
         separation are not trustworthy; the Prime mesher may also report "Volume search failed" while the volume
@@ -331,12 +340,33 @@ if FastMCP is not None:
                 if _g:
                     return _j({"ok": False, "message": _g})
                 cfg.output_dir = output_dir
+            from cfdautopipe import run_approval as _run_approval
+
+            if approval_file:
+                _g = _guard_path(approval_file, "approval_file")
+                if _g:
+                    return _j({"ok": False, "success": False, "status": "approval_rejected",
+                               "code": "approval_file_outside_roots", "message": _g})
+            try:
+                approval = _run_approval.resolve_args(
+                    cfg, approve=bool(approve), approved_by=approved_by,
+                    approval_ref=approval_ref, approval_file=approval_file,
+                    source="mcp", timeout_s=float(timeout_s))
+            except _run_approval.ApprovalError as exc:
+                return _j({"ok": False, "success": False, "status": "approval_rejected",
+                           "code": exc.code,
+                           "message": f"run not started: approval rejected: {exc}",
+                           "heavy_started": False,
+                           "approval": _run_approval.rejection_summary(exc)})
             run_id = uuid.uuid4().hex[:12]
 
             def _work() -> dict:
                 # Solver core never generates a report; MCP callers request it
                 # explicitly through the separate ``generate_report`` tool.
-                rep = service.execute(cfg, auto_mesh=bool(auto_mesh))
+                if approval is not None:
+                    rep = service.execute(cfg, auto_mesh=bool(auto_mesh), approval=approval)
+                else:
+                    rep = service.execute(cfg, auto_mesh=bool(auto_mesh))
                 _iters = rep.get("iterations")
                 if _iters is None:
                     for _f in (rep.get("files") or []):
@@ -361,6 +391,9 @@ if FastMCP is not None:
                     "forces_complete": rep.get("forces_complete"),
                     "mesh_warnings": list(rep.get("mesh_warnings") or []),
                     "files": list(rep.get("files") or []),
+                    "approval": (rep.get("approval")
+                                 if isinstance(rep.get("approval"), dict)
+                                 else _run_approval.approval_summary(approval)),
                 }
                 return out
 

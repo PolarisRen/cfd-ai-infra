@@ -1,7 +1,5 @@
 # CFDAutoPipe
 
-[English](README.md) | [简体中文](README.zh-CN.md)
-
 **A deterministic local CFD workflow toolkit: validation, planning, run records, structured results, report export, document normalization, community problem/recipe libraries and a read-only workbench.**
 
 CFDAutoPipe keeps the numerical workflow explicit: validate inputs, prepare a
@@ -14,6 +12,23 @@ an LLM or chat service.
 
 - **Deterministic execution helpers** for configuration validation, planning,
   mesh/solver adapters, run snapshots, structured results and report export.
+- **Safe batch planning/execution** (`cfdautopipe/batch_run.py`): immutable
+  batch records with SHA-256 bindings for plans/YAML/meshes/inputs, explicit
+  approval checks, strictly sequential execution, resumable state and budget
+  limits. Planning/validation is offline; real execution needs explicit
+  approval and a licensed solver.
+- **Per-run consent records** (`cfdautopipe/run_approval.py`,
+  `approve-run`): integrity-bound, caller-declared approval records tied to a
+  specific YAML, effective config and budget. They are not an SSO login,
+  certificate or cryptographic signature, and never replace user consent.
+- **Offline runtime estimation** (`cfdautopipe/runtime_estimate.py`,
+  `estimate-runtime`): descriptive timing statistics from real local run
+  records, explicitly labelled uncalibrated historical analogues. It never
+  launches a solver, fabricates an ETA or predicts convergence.
+- **Route-A PyAnsys planning-only adapter** (`cfdautopipe/route_a_pyansys.py`,
+  `scripts/route_a_pyansys_poc.py`): read-only backend probing and
+  JSON-serialisable geometry/mesh plans marked `executable=False`; it never
+  starts SpaceClaim/Discovery/Prime/Fluent/MPI or checks out a licence.
 - **Read-only workbench API/UI** for inspecting runs and evidence, including the
   public workbench UI plugin under `integrations/dsh/cfd-workbench-public/`
   (hover help, formula explanations, run progress, knowledge/preflight and
@@ -32,6 +47,15 @@ an LLM or chat service.
   extraction and manifest validation. No Office/browser/solver is started.
 - **Offline tests and small examples** that do not require a running Fluent
   session.
+
+## Status (2026-12-23)
+
+The current worktree's offline regression suite passes **178/178** tests
+(2026-12-23 08:43:21, 335.3 s). This public staging retains **151/151**
+public-safe tests, including the isolated public UI tests with headless Edge
+(42 checks, 0 failures). No real Fluent/Ansys solver is started by the tests
+or by the planning/approval/runtime-estimate helpers. The latest public status
+summary is [docs/状态更新_2026-12-22_收口.md](docs/状态更新_2026-12-22_收口.md).
 
 ## Important boundaries
 
@@ -58,15 +82,12 @@ an LLM or chat service.
 - Document metadata extraction can optionally use `python-docx`, `pypdf` or
   `PyPDF2` when already installed; the normalizer degrades gracefully when they
   are absent.
+- Optional PyAnsys backend probing in `route_a_pyansys.py` inspects installed
+  `ansys-geometry-core` / `ansys-meshing-prime` packages only when asked; they
+  are not bundled and never required for offline tests.
 - The public UI plugin is a browser module for its host runtime; no build step
   or extra JavaScript package is required. Its isolated browser QA uses a local
   Node.js, Microsoft Edge and React runtime (not bundled in this source tree).
-- **Dependency version note (as of 2026-12-22):** PyFluent's latest release is
-  `ansys-fluent-core` 0.45.1, which requires Python ≥3.12. This project pins
-  0.42.1, verified against Fluent 2025 R1; 0.43.1 is the highest release
-  compatible with the current Python 3.11 environment. PyWorkbench
-  (`ansys-workbench-core`) latest is 0.15.0 (Python ≥3.12) and is not a current
-  runtime dependency. Upgrade only after a separate compatibility regression.
 
 ## Quick start
 
@@ -80,6 +101,16 @@ python -m venv .venv
 
 # Validate the community problem/recipe library offline
 .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
+
+# Create a per-run approval record and inspect an offline runtime estimate
+.\.venv\Scripts\python.exe -m cfdautopipe approve-run case.yaml --approved-by NAME --out approval.json
+.\.venv\Scripts\python.exe -m cfdautopipe estimate-runtime --yaml case.yaml --json
+
+# Plan a batch offline (execution requires explicit approval and a real solver)
+.\.venv\Scripts\python.exe -m cfdautopipe batch-run STUDY_BUNDLE --out batch.json
+
+# Print a route-A PyAnsys dry-run plan (no service, no licence checkout)
+.\.venv\Scripts\python.exe scripts\route_a_pyansys_poc.py --dry-run --pretty
 
 # Optional: run a case only after reviewing the plan and giving explicit approval
 .\.venv\Scripts\python.exe -m cfdautopipe run examples/pipe_flow.yaml

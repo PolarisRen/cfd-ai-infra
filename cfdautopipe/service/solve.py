@@ -124,6 +124,7 @@ def execute(
     auto_mesh: bool = False,
     on_step: Optional[Any] = None,
     on_status: Optional[Any] = None,
+    approval: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Thin wrapper: attach a per-run disk logfile (P0-5), run, then CLOSE it.
 
@@ -131,14 +132,44 @@ def execute(
     locked (which broke tempdir cleanup and would accumulate across a batch).
     ``auto_report`` is deprecated and ignored here: report generation is an
     outer CLI/WebUI/MCP or explicit-report concern.
+
+    ``approval`` is an optional per-run consent record from
+    :mod:`cfdautopipe.run_approval`.  When supplied it is hash/scope verified
+    against ``cfg`` BEFORE any log/output write; a rejected record returns
+    ``status=approval_rejected`` without launching anything.  When omitted the
+    legacy behaviour is unchanged and the returned result explicitly carries
+    ``approval.status == "unrecorded"`` (never a fabricated approval).
     """
     import time as _time
     import uuid
 
+    from cfdautopipe import run_approval as _run_approval
     from cfdautopipe.service.common import (append_run_event,
                                             close_run_logfile,
                                             ensure_run_logfile)
     from cfdautopipe.run_snapshot import now_iso as _now_iso
+
+    approval_record: Optional[Dict[str, Any]] = None
+    approval_artifact: Optional[str] = None
+    if approval is not None:
+        try:
+            approval_record = _run_approval.verify_approval_record(approval, cfg)
+        except _run_approval.ApprovalError as exc:
+            return {"success": False, "status": "approval_rejected", "name": cfg.name,
+                    "message": f"run not started: approval rejected [{exc.code}] {exc}",
+                    "approval": _run_approval.rejection_summary(exc), "files": []}
+        try:
+            approval_artifact = _run_approval.write_approval_artifact(approval_record, cfg)
+        except _run_approval.ApprovalError as exc:
+            return {"success": False, "status": "approval_rejected", "name": cfg.name,
+                    "message": f"run not started: approval artifact rejected [{exc.code}] {exc}",
+                    "approval": _run_approval.rejection_summary(exc), "files": []}
+        except OSError as exc:
+            return {"success": False, "status": "approval_record_failed", "name": cfg.name,
+                    "message": f"run not started: could not persist approval record: {exc}",
+                    "approval": {"status": "rejected", "required": True, "recorded": False,
+                                 "code": "approval_artifact_write_failed", "message": str(exc)},
+                    "files": []}
 
     # P1-3: a run_id + a JSONL event stream (run_start / per-step tool/args/
     # result / run_end) in the SAME dir as the logfile. Audit-only: batch resume
@@ -212,8 +243,13 @@ def execute(
 
     _had_run_id = hasattr(cfg, "_cfa_run_id")
     _old_run_id = getattr(cfg, "_cfa_run_id", None)
+    _had_run_approval = hasattr(cfg, "_run_approval")
+    _old_run_approval = getattr(cfg, "_run_approval", None)
     try:
         cfg._cfa_run_id = run_id
+        if approval_record is not None:
+            # consumed by GenericRunProgress (progress projection only; never a solver input)
+            cfg._run_approval = approval_record
         from cfdautopipe import runtime_lock
 
         try:
@@ -226,8 +262,12 @@ def execute(
             return {"success": False, "status": "busy",
                     "message": str(exc), "name": cfg.name,
                     "snapshot_path": None,
-                    "snapshot_error": "run not started: runtime busy (snapshot not written)"}
+                    "snapshot_error": "run not started: runtime busy (snapshot not written)",
+                    "approval": _run_approval.approval_summary(
+                        approval_record, artifact_path=approval_artifact)}
         if isinstance(res, dict):
+            res["approval"] = _run_approval.approval_summary(
+                approval_record, artifact_path=approval_artifact)
             res = _ensure_run_snapshot(
                 cfg, res, run_id=run_id, started_at=started_at,
                 started_mono=started_mono,
@@ -246,6 +286,13 @@ def execute(
         else:
             try:
                 delattr(cfg, "_cfa_run_id")
+            except AttributeError:
+                pass
+        if _had_run_approval:
+            cfg._run_approval = _old_run_approval
+        else:
+            try:
+                delattr(cfg, "_run_approval")
             except AttributeError:
                 pass
         if logpath:

@@ -1732,17 +1732,20 @@ def render_case_solver_config(plan: Mapping[str, Any], case: Mapping[str, Any]
         fluid_cfg["temperature"] = float(flow["static_temperature_k"])
     if flow.get("energy") is not None:
         fluid_cfg["energy"] = bool(flow["energy"])
+    geometry_cfg: Dict[str, Any] = {
+        "file": "",
+        "units": str(solver_setup.get("geometry_units")
+                     or (plan.get("mesh_inventory") or {}).get("units")
+                     or "m"),
+    }
+    if ref.get("d_ref_m") is not None:
+        geometry_cfg["reference_length"] = float(ref["d_ref_m"])
     cfg: Dict[str, Any] = {
         "name": str(case.get("config_name")),
         "dimension": str(solver_setup.get("dimension") or "3d"),
         "mesh_mode": str(solver_setup.get("mesh_mode") or "manual"),
         "case_file": str(mesh_file),
-        "geometry": {
-            "file": "",
-            "units": str(solver_setup.get("geometry_units")
-                         or (plan.get("mesh_inventory") or {}).get("units")
-                         or "m"),
-        },
+        "geometry": geometry_cfg,
         "boundary": {"boundaries": boundaries},
         "results": results_cfg,
         "report": {"auto": False, "format": "md"},

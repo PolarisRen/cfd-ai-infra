@@ -357,6 +357,48 @@ def _normalize_approval(raw: Any) -> Dict[str, Any]:
     }
 
 
+_CASE_SUMMARY_STATUSES = (
+    "pending", "running", "completed", "skipped_completed", "failed",
+    "timeout", "cancelled", "not_run", "blocked_existing_artifacts", "unknown",
+)
+
+
+def _normalize_case_summaries(raw: Any) -> List[Dict[str, Any]]:
+    """Bounded, allowlisted per-case summaries for batch/study job metadata.
+
+    Only primitive progress facts are kept; never files, solver output or
+    arbitrary payloads.  Single-case jobs simply omit ``case_summaries``.
+    """
+    if not isinstance(raw, (list, tuple)):
+        return []
+    out: List[Dict[str, Any]] = []
+    for pos, item in enumerate(raw[:200], start=1):
+        if not isinstance(item, Mapping):
+            continue
+        idx = _opt_int(item.get("case_index"))
+        idx = idx if idx is not None and idx > 0 else len(out) + 1
+        status = str(item.get("status") or "unknown").strip().lower()
+        if status not in _CASE_SUMMARY_STATUSES:
+            status = "unknown"
+        row: Dict[str, Any] = {
+            "case_index": idx,
+            "case_id": sanitize_text(item.get("case_id") or f"case_{idx}", max_len=160) or f"case_{idx}",
+            "status": status,
+        }
+        for key in ("success", "resumed", "timeout", "budget_exceeded"):
+            if isinstance(item.get(key), bool):
+                row[key] = item[key]
+        for key in ("message", "not_run_reason", "error_code"):
+            val = item.get(key)
+            if val is not None and str(val).strip():
+                row[key] = sanitize_text(val, max_len=300)
+        elapsed = _finite(item.get("elapsed_s"))
+        if elapsed is not None:
+            row["elapsed_s"] = round(max(0.0, elapsed), 3)
+        out.append(row)
+    return out
+
+
 def _normalize_job_meta(raw: Mapping[str, Any], *, job_id: str, created_at: str,
                         clock: Optional[Callable[[], Any]] = None) -> Dict[str, Any]:
     route = str(raw.get("route") or "B").upper()
@@ -412,6 +454,10 @@ def _normalize_job_meta(raw: Mapping[str, Any], *, job_id: str, created_at: str,
                 meta[key] = _jsonable(raw.get(key))
     if isinstance(raw.get("study_progress"), Mapping):
         meta["study_progress"] = _jsonable(raw.get("study_progress"))
+    if "case_summaries" in raw:
+        summaries = _normalize_case_summaries(raw.get("case_summaries"))
+        if summaries:
+            meta["case_summaries"] = summaries
     return meta
 
 
@@ -2117,6 +2163,9 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
         "cases_cancelled": case_progress.get("cancelled"),
         "active_job_id": job_id if status in ACTIVE_STATUSES else None,
     }
+    case_summaries = meta.get("case_summaries")
+    if isinstance(case_summaries, list) and case_summaries:
+        study_progress["cases"] = _jsonable(case_summaries)
     approval_out = {
         "required": bool(approval.get("required")),
         "approved_at": approval.get("approved_at"),

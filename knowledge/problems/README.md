@@ -16,7 +16,7 @@
 | [`finite-wing-naca0012-3d`](cards/finite-wing-naca0012-3d.yaml) | 三维有限展长 NACA 0012 矩形翼（Re_c=1000）：时均升阻力与有限翼效应 | `draft` 草稿/待评审 | Pandi & Mittal 2023（`PANDI-MITTAL-2023-*`） | 无 | 高保真 DNS 思路 `proposed`（本库未实现） |
 | [`simple-test-geometry-generation`](cards/simple-test-geometry-generation.yaml) | 简单测试几何的程序化生成：封闭圆柱、开口圆柱与 T 形三通/开口壳 | `draft` 草稿/待评审 | 无（通用方法，无文献证据） | 无 | 通用参数化生成方法 `test-geometry-procedural-generation`（draft；未运行/未验收） |
 
-> 所有种子卡 `license: CC-BY-4.0`、`authors: PolarisRen`、`reviewed_by: []`：内容/文档许可为 CC-BY-4.0（代码/脚本 GPL-3.0-or-later）；评审人待领域志愿者确认。种子卡里的文献数值均来自已核验 `knowledge/evidence/` 的 EV-ID；未核验的来源/私有数据不写入。
+> 所有种子卡 `license: CC-BY-4.0`、`authors: ["PolarisRen"]`、`reviewed_by: []`：内容/文档许可为 CC-BY-4.0（代码/脚本 GPL-3.0-or-later）；评审人待用户/领域志愿者确认。种子卡里的文献数值均来自已核验 `knowledge/evidence/` 的 EV-ID；未核验的来源/私有数据不写入。
 
 ## 问题卡状态（与 cases 状态不是同一套）
 
@@ -58,5 +58,5 @@
 
 ## 引用与信用
 
-- 引用某问题卡时请写：`问题卡 <id>（CFDAutoPipe community problem library，贡献者/维护者署名以卡内 authors 为准）`；种子卡作者已确认为 `PolarisRen`；后续贡献者署名以卡内 `authors` 为准。
+- 引用某问题卡时请写：`问题卡 <id>（CFDAutoPipe community problem library，贡献者/维护者署名以卡内 authors 为准）`；当前种子卡 authors 为 `PolarisRen`（`reviewed_by` 仍为空，评审人待确认）。
 - 贡献者信用/引用字段与 DCO 规则见贡献指南；外部文献必须保留原文署名与 EV-ID，不把社区卡当作同行评议论文。

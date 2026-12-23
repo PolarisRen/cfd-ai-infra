@@ -9,6 +9,11 @@ Usage::
     python -m cfdautopipe dry-run examples/pipe_flow.yaml
     python -m cfdautopipe report-export RUN_DIR_OR_SNAPSHOT.json --out report.md
     python -m cfdautopipe orphans              # list leftover Fluent processes
+    python -m cfdautopipe batch-run STUDY_BUNDLE --out batch.json   # plan/preflight only
+    python -m cfdautopipe batch-run batch.json --execute --approve --approved-by NAME
+    python -m cfdautopipe approve-run case.yaml --approved-by NAME --out approval.json
+    python -m cfdautopipe run case.yaml --approve --approved-by NAME
+    python -m cfdautopipe estimate-runtime --yaml case.yaml --json  # offline history only
 
 Exit codes: 0 ok, 1 run failure, 2 bad config, 3 environment problem,
 4 unexpected error, 130 interrupted.
@@ -154,11 +159,14 @@ def result_summary(report: dict, cfg) -> dict:
         out["snapshot_path"] = report.get("snapshot_path")
     if report.get("snapshot_error"):
         out["snapshot_error"] = report.get("snapshot_error")
+    if report.get("approval") is not None:
+        out["approval"] = report.get("approval")
     return out
 
 def cmd_run(args: argparse.Namespace) -> int:
     """Execute the full pipeline (delegates to the shared service layer)."""
     from cfdautopipe import service
+    from cfdautopipe import run_approval
 
     try:
         cfg = load_sim(args.yaml)
@@ -166,8 +174,26 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"config error: {exc}", file=sys.stderr)
         return EXIT_CONFIG
 
-    report = service.execute(cfg, backend=args.backend,
-                             auto_mesh=bool(getattr(args, "auto_mesh", False)))
+    approval = None
+    try:
+        approval = run_approval.resolve_args(
+            cfg, approve=bool(getattr(args, "approve", False)),
+            approved_by=getattr(args, "approved_by", None),
+            approval_ref=getattr(args, "approval_ref", None),
+            approval_file=getattr(args, "approval_file", None),
+            source="cli")
+    except run_approval.ApprovalError as exc:
+        print(f"approval error: [{exc.code}] {exc}", file=sys.stderr)
+        return EXIT_CONFIG
+
+    exec_kwargs = {"backend": args.backend,
+                   "auto_mesh": bool(getattr(args, "auto_mesh", False))}
+    if approval is not None:
+        exec_kwargs["approval"] = approval
+    report = service.execute(cfg, **exec_kwargs)
+    if isinstance(report, dict) and "approval" not in report:
+        # e.g. an injected fake service in tests; never invent an approved status.
+        report["approval"] = run_approval.approval_summary(approval)
     # Optional auto-report is an outer CLI concern (WebUI runs the CLI as a
     # child process too).  It never changes the solve success/exit status.
     try:
@@ -203,6 +229,12 @@ def cmd_run(args: argparse.Namespace) -> int:
     print(f"success : {report.get('success')}")
     print(f"message : {report.get('message')}")
     print(f"files   : {report.get('files') or '-'}")
+    _approval_info = report.get("approval") if isinstance(report, dict) else None
+    if isinstance(_approval_info, dict) and _approval_info.get("status") == "recorded":
+        print(f"approval: recorded ({_approval_info.get('approval_id')} by "
+              f"{_approval_info.get('approved_by')})")
+    elif isinstance(_approval_info, dict):
+        print(f"approval: {_approval_info.get('status') or 'unrecorded'}")
     auto_info = report.get("auto_report")
     if isinstance(auto_info, dict) and auto_info.get("requested"):
         if auto_info.get("ok"):
@@ -213,6 +245,125 @@ def cmd_run(args: argparse.Namespace) -> int:
     if report.get("success"):
         return EXIT_OK
     return _classify_failure(report)
+
+
+def cmd_approve_run(args: argparse.Namespace) -> int:
+    """Create a verifiable, scope-bound approval file for one YAML (no solver)."""
+    from cfdautopipe import run_approval
+
+    try:
+        cfg = load_sim(args.yaml)
+    except ConfigError as exc:
+        print(f"config error: {exc}", file=sys.stderr)
+        return EXIT_CONFIG
+    try:
+        record = run_approval.create_approval(
+            cfg, approved_by=args.approved_by,
+            source=str(getattr(args, "source", "cli") or "cli"),
+            approval_ref=getattr(args, "approval_ref", None),
+            timeout_s=getattr(args, "timeout_s", None))
+        info = run_approval.write_approval_file(
+            record, args.out, overwrite=bool(getattr(args, "force", False)))
+    except run_approval.ApprovalError as exc:
+        print(f"approval error: [{exc.code}] {exc}", file=sys.stderr)
+        return EXIT_CONFIG
+    except OSError as exc:
+        print(f"approval file write failed: {exc}", file=sys.stderr)
+        return EXIT_RUN
+    print("=== CFDAutoPipe approve-run ===")
+    print(f"approval_id : {info.get('approval_id')}")
+    print(f"approved_by : {record.get('approved_by')}")
+    print(f"approved_at : {record.get('approved_at')}")
+    print(f"source      : {record.get('source')}")
+    print(f"yaml_sha256 : {(record.get('scope') or {}).get('yaml_sha256')}")
+    print(f"config_sha256: {(record.get('scope') or {}).get('config_sha256')}")
+    print(f"record_sha256: {info.get('record_sha256')}")
+    print(f"file        : {info.get('path')}")
+    print(f"file_sha256 : {info.get('file_sha256')}")
+    print("no solver started; pass with: cfdautopipe run YAML --approval-file FILE")
+    return EXIT_OK
+
+
+def cmd_estimate_runtime(args: argparse.Namespace) -> int:
+    """Wrapper: keep stdout a single JSON document in --json mode."""
+    json_mode = bool(getattr(args, "json", False))
+    prev_log_disable = logging.root.manager.disable
+    if json_mode:
+        logging.disable(logging.CRITICAL)
+    try:
+        return _cmd_estimate_runtime(args)
+    finally:
+        if json_mode:
+            logging.disable(prev_log_disable)
+
+
+def _cmd_estimate_runtime(args: argparse.Namespace) -> int:
+    """Offline/read-only historical runtime estimate (never launches a solver)."""
+    import json as _json
+
+    from cfdautopipe import runtime_estimate as RE
+
+    query = {}
+    if getattr(args, "yaml", None):
+        try:
+            cfg = load_sim(args.yaml)
+        except ConfigError as exc:
+            print(f"config error: {exc}", file=sys.stderr)
+            return EXIT_CONFIG
+        query.update({
+            "dimension": cfg.dimension,
+            "time_model": cfg.fluid.time,
+            "solver_model": cfg.fluid.model,
+            "turbulence_model": cfg.fluid.viscosity_model,
+            "iterations": cfg.solve.max_iterations,
+        })
+    for key in ("scope", "dimension", "time_model", "solver_model", "turbulence_model",
+                "iterations", "iterations_tolerance", "case_sha256", "mesh_sha256"):
+        value = getattr(args, key, None)
+        if value is not None:
+            query[key] = value
+    if bool(getattr(args, "ignore_iterations", False)):
+        query.pop("iterations", None)
+    roots = list(getattr(args, "root", None) or [])
+    result = RE.estimate_runtime(
+        query or None, roots=roots or None,
+        min_samples=int(getattr(args, "min_samples", RE.DEFAULT_MIN_SAMPLES)),
+        include_diagnostic=bool(getattr(args, "include_diagnostic", False)))
+    if bool(getattr(args, "json", False)):
+        print(_json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print("=== CFDAutoPipe estimate-runtime (offline/read-only, historical analogues) ===")
+        print(f"status       : {result.get('status')}")
+        print(f"query        : {_json.dumps(result.get('query'), ensure_ascii=False, sort_keys=True)}")
+        print(f"samples      : matched={result.get('samples_matched')} "
+              f"total={result.get('samples_total')} min_samples={result.get('min_samples')}")
+        if result.get("status") == "ok":
+            est = result["estimate"]["elapsed_s"]
+            print(f"median_s     : {est['median']}  IQR={est['iqr']}  "
+                  f"(p25={est['p25']}, p75={est['p75']}, n={est['n']})")
+            print(f"range_s      : {est['min']} .. {est['max']}")
+            print(f"label        : {result.get('label')}")
+            for warning in result["estimate"].get("warnings") or []:
+                print(f"warning      : {warning}")
+        elif result.get("status") == "invalid_query":
+            for err in result.get("errors") or []:
+                print(f"error        : {err}", file=sys.stderr)
+        else:
+            reason = (result.get("insufficient_reason") or {}).get("message") or "insufficient data"
+            print(f"reason       : {reason}")
+            print("ETA          : unavailable (nothing was estimated)")
+        print(f"generated_at : {result.get('generated_at')}")
+        for src in (result.get("data_sources") or {}).get("adapters") or []:
+            print(f"source       : {src.get('source')} path={src.get('path')} "
+                  f"files={src.get('files_scanned')} records_used={src.get('records_used')}")
+        for lim in result.get("limitations") or []:
+            print(f"limitation   : {lim}")
+    status = result.get("status")
+    if status == "invalid_query":
+        return EXIT_CONFIG
+    if status in ("ok", "insufficient_data"):
+        return EXIT_OK
+    return EXIT_RUN
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
@@ -364,6 +515,150 @@ def cmd_orphans(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _batch_budget_from_args(args: argparse.Namespace) -> Optional[dict]:
+    raw = {}
+    if getattr(args, "max_cases", None) is not None:
+        raw["max_cases"] = args.max_cases
+    if getattr(args, "per_case_timeout_s", None) is not None:
+        raw["per_case_timeout_s"] = args.per_case_timeout_s
+    if getattr(args, "max_total_wall_s", None) is not None:
+        raw["max_total_wall_s"] = args.max_total_wall_s
+    return raw or None
+
+
+def cmd_batch_run(args: argparse.Namespace) -> int:
+    """Plan/validate a batch offline; execute only with explicit approval.
+
+    Default (no --execute) is plan + preflight validation only: no solver
+    import/launch, no state file, no output directory writes.  Execution
+    requires a persisted immutable batch record (--out or an existing record
+    path) plus --approve --approved-by NAME or --approval-file PATH.
+    """
+    import json as _json
+
+    from cfdautopipe import batch_run as BR
+
+    budget_args = _batch_budget_from_args(args)
+    budget_override = None
+    json_mode = bool(getattr(args, "json", False))
+    prev_log_disable = logging.root.manager.disable
+    if json_mode:
+        # keep stdout a single JSON document (validation logs INFO lines)
+        logging.disable(logging.CRITICAL)
+    try:
+        if BR.is_batch_record_file(args.source):
+            record_path = Path(args.source).expanduser().resolve()
+            if getattr(args, "out", None) and Path(args.out).expanduser().resolve() != record_path:
+                raise BR.BatchError(
+                    "--out differs from the existing batch record path; refusing",
+                    code="record_path_mismatch")
+            record = BR.load_batch_record(record_path)
+            budget_override = budget_args
+        else:
+            out_arg = getattr(args, "out", None)
+            out_path = Path(out_arg).expanduser().resolve() if out_arg else None
+            if out_path is not None and out_path.exists():
+                existing = BR.load_batch_record(out_path)
+                fresh = BR.build_batch_record(args.source, budget=budget_args)
+                if existing.get("plan_sha256") != fresh.get("plan_sha256"):
+                    raise BR.BatchError(
+                        f"batch record already exists at {out_path} with a different plan; refusing to overwrite",
+                        code="record_conflict")
+                record = existing
+                record_path = out_path
+                budget_override = budget_args
+            else:
+                record = BR.build_batch_record(args.source, budget=budget_args)
+                record_path = out_path
+                if out_path is not None:
+                    BR.write_batch_record(record, out_path)
+        if args.execute and record_path is None:
+            raise BR.BatchError(
+                "--execute requires --out <batch_record.json> (or pass an existing batch record path)",
+                code="record_path_required")
+        result = BR.run_batch_record(
+            record_path if record_path is not None else record,
+            execute=bool(args.execute),
+            approve=bool(getattr(args, "approve", False)),
+            approved_by=getattr(args, "approved_by", None),
+            approval_ref=getattr(args, "approval_ref", None),
+            approval_file=getattr(args, "approval_file", None),
+            resume=bool(getattr(args, "resume", False)),
+            budget_override=budget_override if args.execute else None,
+        )
+    except BR.BatchError as exc:
+        if json_mode:
+            logging.disable(prev_log_disable)
+            print(_json.dumps(exc.to_dict(), ensure_ascii=False, indent=2))
+        else:
+            print(f"refused: [{exc.code}] {exc}", file=sys.stderr)
+            if isinstance(exc.details, list):
+                for item in exc.details[:20]:
+                    if isinstance(item, dict):
+                        print(f"  - [{item.get('code', 'error')}] {item.get('case_id') or ''} "
+                              f"{item.get('message', '')}", file=sys.stderr)
+                    else:
+                        print(f"  - {item}", file=sys.stderr)
+        return EXIT_CONFIG
+
+    if json_mode:
+        logging.disable(prev_log_disable)
+    if json_mode:
+        print(_json.dumps(result, ensure_ascii=False, indent=2))
+    elif not result.get("executed"):
+        validation = result.get("validation") or {}
+        print("=== CFDAutoPipe batch-run (plan/preflight only) ===")
+        print(f"batch_id    : {result.get('batch_id')}")
+        print(f"record      : {result.get('record_path') or '-'}")
+        print(f"plan_sha256 : {result.get('plan_sha256')}")
+        print(f"case_total  : {result.get('case_total')}")
+        print(f"status      : {result.get('status')}  validation_ok={validation.get('ok')}")
+        print(f"budget      : {_json.dumps(result.get('budget'), ensure_ascii=False)}")
+        for c in result.get("cases") or []:
+            print(f"  - {c.get('case_index')}. {c.get('case_id')} [{c.get('status')}] "
+                  f"yaml_sha256={str((c.get('yaml') or {}).get('sha256') or '')[:12]}... "
+                  f"inputs_sha256={str((c.get('inputs') or {}).get('sha256') or '')[:12]}... "
+                  f"-> {c.get('output_dir')}")
+            for reason in c.get("blocked_reasons") or []:
+                print(f"      blocked: {reason}")
+        for e in validation.get("errors") or []:
+            print(f"error: [{e.get('code')}] {e.get('case_id') or ''} {e.get('message')}",
+                  file=sys.stderr)
+        for w in validation.get("warnings") or []:
+            print(f"warning: [{w.get('case_id') or ''}] {w.get('message')}", file=sys.stderr)
+        if result.get("blocked_cases"):
+            print(f"blocked_cases (not in executable list): {len(result['blocked_cases'])}")
+        print("no solver started. To execute (still needs explicit user approval of the real run): "
+              "--execute --approve --approved-by <name> [--approval-ref REF] or --approval-file FILE")
+    else:
+        print("=== CFDAutoPipe batch-run ===")
+        print(f"batch_id    : {result.get('batch_id')}")
+        print(f"status      : {result.get('status')}  ok={result.get('ok')}  "
+              f"case_total={result.get('case_total')}")
+        print(f"record      : {result.get('record_path')}")
+        print(f"state       : {result.get('state_path')}")
+        print(f"approval    : {((result.get('approval') or {}).get('approved_by'))} "
+              f"ref={((result.get('approval') or {}).get('approval_ref'))}")
+        for c in result.get("cases") or []:
+            extra = (" reason=" + str(c.get("not_run_reason"))) if c.get("not_run_reason") else ""
+            if c.get("resumed"):
+                extra += " (resumed: skipped completed)"
+            print(f"  - {c.get('case_index')}. {c.get('case_id')} [{c.get('status')}] "
+                  f"success={c.get('success')} elapsed_s={c.get('elapsed_s')}{extra}")
+            if c.get("message") and c.get("status") not in ("completed",):
+                print(f"      {str(c.get('message'))[:300]}")
+    if not result.get("executed"):
+        return EXIT_OK if result.get("ok") else EXIT_CONFIG
+    status = str(result.get("status") or "")
+    if result.get("interrupted") or status == "cancelled":
+        return EXIT_INTERRUPT
+    if status == "aborted_env_error":
+        return EXIT_ENV
+    if status == "completed" and result.get("ok"):
+        return EXIT_OK
+    return EXIT_RUN
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cfdautopipe", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -409,6 +704,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="report language override for the optional auto-report "
              "(default: report.language from YAML, else zh)",
     )
+    p_run.add_argument(
+        "--approve", action="store_true",
+        help="record a per-run approval bound to this YAML/config/budget "
+             "(requires --approved-by; does not bypass any operator gate)")
+    p_run.add_argument(
+        "--approved-by", default=None,
+        help="approver identity recorded with --approve (caller-declared, not SSO)")
+    p_run.add_argument(
+        "--approval-ref", default=None,
+        help="optional approval reference/ticket recorded with --approve")
+    p_run.add_argument(
+        "--approval-file", default=None,
+        help="verified approval JSON (from `approve-run`) bound to this exact "
+             "YAML/effective config/budget; cannot be combined with --approve")
     p_run.set_defaults(func=cmd_run)
 
     p_demo = sub.add_parser("demo", help="run the bundled example end-to-end")
@@ -493,6 +802,95 @@ def build_parser() -> argparse.ArgumentParser:
     p_orphans = sub.add_parser(
         "orphans", help="list leftover Fluent processes (does not kill them)")
     p_orphans.set_defaults(func=cmd_orphans)
+
+    p_batch = sub.add_parser(
+        "batch-run", aliases=["run-batch"],
+        help="plan/validate a multi-case batch offline; execute only with explicit approval")
+    p_batch.add_argument(
+        "source",
+        help="study bundle directory (with plan.json), plan.json, batch manifest JSON, "
+             "or an existing immutable batch record JSON")
+    p_batch.add_argument(
+        "--out", default=None,
+        help="immutable batch record JSON to create (exclusive; never overwritten); "
+             "required for --execute unless source is an existing batch record")
+    p_batch.add_argument(
+        "--execute", action="store_true",
+        help="execute sequentially through the existing service.execute path "
+             "(requires explicit approval; default is plan/preflight only)")
+    p_batch.add_argument(
+        "--approve", action="store_true",
+        help="explicit approval for this execution (must be combined with --approved-by unless --approval-file supplies it)")
+    p_batch.add_argument(
+        "--approved-by", default=None,
+        help="approver identity recorded in the batch state (required with --approve)")
+    p_batch.add_argument(
+        "--approval-ref", default=None,
+        help="optional approval reference / ticket recorded in the batch state")
+    p_batch.add_argument(
+        "--approval-file", default=None,
+        help="JSON approval file with approved_by and optional batch_id/record_sha256/plan_sha256 binding")
+    p_batch.add_argument(
+        "--resume", action="store_true",
+        help="resume an existing batch state; refuses on any plan/YAML/mesh/inputs hash mismatch")
+    p_batch.add_argument("--max-cases", type=int, default=None,
+                         help="budget cap: only cases with case_index <= N may start")
+    p_batch.add_argument("--per-case-timeout-s", type=float, default=None,
+                         help="per-case wall timeout budget (cooperative: caps solve.stall_timeout_sec and is checked per case)")
+    p_batch.add_argument("--max-total-wall-s", type=float, default=None,
+                         help="invocation wall budget; no further cases start once exceeded")
+    p_batch.add_argument("--json", action="store_true", help="print only the structured JSON result")
+    p_batch.set_defaults(func=cmd_batch_run)
+
+    p_approve = sub.add_parser(
+        "approve-run",
+        help="write a verifiable per-run approval JSON bound to one YAML/config/budget (no solver)")
+    p_approve.add_argument("yaml", help="path to simulation YAML")
+    p_approve.add_argument("--approved-by", required=True,
+                           help="approver identity to record (caller-declared, not SSO)")
+    p_approve.add_argument("--out", required=True,
+                           help="approval JSON file to create (refuses to overwrite unless --force)")
+    p_approve.add_argument("--approval-ref", default=None,
+                           help="optional approval reference/ticket")
+    p_approve.add_argument("--source", choices=["cli", "user_conversation"], default="cli",
+                           help="declared approval source (default: cli)")
+    p_approve.add_argument("--timeout-s", type=float, default=None,
+                           help="optional timeout budget to bind (needed when an MCP caller verifies with timeout_s)")
+    p_approve.add_argument("--force", action="store_true",
+                           help="overwrite an existing approval file")
+    p_approve.set_defaults(func=cmd_approve_run)
+
+    p_est = sub.add_parser(
+        "estimate-runtime",
+        help="offline/read-only historical runtime estimate (no solver, no ETA guarantee)")
+    p_est.add_argument("--yaml", default=None,
+                       help="derive query conditions from a simulation YAML (read-only canonical load)")
+    p_est.add_argument("--scope", choices=["run", "solve", "postprocess"], default=None,
+                       help="which recorded scope to estimate (default: run)")
+    p_est.add_argument("--dimension", choices=["2d", "3d"], default=None)
+    p_est.add_argument("--time-model", dest="time_model",
+                       choices=["steady", "transient"], default=None)
+    p_est.add_argument("--solver-model", dest="solver_model", default=None,
+                       help="e.g. pressure-based or density-based-implicit")
+    p_est.add_argument("--turbulence-model", dest="turbulence_model", default=None,
+                       help="recorded turbulence/viscosity model label, e.g. laminar")
+    p_est.add_argument("--iterations", type=int, default=None)
+    p_est.add_argument("--iterations-tolerance", dest="iterations_tolerance",
+                       type=float, default=None,
+                       help="relative iterations tolerance (default 0.25; also at least 1 iteration)")
+    p_est.add_argument("--ignore-iterations", action="store_true",
+                       help="do not filter by iteration count (even if --yaml supplied one)")
+    p_est.add_argument("--case-sha256", dest="case_sha256", default=None)
+    p_est.add_argument("--mesh-sha256", dest="mesh_sha256", default=None)
+    p_est.add_argument("--min-samples", dest="min_samples", type=int, default=3,
+                       help="minimum matched samples required before any statistics/estimate (>=2)")
+    p_est.add_argument("--include-diagnostic", action="store_true",
+                       help="include diagnostic-only/smoke runs (kept flagged; excluded by default)")
+    p_est.add_argument("--root", action="append", default=[],
+                       help="data directory to scan (repeatable; default: repo data/)")
+    p_est.add_argument("--json", action="store_true",
+                       help="print only the structured JSON result")
+    p_est.set_defaults(func=cmd_estimate_runtime)
 
     return parser
 
