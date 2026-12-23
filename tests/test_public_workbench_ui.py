@@ -115,7 +115,11 @@ REQUIRED_BROWSER_CHECKS = (
     "no_legacy_terms_in_rendered_dom",
     "knowledge_tab_renders_search_and_preflight",
     "knowledge_map_tab_renders_without_error",
+    "knowledge_map_public_allowlist_and_path_redaction",
+    "no_non_public_map_requests",
     "artifacts_environment_tab_renders_catalog",
+    "overview_artifacts_hide_private_records_and_local_paths",
+    "job_detail_hides_raw_logs_ops_and_paths",
     "no_legacy_api_requests",
     "english_locale_help_text",
     "english_fallback_copy",
@@ -444,32 +448,42 @@ _HARNESS_HTML = r"""<!doctype html>
       { id: 'mesh_preflight', status: 'done', duration_s: 0.4 },
       { id: 'setup', status: 'done', duration_s: 0.3 },
       { id: 'initialize', status: 'done', duration_s: 0.2 },
-      { id: 'iterate', status: 'running', started_at: NOW, progress: { kind: 'determinate', current: 3, target: 10 } }
+      { id: 'iterate', status: 'running', started_at: NOW, progress: { kind: 'determinate', current: 3, target: 10 },
+        message: 'PRIVATE_STAGE_MARKER', technical_ops: ['PRIVATE_OP_MARKER'] }
     ],
     artifacts: [{ id: 'result', label: '结果摘要', kind: 'result', status: 'pending' }],
     artifacts_summary: { ready: 0, pending: 1, failed: 0 },
-    cleanup: { status: 'pending', cleanup_ok: null, residue_count: 0 },
+    cleanup: { status: 'pending', cleanup_ok: null, residue_count: 0, note: 'see E:/qa_private/cleanup.log' },
     report: { status: 'not_requested' }, postprocess: { status: 'not_run' },
-    log_tail: { lines: ['qa fixture line 1', 'qa fixture line 2'], truncated: false },
+    log_tail: { lines: ['log at E:/qa_private/run.log PRIVATE_LOG_MARKER'], truncated: false },
     warnings_count: 0, warnings: []
   };
   function fixture(path) {
     if (path.indexOf('/api/jobs/') === 0) return { ok: true, job: job };
     if (path.indexOf('/api/jobs') === 0) return { ok: true, jobs: [job], reporting: { enabled: true, live_progress: true }, next_cursor: null };
     if (path.indexOf('/api/overview') === 0) return { ok: true, time: NOW,
-      environment: [{ version: '2025 R1', root: '/opt/ansys', workbench: null, fluent: null }],
-      knowledge: { verified_sources: 1, sources: 1, verified_evidence: 1, evidence: 1, topics: ['示例主题'] },
+      data_root: 'E:/qa_private/data', api_root: 'E:/qa_private/repo',
+      environment: [{ version: '2025 R1', root: 'E:/qa_private/ansys', workbench: null, fluent: null }],
+      knowledge: { verified_sources: 1, sources: 1, verified_evidence: 1, evidence: 1, topics: ['PRIVATE_TOPIC_MARKER'] },
       storage: [{ drive: 'C:', free_gb: 100, total_gb: 200 }],
-      runs: { ok: true, total: 1, runs: [{ time: '2026-01-01 00:00', name: '公开示例记录', success: true, CD: 0.315, CL: 0.112, iterations: 3 }] } };
+      runs: { ok: true, total: 1, runs: [{ time: '2026-01-01 00:00', name: 'PRIVATE_RECORD_MARKER', message: 'private record message', success: true, CD: 0.315, CL: 0.112, iterations: 3 }] } };
     if (path.indexOf('/api/examples') === 0) return { ok: true, examples: [{ path: 'examples/workbench_preflight_demo.yaml', preflight_ok: true }] };
-    if (path.indexOf('/api/artifacts') === 0) return { ok: true, total_groups: 1, shown: 1,
-      totals: { project_runs: 1, output_dirs: 1, ansr_runs: 0 }, roots: [],
+    if (path.indexOf('/api/artifacts') === 0) return { ok: true, total_groups: 2, shown: 2,
+      totals: { project_runs: 1, output_dirs: 1 }, roots: [{ root: 'E:/qa_private' }],
       recent: [{ id: 'qa_artifact_1', path: 'qa/public_demo_result', modified: '2026-01-01 00:00', status: 'done',
         file_counts: { mesh_or_solution: 1, validation: 1 },
         files: [{ name: 'summary.json', kind: 'validation', size_bytes: 123 }],
-        metrics: { CD: 0.315, CL: 0.112, iterations: 3, units: '1' } }] };
-    if (path === '/api/knowledge/maps') return { ok: true, maps: [{ id: 'internal_v0', short_title: '公开示例地图', node_count: 0, edge_count: 0, available: true }] };
-    if (path.indexOf('/api/knowledge/maps/') === 0) return { ok: true, nodes: [], edges: [] };
+        metrics: { CD: 0.315, CL: 0.112, iterations: 3, units: '1', private_flag: true, private_metric: 'private_value' } },
+        { id: 'qa_artifact_2', path: 'E:/qa_private/runs/secret_run', modified: 'not-a-path', status: 'private_status',
+          file_counts: { validation: 1 }, files: [{ name: 'E:/qa_private/secret_summary.json', kind: 'validation', size_bytes: 45 }],
+          metrics: { CD: 0.5, private_ignored: 'private_value2' } }] };
+    if (path === '/api/knowledge/maps') return { ok: true, maps: [
+      { id: 'public_demo', short_title: '公开示例地图', node_count: 1, edge_count: 0, available: true },
+      { id: 'private_demo', short_title: 'PRIVATE_MAP_MARKER', node_count: 5, edge_count: 5, available: true }] };
+    if (path === '/api/knowledge/maps/public_demo') return { ok: true, title: '公开示例地图', nodes: [
+      { id: 'n1', label: '公开节点', kind: 'concept', kind_label: '概念', status: 'documented', status_label: '已记录',
+        summary: 'see E:/qa_private/doc.md', source_paths: ['E:/qa_private/doc.md', 'knowledge/problems/demo.md', 'docs/private/secret.md'] }], edges: [] };
+    if (path.indexOf('/api/knowledge/maps/') === 0) return { ok: false, message: 'non-public map must not be requested' };
     if (path.indexOf('/api/knowledge') === 0) return { ok: true, results: [], aliases_applied: [] };
     if (path.indexOf('/api/preflight') === 0) return { ok: true, path: '', errors: [], warnings: [] };
     if (path.indexOf('/api/health') === 0) return { ok: true };

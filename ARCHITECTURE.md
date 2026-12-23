@@ -128,11 +128,11 @@
 
 ## 8. 已知边界（截至 2026-12-23）
 
-- 路线 A 的 PyGeometry/PyPrimeMesh 只有 **planning-only** 适配骨架；真实几何/网格/Fluent 回读尚未执行，需用户批准。
+- PyGeometry/PyPrimeMesh 的自动建域/画网格适配只有 **planning-only** 骨架；真实几何/网格/Fluent 回读尚未执行，需用户批准。
 - 实时流场探针、批量执行、逐次批准/耗时估算已完成离线/mock 验证；真实 Fluent 多工况尚未运行。
 - `approved_by` 是调用者声明，不是 SSO/证书/密码学签名；当前不是“无批准绝对无法运行”的硬门。
-- 核心仍保留少量历史 ANSR/ARL/DSH 常量/文案；公开 UI、README、知识库已清理，脱敏扫描非 blocker。
-- 在线 API/Qwen4 切换、气动优化器/DOE、NWPU 模板独立 QA 等仍属后续工作。
+- 核心仍保留少量历史兼容常量/文案；公开 UI、README、知识库已清理，脱敏扫描非 blocker。
+- 在线 API/Qwen4 切换、气动优化器/DOE、NWPU 模板独立复核等仍属后续工作。
 
 ## 9. 新增代码放哪里
 

@@ -1,0 +1,226 @@
+# Example run figures / 运行结果示例图
+
+This directory contains four diagnostic figures copied **byte-for-byte** from
+actual recorded runs. Only the filenames were changed to descriptive,
+public-facing names; the image data and embedded metadata were not edited,
+re-plotted or simulated.
+
+本目录收录 4 张来自已有真实运行记录的诊断图，仅重命名为公开的描述性文件名；
+图像字节与内嵌元数据均未改动，未重绘、未修饰、未伪造数据。这些图用于说明
+CFDAutoPipe 工作流如何保留残差、力历史与统计窗口证据，**不是验证级
+（validation-grade）结果**，也不构成设计、验收或认证依据。
+
+Source run labels below are relative identifiers of the recorded runs, not
+paths in the public repository. Raw solver files, case binaries, exported CSV
+data and third-party report material are not included here.
+
+## Licence and use / 许可证与使用
+
+Unless a file states otherwise, these figures and this README are documentation
+content licensed under **CC-BY-4.0** (Copyright (C) 2026 PolarisRen;
+attribution: *CFDAutoPipe contributors, maintainer: PolarisRen*). See
+[CONTENT_LICENSE.md](../../CONTENT_LICENSE.md). You may share and adapt them
+with attribution and an indication of changes.
+
+除非另有说明，本目录图片与本说明按 **CC-BY-4.0** 许可（署名：*CFDAutoPipe
+contributors，维护者 PolarisRen*），详见
+[CONTENT_LICENSE.md](../../CONTENT_LICENSE.md)。转载或改编请署名并注明修改。
+
+**Do not** present these figures as validated, iteratively converged,
+grid-independent, or certified results. Third-party names and trademarks remain
+the property of their owners; no commercial solver, licence file or solver
+output archive is redistributed here.
+
+**不得**将这些图表表述为已验证、已迭代收敛、网格无关或可认证的结果。第三方
+名称与商标归各自权利人所有；本目录不重新分发商业求解器、许可证文件或求解器
+输出归档。
+
+## Integrity summary / 完整性一览
+
+All four files are 8-bit RGBA PNGs at 11,811 px/m (about 300 dpi). Their only
+non-image metadata is the standard Matplotlib `Software` text field; no host
+paths, usernames, EXIF or custom text chunks are embedded.
+
+| Public file | Pixels (W x H) | Bytes | SHA-256 |
+|---|---:|---:|---|
+| `cylinder_re100_force_history.png` | 3214 x 1864 | 336,777 | `c53ad5c5c5a344878e67511ff9db0e508fb4f23d0e9776b9b6c06183aad97c0b` |
+| `cylinder_re100_primary_window.png` | 3154 x 1684 | 301,327 | `460cca67ca1588cdd44a39df8a9f5be7731e92e34a0d0590941f20cf4cd75fdb` |
+| `cylinder_re100_residual_history.png` | 3184 x 1384 | 242,133 | `c4c770b7fd33470eba04dead31b06422553e61718fd3283cd556e6c5d111f806` |
+| `suboff_sway_diagnostics.png` | 3334 x 1414 | 319,089 | `44f4ee25a7477e34d60f3c71f46068f2fd2aebf1c9835f08334307b5a67d8157` |
+
+The SHA-256 values match the recorded source evidence manifests and the
+working-run reports. Each public file is byte-identical to its source image.
+公开副本与来源图逐字节一致，SHA-256 与来源证据清单及对应运行报告记录一致。
+
+---
+
+## 1. 2D cylinder Re = 100: lift and drag histories
+
+![Lift and drag histories for the 2D cylinder at Re = 100, with the primary two-cycle window shaded](cylinder_re100_force_history.png)
+
+- **Provenance / 来源**: run record `route_2d/cylinder_re100/workflow_saturation`,
+  analysis v3 evidence; source file `fig2_force_history_v3.png`.
+- **Physical quantities / 物理量**: lift coefficient `C_L(t)` in panel (a) and
+  drag coefficient `C_D(t)` in panel (b) for two-dimensional laminar flow past a
+  circular cylinder at `Re = 100` (`D = 1 m`, `U = 1 m/s`, density
+  `1 kg/m^3`, dynamic viscosity `0.01 Pa s`). The record spans `0.05-90.0 s`
+  at `dt = 0.05 s` (1,800 samples): a 600-step trial to `t = 30 s` followed by
+  a 1,200-step restart. The restart at `t = 30 s` is marked by a vertical
+  dashed line.
+- **Window and status / 统计窗与状态**: the shaded primary two-cycle window is
+  `75.352-87.303 s`. The plot marks the primary-window `C_L` mean as `0.0026`
+  and its mean +/- RMS as `0.2352` (precise values `0.00259` and `0.23516`),
+  and the primary-window `C_D` mean as `1.3689` (precise `1.36891`).
+  Non-overlapping 5 s windows show the lift half peak-to-peak amplitude
+  approaching a quasi-periodic plateau after about 55-60 s, while the 5 s mean
+  drag still drifts upward (1.36046 in 55-60 s to 1.37069 in 85-90 s, +0.75%).
+- **Limits / 边界**: the visible plateau is an observation from this record,
+  not proof of asymptotic saturation or iterative convergence. The run used a
+  single unstructured triangular mesh of about 125,356 elements (quoted from
+  the configuration record), with no boundary-layer prism layers, and a single
+  time step; no grid-, time-step- or domain-independence study is available.
+  The results are preliminary and exploratory, not quantitatively validated.
+
+中文说明：图为 `Re = 100` 二维层流圆柱绕流的升力系数（a）与阻力系数（b）
+时程，含 `t = 30 s` 重启标记与阴影标出的主双周期统计窗
+`75.352-87.303 s`。约 55-60 s 后升力幅值趋于准周期平台，但 5 s 平均阻力
+仍在缓慢上漂（55-60 s 的 1.36046 到 85-90 s 的 1.37069，约 +0.75%）。
+该图仅为单网格、单时间步的初步观测，平台不是渐近饱和或收敛证明；结果不是
+验证级。
+
+## 2. 2D cylinder Re = 100: primary integer-cycle window
+
+![Enlarged lift and drag samples inside the primary two-cycle window](cylinder_re100_primary_window.png)
+
+- **Provenance / 来源**: same run record, analysis v3 evidence; source file
+  `fig4_primary_window_v3.png`.
+- **Physical quantities / 物理量**: enlarged `C_L(t)` (a) and `C_D(t)` (b)
+  samples inside the primary two-cycle window. The window contains **239
+  samples** at `dt = 0.05 s` (sample times `75.40-87.30 s`) and spans two
+  complete shedding cycles, from the zero-upward crossing at `75.352 s` to the
+  next-but-one crossing at `87.303 s`.
+- **Window and status / 统计窗与状态**: in this window the mean drag coefficient
+  is `1.36891` (pressure contribution `1.01245`, viscous `0.35646`); the mean
+  lift is `0.00259`; the lift RMS about its mean is `0.23516`; the lift half
+  peak-to-peak amplitude `(max C_L - min C_L)/2` is `0.33304`; the mean period
+  is `5.97527 s`, giving `St = 0.16736`. The figure marks `C_L` mean `0.00259`,
+  mean +/- RMS `0.23516`, and `C_D` mean `1.36891`. The integer-cycle window
+  avoids phase-dependent bias from truncating a partial cycle; changing the
+  window shifts mean drag and half peak-to-peak amplitude by less than 0.1%
+  in the source sensitivity check, while lift RMS is more window-sensitive.
+- **Limits / 边界**: these are single-mesh, single-time-step, preliminary
+  values, not validated reference data or acceptance criteria. A small
+  non-zero mean lift is a finite-window mean of an oscillating signal; it does
+  not mean the flow is steady or that instantaneous lift is zero. Any
+  comparison with literature or project-record values in the source report is
+  descriptive only, not a validation error estimate or pass/fail criterion.
+
+中文说明：图为同一圆柱算例主整数周期窗内放大的升力、阻力样本（239 点，
+覆盖两个完整周期）。窗内平均阻力 1.36891、升力 RMS 0.23516、升力半峰峰值
+0.33304、平均周期 5.97527 s（`St = 0.16736`）。这些是单网格、单时间步的
+初步统计量，对不同窗口选择存在敏感性，不是验证级参考值，也不能用于验收或
+设计结论。
+
+## 3. 2D cylinder Re = 100: residual histories in the restarted segment
+
+![Inner-iteration residuals during the restarted segment, with continuity above the 1e-5 criterion](cylinder_re100_residual_history.png)
+
+- **Provenance / 来源**: same run record, analysis v3 evidence; source file
+  `fig1_residual_history_v3.png`.
+- **Physical quantities / 物理量**: inner-iteration residuals (log scale) for
+  continuity, x-velocity and y-velocity against physical time during the
+  restarted segment `30.05-90.0 s` (1,200 time steps, 20 inner iterations per
+  step). The dashed red line is the `1e-5` convergence criterion. Final values
+  printed on the plot are continuity `0.00078362` (`7.8362e-4`), x-velocity
+  `1.54e-8` and y-velocity `1.45e-8`.
+- **Window and status / 统计窗与状态**: both velocity residuals remain near
+  `1e-8`, below the criterion. The continuity residual ranges from
+  `7.1588e-4` to `9.9997e-4` and **never falls below `1e-5`**; its final value
+  is about 78.4 times the threshold. The solver record reports
+  `converged = false`, state `not_converged` and a warning quality status; the
+  mass-flow/mass-conservation checks are recorded as not run. Execution did
+  complete all planned steps to `t = 90.0 s`, but that is not iterative
+  convergence.
+- **Limits / 边界**: passing velocity residuals do not offset the non-converged
+  continuity equation, and a force plateau is not a substitute for residual
+  convergence. This is the main caveat on every other figure here: the force
+  histories and window statistics are post-processed from a preliminary,
+  non-converged record and are not validation-grade.
+
+中文说明：图为重启段（30.05-90.0 s，1200 个时间步）连续性、x 与 y 方向速度的
+内迭代残差。速度残差约 1e-8，低于 1e-5 判据；连续性残差始终在
+7.16e-4–1.00e-3 之间，从未低于 1e-5（末值 7.8362e-4，约为判据的 78.4 倍）。
+求解记录为 `converged = false`、`not_converged` 且质量状态为 warning，质量
+流量/守恒检查记为未运行。算到 `t = 90 s` 只表示执行完成，不等于迭代收敛；
+这是本目录所有力系数与统计窗口图的共同限制。
+
+## 4. SUBOFF sway: offline Y/N regression diagnostics
+
+![Offline regression diagnostics for the Y channel and the blocked N channel](suboff_sway_diagnostics.png)
+
+- **Provenance / 来源**: offline sway post-processing record
+  `added_mass_3d/work/offline_sway`, analysis v2 evidence (2026-12-21);
+  source file `v2_evidence/fig1_sway_regressions_v2.png`. The figure was
+  produced purely by offline post-processing of two existing exported monitor
+  CSVs, `hd1.csv` (header `FZ Monitor (N)`) and `hd2.csv` (header
+  `NY Monitor (N-m)`). No solver was started, no new simulation was run, and
+  no original data were changed.
+- **Physical quantities / 物理量**: panel (a), Y channel: 4-frequency
+  last-complete-cycle regression of `Y_a,report = -A_sin(hd1)` in N against
+  `x = -a*omega^2` in m/s^2 at `0.2, 0.25, 0.3125` and `0.4 Hz`. The
+  with-intercept OLS slope is `-627.56 kg` (`R^2 = 0.999995`, intercept
+  `+29.36 N`); the zero-intercept OLS slope is `-649.53 kg`
+  (`R^2 = 0.99846`). Panel (b), N channel: the raw `+hd2` 4-frequency
+  `N_a` points regress with intercept to `-7.11 kg m` (`R^2 = 0.855`); an
+  overall sign flip is shown as a sensitivity only (`+7.11 kg m`, same
+  `R^2`), and five `Nv` values from the project-record main report table 7
+  are overlaid for comparison only (their sign convention is not unified).
+- **Status and limits / 状态与边界**: **offline diagnostic only, not
+  independent validation, verification, design input or acceptance evidence.**
+  The Y-channel calculation assumes, without independent confirmation, that
+  `FZ Monitor` is the lateral force Y, that `Y_report = -hd1`, and that the
+  CSV physical-time origin stays aligned with the harmonic motion phase; if
+  any assumption fails, the conditional Y comparison is invalid. Under the
+  stated conventions, the with-intercept Y slope magnitude differs from the
+  project-record table 9 simulation value (`627.2592 kg`) by `+0.048%`, but
+  this is a conditional numerical reproduction, not a robust or validated
+  result: the zero-intercept variant differs by `+3.55%`, and single-frequency
+  `Y'_vdot` magnitude declines by about `6.5%` from 0.2 to 0.4 Hz. The N
+  channel is **blocked / unresolved**: the raw slope magnitude is only `15.7%`
+  of the transcribed reference magnitude `45.2993 kg m`, and sign reversal
+  does not fix the mismatch. Monitor physical identities, axes, reference
+  centers and signs remain unconfirmed, so `lambda26` must not be used for
+  acceptance or any quantitative conclusion. `0.4 Hz` is included only as a
+  boundary case (4.72 effective cycles); `0.5 Hz` has only 2.17 cycles and is
+  excluded from the main regression (sensitivity only); a separate 0.25 Hz,
+  1.51-cycle segment is also excluded. `R^2 = 0.999995` only says four points
+  are nearly collinear, not that the model or assumptions are correct.
+
+中文说明：图为 SUBOFF 横荡算例的离线后处理诊断，只读取既有的两路监测 CSV，
+未启动求解器。左图 Y 通道四频末周期回归：带截距斜率 -627.56 kg
+（`R^2 = 0.999995`），零截距敏感性 -649.53 kg（`R^2 = 0.99846`）。带截距时
+幅值与项目记录表 9 仿真行的 +0.048% 差异，是在 `FZ Monitor` 就是横向力 Y、
+`Y_report = -hd1` 且 CSV 时间原点与运动相位对齐等未独立确认假设下的**条件性
+数值复现**；零截距差异达 +3.55%，单频 `Y'_vdot` 幅值从 0.2 到 0.4 Hz 下降约
+6.5%，因此不能称为稳健结果或独立验证。右图 N 通道为**阻塞项**：原始 `+hd2`
+带截距斜率为 -7.11 kg·m（`R^2 = 0.855`），幅值仅为所转录参考值的 15.7%；
+整体反号不改变幅值与 `R^2`，不能修复失配；叠加的主报告表 7 五点仅作对照，
+其符号约定未统一。监测器的物理身份、轴、参考中心与符号未闭合前，`lambda26`
+不得用于验收或任何定量结论。0.4 Hz 仅为边界纳入，0.5 Hz 截断点与 0.25 Hz
+短段（1.51 周期）均被排除出主回归。本图不是验证级证据。
+
+---
+
+## Scope reminder / 范围提醒
+
+These figures illustrate how the workflow preserves residual, force-history and
+windowed-statistic evidence from real runs. They do not imply grid independence,
+time-step independence, iterative convergence, experimental agreement or
+acceptance. For the two-dimensional cylinder, the single-mesh record is
+preliminary and its continuity residual does not meet the stated criterion; for
+the sway study, only offline post-processing diagnostics are shown, with the N
+channel still blocked.
+
+这些图仅说明工作流如何保留真实运行中的残差、力历史与窗口统计证据，不代表
+网格无关、时间步无关、迭代收敛、与实验一致或通过验收。二维圆柱为单网格初步
+记录，连续性残差未达判据；横荡图仅为离线后处理诊断，N 通道仍为阻塞项。

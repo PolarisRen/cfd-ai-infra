@@ -21,7 +21,6 @@ window.__ModuleLoader__.load({
       "offlineHint": "只读服务未启动。可在仓库执行 python -m cfdautopipe.workbench_api；宿主启动后插件会自动尝试拉起。",
       "envTitle": "ANSYS 环境",
       "version": "版本",
-      "root": "安装根",
       "envNone": "未检测到 ANSYS 安装",
       "kbTitle": "证据知识库",
       "sources": "已核验来源",
@@ -52,14 +51,7 @@ window.__ModuleLoader__.load({
       "pfBlockedNote": "仅演示配置结构；实际求解前仍需确认真实 zone/边界名。",
       "storageTitle": "本地存储水位",
       "storageFree": "可用",
-      "dataRoot": "模型/大数据根目录",
-      "runsTitle": "近期运行记录",
-      "runsTotal": "记录库总数",
-      "runsNone": "暂无运行记录。",
-      "runsError": "运行记录读取失败",
       "examplesError": "示例列表读取失败",
-      "runsOkRecorded": "ok（记录）",
-      "runsNote": "说明：该区来自历史记录库汇总，包含计划或其它记录；绿色 ok 仅表示记录标记 success，不等同于真实求解成功或收敛。请以任务详情、证据与产物记录为准。",
       "artsTitle": "已有 CFD 运行与产物",
       "artsTotals": "项目运行",
       "artsOutput": "输出目录",
@@ -72,14 +64,8 @@ window.__ModuleLoader__.load({
       "artsInvalid": "校验未通过",
       "artsFiles": "文件",
       "artsNote": "只读列出生成的运行/产物目录与关键摘要；env_snapshot、设置文件、私有日志与含敏感词的文件不会展示。",
-      "artsAccepted": "已验收 · 有界参考（未严格收敛）",
-      "artsAcceptanceUnverified": "验收记录未通过复核",
-      "artsFileFailed": "文件哈希/大小复核失败",
-      "artsCaveats": "带限制说明的记录（未严格收敛）",
-      "topicsExpand": "共 {n} 个主题 · 展开全部",
-      "topicsCollapse": "收起主题",
-      "topicsMore": "… 另有 {n} 个主题已折叠",
-      "topicsScrollHint": "已全部展开（限高滚动查看）",
+      "artsRecorded": "已记录",
+      "artsPathHidden": "本地路径已隐藏",
       "tabTasks": "运行进度",
       "tabArchive": "验证归档",
       "tabKnowledge": "知识与预检",
@@ -251,7 +237,6 @@ window.__ModuleLoader__.load({
       "detailWhatHappened": "发生了什么",
       "detailWhatDidNotHappen": "尚未发生 / 未完成",
       "detailErrorCode": "错误码 / 原始阶段",
-      "detailRawMessage": "脱敏后的原始错误摘录",
       "detailNextSteps": "建议的下一步",
       "detailCopyError": "复制错误摘要",
       "detailCopySummary": "复制结果摘要",
@@ -263,7 +248,6 @@ window.__ModuleLoader__.load({
       "detailCopied": "已复制",
       "detailTimelineTitle": "阶段时间线",
       "detailTimelineCurrent": "当前阶段",
-      "detailTechnicalDetails": "专业细节（内部步骤）",
       "detailNoStages": "尚无可显示的阶段记录（等进度上报或查看最终结果）。",
       "detailNotRunStage": "未运行",
       "detailStageFailed": "失败",
@@ -363,10 +347,6 @@ window.__ModuleLoader__.load({
       "detailPostprocessTitle": "后处理 / 派生（独立）",
       "detailPostprocessNotRun": "未运行",
       "detailPostprocessOther": "状态：{s}",
-      "detailLogTitle": "日志尾部（只读、脱敏、最多 40 行）",
-      "detailLogCopy": "复制日志尾部",
-      "detailLogUnavailable": "没有可用的脱敏日志尾部。",
-      "detailLogNote": "只显示最后最多 40 行并已去除 ANSI/控制字符、敏感字段与绝对路径；不是完整日志或下载接口。",
       "detailHelpTitle": "等待时，你可以做什么？",
       "detailHelp1": "这个页面可以保持打开；关掉再回来，会从持久化/最终结果恢复。",
       "detailHelp2": "心跳超时只表示“状态未知”，不是失败或 100%。",
@@ -399,7 +379,6 @@ window.__ModuleLoader__.load({
       "unavailableTitle": "暂时读取不到",
       "envUnavailable": "暂时读取不到环境信息",
       "kbUnavailable": "暂时读取不到知识库摘要",
-      "runsUnavailable": "暂时读取不到运行记录",
       "artifactsUnavailable": "暂时读取不到产物目录",
       "partialHealth": "部分服务不可用",
       "checkingHealth": "正在连接只读服务…",
@@ -429,7 +408,7 @@ window.__ModuleLoader__.load({
       "copyJobId": "复制任务 ID",
       "archiveSubtitle": "这里保留只读的验证归档入口与限制说明：先看任务详情与产物证据，再按需核对限制。本页只读，不追加迭代或启动求解。",
       "knowledgeSubtitle": "先查已经核验过的证据，再决定下一步。检索只读、不修改知识库；YAML 预检只检查配置结构，不启动求解。",
-      "assetsSubtitle": "查看生成的产物目录、ANSYS 环境、知识库概览与运行记录。仅展示白名单内的只读信息，不提供文件下载或计算操作。",
+      "assetsSubtitle": "查看生成的产物目录、ANSYS 环境与知识库概览。仅展示公开白名单内的只读元数据，不提供文件下载或计算操作。",
       "footerTitle": "可复现验证工作台",
       "footerReadOnly": "本页只展示运行进度、证据与结果，不能启动、暂停、重试、删除任务或修改方案；这些操作与方案批准都在对话里由你确认后完成。",
       "footerAboutTitle": "数据与边界",
@@ -495,7 +474,7 @@ window.__ModuleLoader__.load({
       "resNut": "湍流黏性",
       "kbTrustExternal": "外部一手文献",
       "kbTrustVendor": "厂商一手文档",
-      "kbTrustInternal": "内部规则/记录",
+      "kbTrustInternal": "项目规则/说明",
       "kbTrustSecondary": "二手资料",
       "kbConfidence": "置信度",
       "kbScope": "适用范围",
@@ -503,7 +482,7 @@ window.__ModuleLoader__.load({
       "kbExcerpt": "查看出处与定位",
       "kbCopyId": "复制 ID",
       "kbClear": "清空检索词",
-      "kbScopeNote": "检索范围：knowledge/ 已核验证据（外部一手文献、厂商文档、内部规则）；未核验线索不会返回。",
+      "kbScopeNote": "检索范围：knowledge/ 已核验证据（外部一手文献、厂商文档、项目规则）；未核验线索不会返回。",
       "kbSortNote": "按相关度排序",
       "kbNoCitation": "无引用信息",
       "kbClaimFallback": "（该条目未提供结论摘要，请展开出处核对原文。）",
@@ -527,8 +506,8 @@ window.__ModuleLoader__.load({
       "focusReadOnlyHint": "关注清单由助手/CLI 维护，本页只读。",
       "tabMaps": "知识地图",
       "mapsSubtitle": "在只读工作台里浏览已保存的知识地图快照：分层网络、节点依据、阅读路线、时间线与复盘教训。离线快照，不是实时系统，也不提供编辑。",
-      "kmMapInternal": "知识地图快照 A",
-      "kmMapPilot": "知识地图快照 B",
+      "kmMapGeneric": "公开知识地图快照",
+      "kmNoMaps": "此部署暂未发布公开知识地图快照。公开版只展示公开白名单（public_ 前缀）内的只读快照；没有数据时保持空态，不读取或展示非公开地图。",
       "kmSwitchLabel": "知识地图切换",
       "kmOpenFromKnowledge": "打开知识地图 →",
       "kmOpenHint": "查看已保存的知识地图快照（只读网络、路线、时间线与教训）",
@@ -555,7 +534,6 @@ window.__ModuleLoader__.load({
       "kmNavLessons": "复盘教训",
       "kmNavQuestions": "开放问题",
       "kmNavLabel": "地图内容视图",
-      "kmNavNotePilot": "部分地图只读展示节点、关系与阅读路线，不含时间线与教训。",
       "kmSearchPlaceholder": "搜索节点、编号、摘要、类型或状态…",
       "kmSearchLabel": "搜索知识地图节点",
       "kmFilterKind": "按类型筛选",
@@ -650,7 +628,7 @@ window.__ModuleLoader__.load({
       "startCopy": "复制这句",
       "archiveEntryKicker": "验证归档 · 只读入口",
       "archiveEntryTitle": "通用验证归档入口",
-      "archiveEntryDesc": "本公开版只保留通用只读归档入口，不展示特定历史项目的专用验收卡片。每条任务的结果可用性、限制与证据请在任务详情、产物与环境及运行记录中核对。",
+      "archiveEntryDesc": "本公开版只保留通用只读归档入口，不展示特定历史项目的专用验收卡片。每条任务的结果可用性、限制与证据请在任务详情与产物环境中核对。",
       "archiveEntryScope": "可以用于",
       "archiveEntryScopeText": "核对证据归档、产物清单与任务限制说明；所有数值都必须连同限制一起阅读。",
       "archiveEntryLimits": "不能用于",
@@ -671,7 +649,6 @@ window.__ModuleLoader__.load({
       "offlineHint": "Read-only service is not reachable. Run python -m cfdautopipe.workbench_api in the repository; the host plugin will try to start it automatically.",
       "envTitle": "ANSYS environment",
       "version": "Version",
-      "root": "Root",
       "envNone": "No ANSYS install detected",
       "kbTitle": "Evidence knowledge base",
       "sources": "Verified sources",
@@ -702,14 +679,7 @@ window.__ModuleLoader__.load({
       "pfBlockedNote": "Config-shape demo only; confirm real zone/boundary names before any solve.",
       "storageTitle": "Local disk headroom",
       "storageFree": "free",
-      "dataRoot": "Model/large-data root",
-      "runsTitle": "Recent runs",
-      "runsTotal": "Total recorded",
-      "runsNone": "No recorded runs yet.",
-      "runsError": "Could not read run history",
       "examplesError": "Could not load examples",
-      "runsOkRecorded": "ok (recorded)",
-      "runsNote": "Note: this section is a historical record-library digest and includes plan or other records; green ok only means the record is marked success, not that a real solve succeeded or converged. Use task detail, evidence and artifact records as the source of truth.",
       "artsTitle": "Existing CFD runs & artifacts",
       "artsTotals": "Project runs",
       "artsOutput": "Output dirs",
@@ -722,14 +692,8 @@ window.__ModuleLoader__.load({
       "artsInvalid": "validation failed",
       "artsFiles": "Files",
       "artsNote": "Read-only catalog of generated run/output directories and key summaries; env_snapshot, settings, private logs and sensitive-named files are never shown.",
-      "artsAccepted": "accepted · bounded reference (not strictly converged)",
-      "artsAcceptanceUnverified": "acceptance record failed recheck",
-      "artsFileFailed": "file size/hash recheck failed",
-      "artsCaveats": "recorded with caveats (not strictly converged)",
-      "topicsExpand": "{n} topics · expand all",
-      "topicsCollapse": "Collapse topics",
-      "topicsMore": "… {n} more topics hidden",
-      "topicsScrollHint": "All expanded (capped height, scroll to view)",
+      "artsRecorded": "recorded",
+      "artsPathHidden": "Local path hidden",
       "tabTasks": "Run progress",
       "tabArchive": "Verification archive",
       "tabKnowledge": "Knowledge & preflight",
@@ -900,8 +864,7 @@ window.__ModuleLoader__.load({
       "detailFailureAt": "Interrupted at “{stage}”",
       "detailWhatHappened": "What happened",
       "detailWhatDidNotHappen": "Did not happen / not completed",
-      "detailErrorCode": "Error code / internal stage",
-      "detailRawMessage": "Sanitized raw error excerpt",
+      "detailErrorCode": "Error code / raw stage",
       "detailNextSteps": "Recommended next steps",
       "detailCopyError": "Copy error summary",
       "detailCopySummary": "Copy result summary",
@@ -913,7 +876,6 @@ window.__ModuleLoader__.load({
       "detailCopied": "Copied",
       "detailTimelineTitle": "Stage timeline",
       "detailTimelineCurrent": "Current stage",
-      "detailTechnicalDetails": "Technical details (internal steps)",
       "detailNoStages": "No stage records yet (waiting for progress reporting or final artifacts).",
       "detailNotRunStage": "Not run",
       "detailStageFailed": "Failed",
@@ -1013,10 +975,6 @@ window.__ModuleLoader__.load({
       "detailPostprocessTitle": "Postprocess / derivation (independent)",
       "detailPostprocessNotRun": "Not run",
       "detailPostprocessOther": "Status: {s}",
-      "detailLogTitle": "Log tail (read-only, sanitized, max 40 lines)",
-      "detailLogCopy": "Copy log tail",
-      "detailLogUnavailable": "No sanitized log tail available.",
-      "detailLogNote": "Only the last up to 40 lines are shown after removing ANSI/control chars, secrets and absolute paths; this is not a full log or download API.",
       "detailHelpTitle": "What can I do while waiting?",
       "detailHelp1": "You can leave this page open; after closing/reloading it restores from persisted events/final artifacts.",
       "detailHelp2": "Stale heartbeat means “status unknown”, not failure or 100%.",
@@ -1049,7 +1007,6 @@ window.__ModuleLoader__.load({
       "unavailableTitle": "Temporarily unavailable",
       "envUnavailable": "Environment info is temporarily unavailable",
       "kbUnavailable": "Knowledge summary is temporarily unavailable",
-      "runsUnavailable": "Run history is temporarily unavailable",
       "artifactsUnavailable": "Artifact catalog is temporarily unavailable",
       "partialHealth": "Partial service unavailable",
       "checkingHealth": "Connecting to read-only service…",
@@ -1079,7 +1036,7 @@ window.__ModuleLoader__.load({
       "copyJobId": "Copy job ID",
       "archiveSubtitle": "A read-only verification archive entry with limitations: inspect task details and artifact evidence first, then review limits as needed. Read-only; no extra iterations or solver launch.",
       "knowledgeSubtitle": "Check verified evidence before deciding the next step. Search is read-only and never edits the knowledge base; YAML preflight only checks config shape and never solves.",
-      "assetsSubtitle": "Generated artifact folders, ANSYS environment, knowledge-base overview and run history. Only whitelisted read-only metadata is shown; no downloads or compute controls.",
+      "assetsSubtitle": "Generated artifact folders, ANSYS environment and knowledge-base overview. Only allowlisted read-only metadata is shown; no downloads or compute controls.",
       "footerTitle": "Reproducible verification workbench",
       "footerReadOnly": "This page only shows run progress, evidence and results. It cannot start, pause, retry, delete tasks or edit the plan; those actions and plan approval happen in chat after your confirmation.",
       "footerAboutTitle": "Data & boundaries",
@@ -1145,7 +1102,7 @@ window.__ModuleLoader__.load({
       "resNut": "Turb. viscosity",
       "kbTrustExternal": "External primary",
       "kbTrustVendor": "Vendor primary",
-      "kbTrustInternal": "Internal rule/record",
+      "kbTrustInternal": "Project rule/note",
       "kbTrustSecondary": "Secondary",
       "kbConfidence": "Confidence",
       "kbScope": "Applicable scope",
@@ -1153,7 +1110,7 @@ window.__ModuleLoader__.load({
       "kbExcerpt": "Show locator and source excerpt",
       "kbCopyId": "Copy ID",
       "kbClear": "Clear query",
-      "kbScopeNote": "Scope: verified evidence in knowledge/ (external primary literature, vendor docs, internal rules); unverified leads are never returned.",
+      "kbScopeNote": "Scope: verified evidence in knowledge/ (external primary literature, vendor docs, project rules); unverified leads are never returned.",
       "kbSortNote": "Sorted by relevance",
       "kbNoCitation": "No citation available",
       "kbClaimFallback": "(No claim summary was provided; expand the source details to check the original.)",
@@ -1177,8 +1134,8 @@ window.__ModuleLoader__.load({
       "focusReadOnlyHint": "The focus list is maintained by the assistant/CLI; this page is read-only.",
       "tabMaps": "Knowledge map",
       "mapsSubtitle": "Browse saved knowledge-map snapshots in the read-only workbench: layered graph, node evidence, reading paths, timeline and lessons. Offline snapshots, not a live system, with no editing.",
-      "kmMapInternal": "Knowledge map snapshot A",
-      "kmMapPilot": "Knowledge map snapshot B",
+      "kmMapGeneric": "Public knowledge-map snapshot",
+      "kmNoMaps": "No public knowledge-map snapshot is published in this deployment. This public build only shows allowlisted public_ snapshots; it stays empty rather than loading or showing private maps.",
       "kmSwitchLabel": "Switch knowledge map",
       "kmOpenFromKnowledge": "Open knowledge map →",
       "kmOpenHint": "View saved knowledge-map snapshots (read-only graph, paths, timeline, lessons)",
@@ -1205,7 +1162,6 @@ window.__ModuleLoader__.load({
       "kmNavLessons": "Lessons",
       "kmNavQuestions": "Open questions",
       "kmNavLabel": "Map content views",
-      "kmNavNotePilot": "Some maps show nodes, relations and reading paths only, without timeline or lessons.",
       "kmSearchPlaceholder": "Search node, id, summary, kind or status…",
       "kmSearchLabel": "Search knowledge-map nodes",
       "kmFilterKind": "Filter by kind",
@@ -1300,7 +1256,7 @@ window.__ModuleLoader__.load({
       "startCopy": "Copy this line",
       "archiveEntryKicker": "Verification archive · read-only entry",
       "archiveEntryTitle": "General verification archive entry",
-      "archiveEntryDesc": "This public workbench keeps a general read-only archive entry and does not show project-specific legacy acceptance cards. Check result usability, limitations and evidence in task detail, Artifacts & environment and run history.",
+      "archiveEntryDesc": "This public workbench keeps a general read-only archive entry and does not show project-specific legacy acceptance cards. Check result usability, limitations and evidence in task detail and Artifacts & environment.",
       "archiveEntryScope": "Can be used for",
       "archiveEntryScopeText": "Reviewing evidence archives, artifact lists and task limitation notes; every value must be read together with its limitations.",
       "archiveEntryLimits": "Must not be used for",
@@ -1326,6 +1282,82 @@ window.__ModuleLoader__.load({
       try { data = await res.json(); } catch (e) { /* ignore */ }
       if (!res.ok) throw new Error((data && data.message) || ('HTTP ' + res.status));
       return data;
+    }
+
+    // Public build display guards: hide local absolute paths, keep only
+    // allowlisted public knowledge maps, and never render raw record/log text.
+    const PUBLIC_HIDDEN = '[hidden]';
+    const PUBLIC_MAP_ID_RE = /^public_[a-z0-9][a-z0-9_-]{0,63}$/;
+    function publicScrubText(value) {
+      if (value == null) return '';
+      let s = String(value);
+      s = s.replace(/(?<![A-Za-z0-9])[A-Za-z]:[\\/][^\s"'<>|]*/g, PUBLIC_HIDDEN);
+      s = s.replace(/\\\\[^\s"'<>|]+/g, PUBLIC_HIDDEN);
+      s = s.replace(/\bfile:\/\/[^\s"'<>]+/gi, PUBLIC_HIDDEN);
+      s = s.replace(/(^|[\s"'(=:,;])\/(?:[A-Za-z0-9_.-]+\/)+[^\s"'<>)]*/g, (m, pre) => pre + PUBLIC_HIDDEN);
+      return s;
+    }
+    function publicText(value, fallback) {
+      const s = publicScrubText(value);
+      return s || (fallback != null ? fallback : '—');
+    }
+    function publicRelativePath(value) {
+      if (typeof value !== 'string') return '';
+      const s = value.trim();
+      if (!s || s.length > 320) return '';
+      if (/^[A-Za-z]:[\\/]/.test(s) || /^\\\\/.test(s) || /^file:/i.test(s) || s.charAt(0) === '/' || s.charAt(0) === '~') return '';
+      if (s.indexOf('..') >= 0 || /[\r\n\t]/.test(s)) return '';
+      return publicScrubText(s).replace(/\\/g, '/');
+    }
+    function publicSourcePath(value) {
+      const s = publicRelativePath(value);
+      if (!s || !/^(?:knowledge|examples|cases|templates|webui|scripts)\//.test(s)) return '';
+      return s;
+    }
+    function publicSourcePaths(paths) {
+      return (Array.isArray(paths) ? paths : []).map(publicSourcePath).filter(Boolean);
+    }
+    function publicMapSummaries(payload) {
+      if (!payload || payload.ok !== true || !Array.isArray(payload.maps)) return [];
+      const seen = {};
+      const out = [];
+      payload.maps.forEach(m => {
+        if (!m || typeof m.id !== 'string' || !PUBLIC_MAP_ID_RE.test(m.id) || m.available === false || seen[m.id]) return;
+        seen[m.id] = true;
+        out.push({
+          id: m.id,
+          short_title: publicScrubText(m.short_title || m.title || ''),
+          node_count: Number(m.node_count) || 0,
+          edge_count: Number(m.edge_count) || 0,
+          version: publicScrubText(m.version || ''),
+          available: true,
+        });
+      });
+      return out;
+    }
+    function publicMapData(raw) {
+      let copy;
+      try { copy = JSON.parse(JSON.stringify(raw && typeof raw === 'object' ? raw : {})); } catch (e) { copy = {}; }
+      const walk = (o) => {
+        if (Array.isArray(o)) {
+          for (let i = 0; i < o.length; i++) {
+            if (typeof o[i] === 'string') o[i] = publicScrubText(o[i]);
+            else walk(o[i]);
+          }
+        } else if (o && typeof o === 'object') {
+          Object.keys(o).forEach(k => {
+            if (k === 'source_paths') o[k] = publicSourcePaths(o[k]);
+            else if (typeof o[k] === 'string') o[k] = publicScrubText(o[k]);
+            else walk(o[k]);
+          });
+        }
+      };
+      walk(copy);
+      return copy;
+    }
+    function publicFileLabel(name) {
+      const s = String(name == null ? '' : name).replace(/\\/g, '/');
+      return publicScrubText(s.split('/').pop() || '');
     }
 
     function CfdPanelIcon({ size }) {
@@ -4060,7 +4092,7 @@ window.__ModuleLoader__.load({
           shown.map(j => {
             const f = j.focus || {};
             const meta = statusMeta(j, T);
-            const title = j.study_title || j.case_label || j.case_id || j.job_id || '';
+            const title = publicScrubText(j.study_title || j.case_label || j.case_id || j.job_id || '');
             const metrics = (Array.isArray(f.metrics) ? f.metrics : []).filter(x => x && typeof x === 'object').slice(0, 4);
             return h('div', {
               key: j.job_id || title, className: 'cfdwb-focus-sum-item',
@@ -4150,11 +4182,11 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-jobs-row' },
             h(StatusPill, { job: d, T }),
             recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null),
-          h('span', { className: 'cfdwb-run-ident' }, h('span', { className: 'ident-dot', 'aria-hidden': true }), idLabel + (job.case_label ? ' · ' + job.case_label : ''))),
-        h('h3', { className: 'cfdwb-run-title' }, d.study_title || d.case_id || d.job_id),
+          h('span', { className: 'cfdwb-run-ident' }, h('span', { className: 'ident-dot', 'aria-hidden': true }), idLabel + (job.case_label ? ' · ' + publicScrubText(job.case_label) : ''))),
+        h('h3', { className: 'cfdwb-run-title' }, publicText(d.study_title || d.case_id || d.job_id)),
         h('div', { className: 'cfdwb-run-sub' },
           h('span', null, routeShort(T, d)),
-          d.mesh && d.mesh.label ? h('span', null, d.mesh.label) : null,
+          d.mesh && d.mesh.label ? h('span', null, publicScrubText(d.mesh.label)) : null,
           h('span', { className: 'mono' }, d.job_id || '')),
         h('div', { className: 'cfdwb-run-progrow' },
           h('div', { className: 'cfdwb-run-prog' },
@@ -4194,7 +4226,7 @@ window.__ModuleLoader__.load({
       const focusNode = job.focus && Array.isArray(job.focus.metrics) && job.focus.metrics.length ? h(FocusMetrics, { focus: job.focus, T }) : null;
       const facts = [];
       facts.push(routeShort(T, job));
-      if (job.case_label) facts.push(T.jobCase + ': ' + job.case_label);
+      if (job.case_label) facts.push(T.jobCase + ': ' + publicScrubText(job.case_label));
       facts.push(iterText(T, job.iterations_completed, job.iterations_budget));
       if (job.elapsed_s != null) facts.push(elapsedText(T, job.elapsed_s));
       if (failedCleanup || cleanup.cleanup_ok === false) facts.push(T.jobCleanupNeedConfirm);
@@ -4208,7 +4240,7 @@ window.__ModuleLoader__.load({
             failed ? h('span', { className: 'cfdwb-badge-solid neutral' }, produced ? T.jobResultUnavailable : T.jobNoResult) : null,
             recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null),
           updateText ? h('span', { className: 'cfdwb-job-time' }, updateText) : null),
-        h('h3', { className: 'cfdwb-job-title' }, job.study_title || job.case_id || job.job_id),
+        h('h3', { className: 'cfdwb-job-title' }, publicText(job.study_title || job.case_id || job.job_id)),
         h('p', { className: 'cfdwb-job-verdict' }, verdict),
         focusNode,
         h('div', { className: 'cfdwb-job-bottom' },
@@ -4889,15 +4921,14 @@ window.__ModuleLoader__.load({
 
       const copySummaryText = () => {
         const parts = [
-          (job.study_title || job.job_id) + ' [' + (job.job_id || '') + ']',
+          publicScrubText(job.study_title || job.job_id) + ' [' + publicScrubText(job.job_id || '') + ']',
           T.tasksEyebrow + ': ' + st.label,
           T.detailOutcomeTitle + ': ' + gradeText,
-          T.detailGoalPrefix + (job.goal_summary || (plan && plan.goal) || '—'),
+          T.detailGoalPrefix + (publicScrubText(job.goal_summary || (plan && plan.goal)) || '—'),
           T.detailKpiCase + ': ' + (cp.completed ?? '—') + '/' + (cp.total ?? '—') + ' · ' + T.detailKpiStage + ': ' + stageName,
           recon ? T.detailFinalOnlyBanner : T.detailKpiElapsed + ': ' + fmtDuration(job.elapsed_s),
           T.detailOutcomeNotValidation,
         ];
-        if (err) parts.push(errorText + ' — ' + (err.raw_message_sanitized || ''));
         return parts.join('\n');
       };
 
@@ -4990,11 +5021,10 @@ window.__ModuleLoader__.load({
       const errorPanel = (failed || cancelled || err) ? h('section', { className: 'cfdwb-card', style: { borderColor: 'var(--cfd-red-line)' }, role: failed ? 'alert' : undefined },
         h('div', { className: 'cfdwb-card-head' },
           h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'alert', size: 17 }), h('span', null, failed ? T.detailFailureTitle : (cancelled ? T.stCancelled : T.detailFailureTitle))),
-          h('span', { className: 'cfdwb-jobs-badge danger cfdwb-jobs-mono' }, (err && err.code) || job.status)),
+          h('span', { className: 'cfdwb-jobs-badge danger cfdwb-jobs-mono' }, publicScrubText((err && err.code) || job.status))),
         h('div', { style: { fontSize: '14px', fontWeight: 650, lineHeight: '1.65', marginBottom: '8px' } }, failed ? errorText : (cancelled ? T.stCancelledDesc : errorText)),
         err ? h('dl', { className: 'cfdwb-jobs-kv' },
-          err.technical_stage ? h(React.Fragment, null, h('dt', null, T.detailErrorCode), h('dd', { className: 'cfdwb-jobs-mono' }, (err.code || '') + ' · ' + err.technical_stage)) : null,
-          err.raw_message_sanitized ? h(React.Fragment, null, h('dt', null, T.detailRawMessage), h('dd', { className: 'cfdwb-jobs-mono' }, err.raw_message_sanitized)) : null) : null,
+          err.technical_stage ? h(React.Fragment, null, h('dt', null, T.detailErrorCode), h('dd', { className: 'cfdwb-jobs-mono' }, publicScrubText((err.code || '') + ' · ' + err.technical_stage))) : null) : null,
         err && Array.isArray(err.what_did_not_happen) && err.what_did_not_happen.length ? h('div', { style: { marginTop: '8px' } },
           h('div', { className: 'cfdwb-jobs-h4' }, T.detailWhatDidNotHappen),
           h('div', { className: 'cfdwb-chipset' }, err.what_did_not_happen.map((sid, i) => h('span', { key: sid + i, className: 'cfdwb-jobs-opchip' }, jobStageLabel(T, { id: sid }))))) : null,
@@ -5163,7 +5193,6 @@ window.__ModuleLoader__.load({
         if (b.processor_count != null) parts.push((zh ? '处理器 ' : 'Processors ') + b.processor_count);
         if (b.wall_clock_limit_s != null) parts.push((zh ? '耗时上限 ' : 'Wall-clock cap ') + b.wall_clock_limit_s + ' s');
         if (b.stop_on_convergence != null) parts.push(zh ? (b.stop_on_convergence ? '达标提前停止' : '不因达标提前停止') : (b.stop_on_convergence ? 'stop on convergence' : 'no early stop'));
-        Object.keys(b).filter(k => !['iterations_per_case', 'wall_clock_limit_s', 'processor_count', 'stop_on_convergence'].includes(k) && b[k] != null).forEach(k => parts.push(k + '=' + String(b[k])));
         return parts.length ? parts.join(' · ') : '—';
       };
       const planCard = h('section', { className: 'cfdwb-card', 'data-help': 'mesh' },
@@ -5171,16 +5200,16 @@ window.__ModuleLoader__.load({
           h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'book', size: 16 }), h('span', null, T.detailPlanTitle)),
           h('span', { className: 'cfdwb-jobs-badge route-b' }, routeShort(T, job))),
         h('dl', { className: 'cfdwb-jobs-kv' },
-          h('dt', null, T.detailPlanGoal), h('dd', null, plan.goal || job.goal_summary || '—'),
+          h('dt', null, T.detailPlanGoal), h('dd', null, publicScrubText(plan.goal || job.goal_summary) || '—'),
           h('dt', null, T.detailPlanRoute), h('dd', null, routeShort(T, job)),
-          h('dt', null, T.detailPlanMesh), h('dd', null, ((plan.mesh && plan.mesh.label) || (job.mesh && job.mesh.label) || '—') + ((plan.mesh && plan.mesh.cells != null) ? ' · ' + plan.mesh.cells + ' cells' : '')),
+          h('dt', null, T.detailPlanMesh), h('dd', null, (publicScrubText((plan.mesh && plan.mesh.label) || (job.mesh && job.mesh.label)) || '—') + ((plan.mesh && plan.mesh.cells != null) ? ' · ' + plan.mesh.cells + ' cells' : '')),
           (plan.mesh && plan.mesh.sha256) ? h(React.Fragment, null, h('dt', null, T.detailPlanMeshSha), h('dd', null, h('span', { className: 'cfdwb-jobs-mono' }, shortHash(plan.mesh.sha256, 18)), ' ', h(CopyButton, { text: plan.mesh.sha256, label: T.copySha, T, small: true }))) : null,
-          h('dt', null, T.detailPlanCases), h('dd', null, ((plan.cases && plan.cases.count) || cp.total || '—') + (plan.cases && Array.isArray(plan.cases.vary) && plan.cases.vary.length ? ' · ' + plan.cases.vary.join(', ') : '')),
+          h('dt', null, T.detailPlanCases), h('dd', null, ((plan.cases && plan.cases.count) || cp.total || '—') + (plan.cases && Array.isArray(plan.cases.vary) && plan.cases.vary.length ? ' · ' + plan.cases.vary.map(publicScrubText).join(', ') : '')),
           h('dt', null, T.detailPlanBudget), h('dd', null, fmtPlanBudget(plan.budget)),
           h('dt', null, T.detailPlanApproval), h('dd', null, plan.approved && plan.approved.approved_at ? T.detailPlanApprovedAt.replace('{at}', fmtClock(plan.approved.approved_at)) : T.detailPlanApprovalUnknown)),
         planLimits.length ? h('details', { className: 'cfdwb-jobs-details' },
           h('summary', null, T.detailPlanLimitations + ' (' + planLimits.length + ')'),
-          h('ul', { className: 'cfdwb-jobs-caveatlist' }, planLimits.slice(0, 40).map((lim, i) => h('li', { key: i }, String(lim))))) : null);
+          h('ul', { className: 'cfdwb-jobs-caveatlist' }, planLimits.slice(0, 40).map((lim, i) => h('li', { key: i }, publicScrubText(lim))))) : null);
 
       const outcomeCard = h('section', { className: 'cfdwb-card', 'data-help': 'usability' },
         h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '9px' } }, h(Icon, { name: 'shield', size: 16 }), h('span', null, T.detailOutcomeTitle)),
@@ -5191,14 +5220,14 @@ window.__ModuleLoader__.load({
 
       const artifactStatusMap = { ready: T.detailArtifactsReady, pending: T.detailArtifactsPending, failed: T.detailArtifactsFailed };
       const artifactRows = artifacts.map((a, i) => {
-        const stat = artifactStatusMap[a.status] || a.status || T.detailUnknownValue;
+        const stat = artifactStatusMap[a.status] || T.detailUnknownValue;
         const statTone = a.status === 'ready' ? 'pass' : (a.status === 'failed' ? 'danger' : 'neutral');
         return h('div', { key: (a.id || i) + '_' + i, className: 'cfdwb-jobs-artrow' },
           h('div', { className: 'cfdwb-jobs-artmeta' },
             h('div', { className: 'cfdwb-jobs-row' },
               h('span', { className: 'cfdwb-jobs-pill ' + statTone, style: { padding: '2px 8px', fontSize: '11.5px' } }, stat),
-              h('strong', { style: { fontSize: '12.5px' } }, a.label || a.id || '—'),
-              h('span', { className: 'cfdwb-jobs-muted' }, a.kind || 'other')),
+              h('strong', { style: { fontSize: '12.5px' } }, publicScrubText(a.label || a.id) || '—'),
+              h('span', { className: 'cfdwb-jobs-muted' }, publicScrubText(a.kind) || 'other')),
             h('div', { className: 'cfdwb-jobs-muted cfdwb-jobs-mono' },
               (a.status === 'ready' ? T.detailBytes + ': ' + fmtBytes(a.bytes) : T.detailBytes + ': —') + ' · ' + T.detailSha + ': ' + shortHash(a.sha256, 16))),
           (a.status === 'ready' && a.sha256) ? h(CopyButton, { text: a.sha256, label: T.copySha, T, small: true }) : null);
@@ -5219,14 +5248,14 @@ window.__ModuleLoader__.load({
         h('dl', { className: 'cfdwb-jobs-kv', style: { marginTop: '8px' } },
           h('dt', null, T.detailCleanupOk), h('dd', null, cleanup.cleanup_ok === true ? 'true' : (cleanup.cleanup_ok === false ? T.detailCleanupNotOk : '—')),
           h('dt', null, zh ? '残留条目' : 'Residue items'), h('dd', null, T.detailCleanupResidue.replace('{n}', String(cleanup.residue_count != null ? cleanup.residue_count : '—'))),
-          cleanup.note ? h(React.Fragment, null, h('dt', null, 'note'), h('dd', null, cleanup.note)) : null));
+          cleanup.note ? h(React.Fragment, null, h('dt', null, 'note'), h('dd', null, publicScrubText(cleanup.note))) : null));
 
       const reportMap = { not_requested: T.detailReportNotRequested, queued: T.detailReportQueued, running: T.detailReportRunning, completed: T.detailReportCompleted, failed: T.detailReportFailed };
-      const reportStatus = reportMap[report.status] || report.status || T.detailReportNotRequested;
+      const reportStatus = reportMap[report.status] || T.detailReportNotRequested;
       const reportCard = h('section', { className: 'cfdwb-card', 'data-help': 'reportExport' },
         h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '7px' } }, h(Icon, { name: 'file', size: 16 }), h('span', null, T.detailReportTitle)),
         h('div', { className: 'cfdwb-jobs-muted', style: { color: report.status === 'failed' ? 'var(--cfd-amber-ink)' : 'var(--cfd-ink)', fontWeight: 650 } }, reportStatus),
-        report.error ? h('div', { className: 'cfdwb-jobs-warnbox', style: { marginTop: '6px' } }, report.error) : null,
+        report.error ? h('div', { className: 'cfdwb-jobs-warnbox', style: { marginTop: '6px' } }, publicScrubText(report.error)) : null,
         h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '6px' } }, T.detailReportIndependent));
 
       const heartbeatCard = runningLive ? h('section', { className: 'cfdwb-card' },
@@ -5251,13 +5280,13 @@ window.__ModuleLoader__.load({
         const defaultDesc = T['stageDesc_' + sid] || (sst === 'not_run' ? T.detailNotRunStage : T.stageDesc_unknown);
         let desc = defaultDesc;
         if (sg.progress && sg.progress.kind === 'determinate' && sg.progress.target > 0) desc = T.detailStageProgressIters.replace('{cur}', String(sg.progress.current)).replace('{target}', String(sg.progress.target)) + ' · ' + T.detailStageProgressBudget;
-        else if (sg.progress && sg.progress.kind === 'indeterminate') desc = T.stRunningStage + (sg.message ? ' · ' + sg.message : '');
+        else if (sg.progress && sg.progress.kind === 'indeterminate') desc = T.stRunningStage;
         if (sg.plain_note && recon) desc = defaultDesc + ' · ' + T.detailReconstructedStageNote;
         const timeBits = [];
         if (sg.started_at) timeBits.push(fmtClock(sg.started_at));
         if (sg.duration_s != null) timeBits.push(fmtDuration(sg.duration_s));
         if (!sg.started_at && sg.duration_s == null) timeBits.push(jobStageStatus(T, sst));
-        const inlineError = sst === 'failed' && err ? h('div', { className: 'st-error' }, errorText + (err.raw_message_sanitized ? ' · ' + err.raw_message_sanitized : '')) : null;
+        const inlineError = sst === 'failed' && err ? h('div', { className: 'st-error' }, errorText) : null;
         return h('li', { key: sid, className: 'cfdwb-jobs-stage st-' + sst + (isCur ? ' is-current' : '') + (sst === 'failed' ? ' is-failed' : '') },
           h('span', { className: 'st-ico' + (sst === 'running' ? ' cfdwb-jobs-pulse' : ''), 'aria-hidden': true }, stageIcon(sst)),
           h('div', { style: { minWidth: 0 } },
@@ -5265,7 +5294,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'st-title' }, label),
               isCur ? h('span', { className: 'cfdwb-jobs-badge' }, T.detailTimelineCurrent) : null,
               sst !== 'done' && sst !== 'not_run' ? h('span', { className: 'cfdwb-jobs-badge' }, jobStageStatus(T, sst)) : null),
-            h('div', { className: 'st-desc' }, desc + (sg.message && !recon ? ' · ' + sg.message : '')),
+            h('div', { className: 'st-desc' }, desc),
             inlineError),
           h('div', { className: 'st-side' }, timeBits.filter(Boolean).join(' · ')));
       });
@@ -5273,35 +5302,15 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cfdwb-card-head' },
           h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'clock', size: 16 }), h('span', null, T.detailTimelineTitle)),
           recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null),
-        timelineItems.length ? h('ol', { className: 'cfdwb-jobs-timeline' }, timelineItems) : h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.detailNoStages),
-        stages.length ? h('details', { className: 'cfdwb-jobs-details' },
-          h('summary', null, T.detailTechnicalDetails),
-          stages.map(sg => sg.technical_ops && sg.technical_ops.length ? h('div', { key: sg.id, style: { marginTop: '6px' } },
-            h('div', { className: 'cfdwb-jobs-muted', style: { fontSize: '12px' } }, jobStageLabel(T, sg)),
-            h('div', { className: 'cfdwb-jobs-chiplist' }, sg.technical_ops.map(op => h('span', { key: op, className: 'cfdwb-jobs-opchip' }, op)))) : null)) : null);
-
-      /* Log tail: collapsed by default, internally scrollable, max 40 lines from backend */
-      const logTail = job.log_tail || {};
-      const logLines = Array.isArray(logTail.lines) ? logTail.lines : [];
-      const logText = logLines.join('\n');
-      const logCard = h('section', { className: 'cfdwb-card' },
-        h('div', { className: 'cfdwb-card-head' },
-          h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'terminal', size: 16 }), h('span', null, T.detailLogTitle)),
-          logLines.length ? h(CopyButton, { text: logText, label: T.detailLogCopy, T, small: true }) : null),
-        logLines.length
-          ? h('details', { className: 'cfdwb-jobs-details', style: { borderTop: 0, marginTop: 0, paddingTop: 0 } },
-            h('summary', null, T.detailLogTitle + ' · ' + T.detailResidualsSamples + ': ' + logLines.length + (logTail.truncated ? ' · truncated' : '')),
-            h('pre', { role: 'log', className: 'cfdwb-jobs-log', 'aria-label': T.detailLogTitle }, logText))
-          : h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.detailLogUnavailable),
-        h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } }, T.detailLogNote));
+        timelineItems.length ? h('ol', { className: 'cfdwb-jobs-timeline' }, timelineItems) : h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.detailNoStages));
 
       const studyProgressCard = (cp.total != null) ? h('section', { className: 'cfdwb-card', 'data-help': 'progress' },
         h('div', { className: 'cfdwb-card-head' },
           h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'cubebox', size: 16 }), h('span', null, T.detailStudyProgress.replace('{total}', String(cp.total != null ? cp.total : '—')))),
-          h('span', { className: 'cfdwb-jobs-muted' }, T.detailCurrentCase + ': ' + (job.case_label || job.case_id || '—'))),
+          h('span', { className: 'cfdwb-jobs-muted' }, T.detailCurrentCase + ': ' + (publicScrubText(job.case_label || job.case_id) || '—'))),
         h(SegmentBar, { cp, T }),
         h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } },
-          T.detailCurrentCase + ': ' + (job.case_label || job.case_id || '—') + (stage.id ? ' · ' + stageName : '') + (recon ? ' · ' + T.jobFinalOnlyShort : ''))) : null;
+          T.detailCurrentCase + ': ' + (publicScrubText(job.case_label || job.case_id) || '—') + (stage.id ? ' · ' + stageName : '') + (recon ? ' · ' + T.jobFinalOnlyShort : ''))) : null;
 
       const helpCard = h('section', { className: 'cfdwb-card', 'data-help': 'helpPanel' },
         h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '8px' } }, h(Icon, { name: 'info', size: 16 }), h('span', null, T.detailHelpTitle)),
@@ -5313,10 +5322,10 @@ window.__ModuleLoader__.load({
           h(StatusPill, { job, T }),
           h('span', { className: 'cfdwb-jobs-badge route-b' }, routeShort(T, job)),
           recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnly) : null,
-          h('span', { className: 'cfdwb-jobs-muted cfdwb-jobs-mono' }, job.job_id || jobId),
-          job.job_id ? h(CopyButton, { text: String(job.job_id), label: T.copyJobId, T, small: true }) : null),
-        h('h2', { className: 'cfdwb-detail-title' }, job.study_title || job.case_label || job.job_id),
-        h('p', { className: 'cfdwb-detail-goal' }, T.detailGoalPrefix + (job.goal_summary || (plan && plan.goal) || '—')));
+          h('span', { className: 'cfdwb-jobs-muted cfdwb-jobs-mono' }, publicScrubText(job.job_id || jobId)),
+          job.job_id ? h(CopyButton, { text: publicScrubText(job.job_id), label: T.copyJobId, T, small: true }) : null),
+        h('h2', { className: 'cfdwb-detail-title' }, publicText(job.study_title || job.case_label || job.job_id)),
+        h('p', { className: 'cfdwb-detail-goal' }, T.detailGoalPrefix + (publicScrubText(job.goal_summary || (plan && plan.goal)) || '—')));
 
       return h('div', { className: 'cfdwb-jobs-shell', 'data-help': 'jobCard' },
         top,
@@ -5332,26 +5341,22 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-detail-main' },
             metricsCard,
             studyProgressCard,
-            timelineCard,
-            logCard),
+            timelineCard),
           h('aside', { className: 'cfdwb-detail-side' },
             heartbeatCard,
             planCard, outcomeCard, artifactsCard, cleanupCard, reportCard,
             postprocess && postprocess.status && postprocess.status !== 'not_run' ? h('section', { className: 'cfdwb-card', 'data-help': 'csvOffline' },
               h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'flask', size: 16 }), h('span', null, T.detailPostprocessTitle)),
-              h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '6px' } }, T.detailPostprocessOther.replace('{s}', String(postprocess.status)))) : null,
+              h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '6px' } }, T.detailPostprocessOther.replace('{s}', publicScrubText(postprocess.status)))) : null,
             helpCard)));
     }
 
     /* ---------- Knowledge maps: read-only UI adapters (consume /api/knowledge/maps) ---------- */
-    const KM_MAP_IDS = ['internal_v0', 'pilot_review'];
     const KM_EMPTY_UI = { query: '', kind: 'all', theme: 'all', status: 'all', routeId: '', step: 0, nodeId: '', edgeId: '', sub: 'network' };
     const KM_TONES = ['indigo', 'blue', 'slate', 'amber', 'sky', 'violet', 'cyan', 'sand', 'magenta', 'rose', 'teal', 'navy'];
     const KM_NODE_W = 150, KM_NODE_H = 88, KM_GAP_X = 34, KM_GAP_Y = 10, KM_HEAD_H = 42;
     function kmMapLabel(T, id, fallback) {
-      if (id === 'internal_v0') return T.kmMapInternal;
-      if (id === 'pilot_review') return T.kmMapPilot;
-      return fallback || id || '—';
+      return fallback ? publicScrubText(fallback) : T.kmMapGeneric;
     }
     function kmToneClass(tone) {
       const t = String(tone || 'slate');
@@ -5365,7 +5370,8 @@ window.__ModuleLoader__.load({
       const raw = e && e.message ? String(e.message) : String(e || '');
       if (!raw) return T.kmLoadError;
       if (/Failed to fetch|NetworkError|Load failed|fetch failed|TypeError|^HTTP \d{3}/i.test(raw)) return T.kmLoadError;
-      return raw.length > 200 ? raw.slice(0, 199) + '…' : raw;
+      const safe = publicScrubText(raw);
+      return safe.length > 200 ? safe.slice(0, 199) + '…' : safe;
     }
     function KmSymbol({ symbol, shape, tone, small }) {
       return h('span', { className: 'cfdwb-km-symbol' + (small ? ' sm' : '') + ' ' + kmToneClass(tone) + ' shape-' + kmShapeName(shape), 'aria-hidden': true }, String(symbol || '·'));
@@ -5433,8 +5439,7 @@ window.__ModuleLoader__.load({
       if (!node) return null;
       const edges = Array.isArray(data.edges) ? data.edges : [];
       const incident = edges.filter(e => e.source === node.id || e.target === node.id);
-      const isPilot = data.kind === 'pilot';
-      const pendingNode = node.status === 'suggested_unverified' || (isPilot && node.evidence_class === 'suggested');
+      const pendingNode = node.status === 'suggested_unverified' || node.evidence_class === 'suggested';
       const zh = isZhDict(T);
       const idsText = ids => (Array.isArray(ids) ? ids : []).map(id => (nodeById[id] ? nodeById[id].label + ' (' + id + ')' : id)).join('；');
       const kvRows = [];
@@ -5576,7 +5581,7 @@ window.__ModuleLoader__.load({
       const [list, setList] = React.useState(null);
       const [listLoading, setListLoading] = React.useState(false);
       const [listError, setListError] = React.useState('');
-      const [mapId, setMapId] = React.useState(() => (storageGet('cfdwb_km_map') === 'pilot_review' ? 'pilot_review' : 'internal_v0'));
+      const [mapId, setMapId] = React.useState('');
       const [maps, setMaps] = React.useState({});
       const [mapErrors, setMapErrors] = React.useState({});
       const [mapLoadingId, setMapLoadingId] = React.useState('');
@@ -5585,6 +5590,8 @@ window.__ModuleLoader__.load({
       const mapLoadedRef = React.useRef({});
       const listSeq = React.useRef(0);
       const mapSeq = React.useRef(0);
+      const publicMaps = publicMapSummaries(list);
+      const publicIds = publicMaps.map(m => m.id);
 
       const loadList = async () => {
         const seq = ++listSeq.current;
@@ -5593,7 +5600,10 @@ window.__ModuleLoader__.load({
           const data = await getJson('/api/knowledge/maps');
           if (seq !== listSeq.current) return;
           if (!data || data.ok !== true || !Array.isArray(data.maps)) throw new Error((data && data.message) || T.kmLoadError);
-          setList(data);
+          const safeMaps = publicMapSummaries(data);
+          setList({ ok: true, maps: safeMaps });
+          const ids = safeMaps.map(m => m.id);
+          setMapId(prev => (ids.indexOf(prev) >= 0 ? prev : (ids[0] || '')));
         } catch (e) {
           if (seq !== listSeq.current) return;
           setListError(kmErrText(e, T));
@@ -5603,7 +5613,7 @@ window.__ModuleLoader__.load({
       };
       const loadMap = async (id, force) => {
         if (!id || (!force && mapLoadedRef.current[id])) return;
-        if (!KM_MAP_IDS.includes(id)) return;
+        if (publicIds.indexOf(id) < 0) return;
         if (force) {
           mapLoadedRef.current[id] = false;
           setMaps(prev => { const next = Object.assign({}, prev); delete next[id]; return next; });
@@ -5615,8 +5625,9 @@ window.__ModuleLoader__.load({
           const data = await getJson('/api/knowledge/maps/' + encodeURIComponent(id));
           if (seq !== mapSeq.current) return;
           if (!data || data.ok !== true || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) throw new Error((data && data.message) || T.kmLoadError);
+          const safeData = publicMapData(data);
           mapLoadedRef.current[id] = true;
-          setMaps(prev => Object.assign({}, prev, { [id]: data }));
+          setMaps(prev => Object.assign({}, prev, { [id]: safeData }));
         } catch (e) {
           if (seq !== mapSeq.current) return;
           mapLoadedRef.current[id] = false;
@@ -5632,39 +5643,37 @@ window.__ModuleLoader__.load({
       }, [active]);
       React.useEffect(() => {
         if (!active) return;
+        if (!mapId || publicIds.indexOf(mapId) < 0) return;
         if (!mapLoadedRef.current[mapId]) loadMap(mapId);
-      }, [active, mapId]);
+      }, [active, mapId, list]);
 
       const pickMap = (id) => {
-        if (!id || id === mapId || !KM_MAP_IDS.includes(id)) return;
+        if (!id || id === mapId || publicIds.indexOf(id) < 0) return;
         setMapId(id);
-        storageSet('cfdwb_km_map', id);
       };
       const onTabKeyDown = (e, idx) => {
         let next = idx;
-        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % KM_MAP_IDS.length;
-        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + KM_MAP_IDS.length) % KM_MAP_IDS.length;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % publicMaps.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + publicMaps.length) % publicMaps.length;
         else if (e.key === 'Home') next = 0;
-        else if (e.key === 'End') next = KM_MAP_IDS.length - 1;
+        else if (e.key === 'End') next = publicMaps.length - 1;
         else return;
         e.preventDefault();
-        const targetId = KM_MAP_IDS[next];
+        const targetId = publicMaps[next] && publicMaps[next].id;
         pickMap(targetId);
         try { requestAnimationFrame(() => { const el = document.getElementById('cfdwb-km-tab-' + targetId); if (el) el.focus(); }); } catch (err) { /* ignore */ }
       };
-      const buildTabBar = (disabled) => h('div', { className: 'cfdwb-km-switch', role: 'tablist', 'aria-label': T.kmSwitchLabel }, KM_MAP_IDS.map((id, idx) => {
-        const summary = list && Array.isArray(list.maps) ? list.maps.find(x => x && x.id === id) : null;
+      const buildTabBar = (disabled) => h('div', { className: 'cfdwb-km-switch', role: 'tablist', 'aria-label': T.kmSwitchLabel }, publicMaps.map((summary, idx) => {
+        const id = summary.id;
         const selected = mapId === id;
         return h('button', {
           key: id, id: 'cfdwb-km-tab-' + id, type: 'button', role: 'tab', className: 'cfdwb-km-switch-btn', disabled: !!disabled,
           'aria-selected': disabled ? false : selected, 'aria-controls': disabled ? undefined : 'cfdwb-km-panel', tabIndex: disabled ? -1 : (selected ? 0 : -1),
           onClick: () => pickMap(id), onKeyDown: e => onTabKeyDown(e, idx),
         },
-          h('span', { className: 'cfdwb-km-switch-name' }, h(Icon, { name: 'cubebox', size: 15 }), h('span', null, kmMapLabel(T, id, summary && summary.short_title)),
-            (summary && summary.available === false) ? h('span', { className: 'cfdwb-km-chip amber' }, T.kmLoadError) : null),
-          h('span', { className: 'cfdwb-km-switch-meta' }, summary
-            ? (T.kmNodes + ' ' + summary.node_count + ' · ' + T.kmEdges + ' ' + summary.edge_count + ' · ' + (summary.version || T.kmOfflineBadge))
-            : '…'));
+          h('span', { className: 'cfdwb-km-switch-name' }, h(Icon, { name: 'cubebox', size: 15 }), h('span', null, kmMapLabel(T, id, summary.short_title))),
+          h('span', { className: 'cfdwb-km-switch-meta' },
+            T.kmNodes + ' ' + summary.node_count + ' · ' + T.kmEdges + ' ' + summary.edge_count + ' · ' + (summary.version || T.kmOfflineBadge)));
       }));
 
       if (!list) {
@@ -5679,6 +5688,12 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'err-title' }, h(Icon, { name: 'alert', size: 17 }), h('span', null, T.kmLoadIndexError)),
                   h('p', { className: 'cfdwb-km-text' }, listError),
                   h('div', null, h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-primary', onClick: () => { listTriedRef.current = true; loadList(); } }, T.kmRetry)))));
+      }
+
+      if (publicMaps.length === 0) {
+        return h('div', { className: 'cfdwb-km-stack' },
+          h('section', { className: 'cfdwb-km-card', role: 'status', 'aria-live': 'polite' },
+            h('div', { className: 'cfdwb-km-empty' }, h('div', null, T.kmNoMaps))));
       }
 
       const data = maps[mapId] || null;
@@ -5703,7 +5718,7 @@ window.__ModuleLoader__.load({
       const nodes = Array.isArray(data.nodes) ? data.nodes : [];
       const edges = Array.isArray(data.edges) ? data.edges : [];
       const routes = Array.isArray(data.reading_paths) ? data.reading_paths : [];
-      const isInternal = data.kind === 'internal';
+      const isFull = true;
       const nodeById = {};
       nodes.forEach(n => { nodeById[n.id] = n; });
       const ui = uiByMap[mapId] || KM_EMPTY_UI;
@@ -5712,7 +5727,7 @@ window.__ModuleLoader__.load({
         const next = typeof patch === 'function' ? patch(cur) : Object.assign({}, cur, patch);
         return Object.assign({}, prev, { [mapId]: next });
       });
-      const sub = isInternal ? (['network', 'timeline', 'lessons', 'questions'].indexOf(ui.sub) >= 0 ? ui.sub : 'network') : 'network';
+      const sub = isFull ? (['network', 'timeline', 'lessons', 'questions'].indexOf(ui.sub) >= 0 ? ui.sub : 'network') : 'network';
       const route = routes.find(r => r.id === ui.routeId) || routes[0] || null;
       const stepIdx = route && route.steps && route.steps.length ? Math.max(0, Math.min(Number(ui.step) || 0, route.steps.length - 1)) : 0;
       const q = String(ui.query || '').trim().toLowerCase();
@@ -5731,7 +5746,7 @@ window.__ModuleLoader__.load({
       const themeOpts = Array.from(themeMap.entries()).sort((a, b) => a[1].order - b[1].order).map(([v, o]) => [v, o.label]);
       const visibleNodes = nodes.filter(n => {
         if (ui.kind !== 'all' && n.kind !== ui.kind) return false;
-        if (isInternal && ui.theme !== 'all' && n.theme !== ui.theme) return false;
+        if (isFull && ui.theme !== 'all' && n.theme !== ui.theme) return false;
         if (ui.status !== 'all' && n.status !== ui.status) return false;
         if (q) {
           const hay = [n.label, n.id, n.summary, n.caveat, n.notes, n.kind_label, n.status_label, n.theme_label, n.group_label, n.period].join(' ').toLowerCase();
@@ -5758,7 +5773,7 @@ window.__ModuleLoader__.load({
       const visibleEdges = edges.filter(e => visibleIdSet.has(e.source) && visibleIdSet.has(e.target) && pos[e.source] && pos[e.target]);
       const selEdge = ui.edgeId ? (edges.find(e => e.id === ui.edgeId) || null) : null;
       const selNode = ui.nodeId && nodeById[ui.nodeId] ? nodeById[ui.nodeId] : null;
-      const filtersActive = !!(q || ui.kind !== 'all' || ui.status !== 'all' || (isInternal && ui.theme !== 'all'));
+      const filtersActive = !!(q || ui.kind !== 'all' || ui.status !== 'all' || (isFull && ui.theme !== 'all'));
       const resetFilters = () => setUi({ query: '', kind: 'all', theme: 'all', status: 'all' });
       const revealDetailOnSmall = () => {
         try {
@@ -5810,15 +5825,8 @@ window.__ModuleLoader__.load({
         legendStatuses = [];
         nodes.forEach(n => { if (!seen.has(n.status)) { seen.add(n.status); legendStatuses.push({ key: n.status, label: n.status_label, symbol: n.status_symbol, shape: n.status_shape, tone: n.status_tone }); } });
       }
-      const em = data.extra_meta || {};
       const cutRaw = String(data.data_cut || '');
       const cutDisplay = cutRaw ? (/^(数据截止|Data as of)/i.test(cutRaw) ? cutRaw : T.kmDataCut + ' ' + cutRaw) : '';
-      const pilotSourceRows = [];
-      if (em.seed_title) pilotSourceRows.push([zh ? '来源综述' : 'Seed review', em.seed_title]);
-      if (em.seed_doi) pilotSourceRows.push(['DOI', em.seed_doi]);
-      if (em.license) pilotSourceRows.push([zh ? '许可' : 'License', em.license]);
-      if (em.not_platform_verified != null) pilotSourceRows.push([zh ? '平台已验收功能' : 'Platform-accepted feature', em.not_platform_verified ? 'No' : '—']);
-      const semanticNotes = Array.isArray(em.semantics_notes) ? em.semantics_notes : [];
       const headerCard = h('section', { className: 'cfdwb-km-card', 'data-help': 'knowledgeMap' },
         h('div', { className: 'cfdwb-km-head' },
           h('div', { className: 'cfdwb-km-title-row' },
@@ -5827,7 +5835,7 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'cfdwb-km-offline' }, h(Icon, { name: 'clock', size: 13 }), h('span', null, T.kmOfflineBadge)),
                 h('span', { className: 'cfdwb-km-offline amber' }, h('span', null, T.kmNoAutoUpdate)),
                 h('span', { className: 'cfdwb-km-offline readonly' }, h(Icon, { name: 'shield', size: 13 }), h('span', null, T.kmReadOnlyBadge)),
-                h('span', { className: 'cfdwb-km-offline' }, h('span', null, isInternal ? (zh ? '知识地图快照 · 只读' : 'Knowledge-map snapshot · read-only') : (zh ? '待确认映射 · 只读快照' : 'Suggested mapping · read-only snapshot')))),
+                h('span', { className: 'cfdwb-km-offline' }, h('span', null, zh ? '知识地图快照 · 只读' : 'Knowledge-map snapshot · read-only'))),
               h('h2', { className: 'cfdwb-km-title' }, data.title || kmMapLabel(T, mapId))),
             h('div', { className: 'cfdwb-km-badges' },
               h('span', { className: 'cfdwb-km-chip' }, T.kmVersion + ' ' + (data.version || '—')),
@@ -5840,17 +5848,11 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-km-callout' },
             h('div', { className: 'km-callout-title' }, h(Icon, { name: 'shield', size: 13 }), ' ', T.kmAuthority),
             data.authority ? h('div', { className: 'cfdwb-km-text' }, data.authority) : null,
-            (data.boundary_statement && !isInternal) ? h('div', { className: 'cfdwb-km-note', style: { marginTop: '4px' } }, (zh ? '边界 / 未覆盖：' : 'Boundary / not covered: ') + data.boundary_statement) : null),
+            data.boundary_statement ? h('div', { className: 'cfdwb-km-note', style: { marginTop: '4px' } }, (zh ? '边界 / 未覆盖：' : 'Boundary / not covered: ') + data.boundary_statement) : null),
           h('p', { className: 'cfdwb-km-note' }, T.kmSourceNote + (data.integration_note ? ' ' + data.integration_note : '')),
           Array.isArray(data.warnings) && data.warnings.length ? h('div', { className: 'cfdwb-km-callout amber' },
             h('div', { className: 'km-callout-title' }, '▲ ' + T.kmMapWarning),
             h('div', { className: 'cfdwb-km-warn-list' }, T.kmWarningsNote.replace('{list}', data.warnings.join(', ')))) : null,
-          (!isInternal && pilotSourceRows.length) ? h('details', { className: 'cfdwb-jobs-details' },
-            h('summary', null, zh ? '来源综述与许可（只读文本，不打开外部链接）' : 'Seed review & license (read-only text, no external links)'),
-            h('dl', { className: 'cfdwb-km-kv' }, pilotSourceRows.map(([k, v], i) => h(React.Fragment, { key: i }, h('dt', null, k), h('dd', null, String(v)))))) : null,
-          semanticNotes.length ? h('details', { className: 'cfdwb-jobs-details' },
-            h('summary', null, zh ? '语义说明（源数据保留）' : 'Semantics notes (from source)'),
-            h('div', { className: 'cfdwb-km-hlist', style: { gap: '6px' } }, semanticNotes.map((n, i) => h('p', { key: n.key || i, className: 'cfdwb-km-note' }, h('strong', null, String(n.key || '') + '：'), n.text)))) : null,
           h('div', { className: 'cfdwb-km-legend' },
             h('div', { className: 'cfdwb-km-legend-block' },
               h('span', { className: 'cfdwb-km-legend-title' }, T.kmLegendEdges),
@@ -5864,13 +5866,13 @@ window.__ModuleLoader__.load({
             h('div', { className: 'cfdwb-km-legend-block' },
               h('span', { className: 'cfdwb-km-legend-title' }, T.kmKind),
               h('div', { className: 'cfdwb-km-legend-items' }, kindOpts.map(([v, l]) => h('span', { key: v, className: 'cfdwb-km-chip' }, l)))),
-            h('p', { className: 'cfdwb-km-note' }, T.kmLegendNote + (!isInternal ? ' ' + T.kmNavNotePilot : '')))));
+            h('p', { className: 'cfdwb-km-note' }, T.kmLegendNote))));
 
       const subItems = [['network', T.kmNavNetwork, 'activity', nodes.length], ['timeline', T.kmNavTimeline, 'clock', (data.timeline || []).length], ['lessons', T.kmNavLessons, 'book', (data.lessons || []).length], ['questions', T.kmNavQuestions, 'info', (data.open_questions || []).length]];
-      const subNavCard = isInternal ? h('section', { className: 'cfdwb-km-card', style: { padding: '10px 12px' } },
+      const subNavCard = h('section', { className: 'cfdwb-km-card', style: { padding: '10px 12px' } },
         h('div', { className: 'cfdwb-km-subnav', role: 'group', 'aria-label': T.kmNavLabel }, subItems.map(([k, label, icon, n]) => h('button', {
           key: k, type: 'button', className: 'cfdwb-km-subbtn', 'aria-pressed': sub === k, onClick: () => setUi({ sub: k }),
-        }, h(Icon, { name: icon, size: 14 }), h('span', null, label), h('span', { className: 'cfdwb-km-subcount' }, String(n)))))) : null;
+        }, h(Icon, { name: icon, size: 14 }), h('span', null, label), h('span', { className: 'cfdwb-km-subcount' }, String(n))))));
 
       let body = null;
       if (sub === 'network') {
@@ -5887,9 +5889,9 @@ window.__ModuleLoader__.load({
               h('select', { className: 'cfdwb-select', 'aria-label': T.kmFilterKind, value: ui.kind, onChange: e => setUi({ kind: e.target.value }) },
                 h('option', { value: 'all' }, T.kmFilterAllKind),
                 kindOpts.map(([v, l]) => h('option', { key: v, value: v }, l))),
-              isInternal ? h('select', { className: 'cfdwb-select', 'aria-label': T.kmFilterTheme, value: ui.theme, onChange: e => setUi({ theme: e.target.value }) },
+              h('select', { className: 'cfdwb-select', 'aria-label': T.kmFilterTheme, value: ui.theme, onChange: e => setUi({ theme: e.target.value }) },
                 h('option', { value: 'all' }, T.kmFilterAllTheme),
-                themeOpts.map(([v, l]) => h('option', { key: v, value: v }, l))) : null,
+                themeOpts.map(([v, l]) => h('option', { key: v, value: v }, l))),
               h('select', { className: 'cfdwb-select', 'aria-label': T.kmFilterStatus, value: ui.status, onChange: e => setUi({ status: e.target.value }) },
                 h('option', { value: 'all' }, T.kmFilterAllStatus),
                 statusOpts.map(([v, l]) => h('option', { key: v, value: v }, l))),
@@ -5927,7 +5929,7 @@ window.__ModuleLoader__.load({
                   visibleNodes.map(n => {
                     const p = pos[n.id];
                     const selected = ui.nodeId === n.id;
-                    const pending = n.status === 'suggested_unverified' || (!isInternal && n.evidence_class === 'suggested');
+                    const pending = n.status === 'suggested_unverified' || n.evidence_class === 'suggested';
                     const aria = T.kmNodeAria.replace('{label}', n.label || n.id).replace('{kind}', n.kind_label || n.kind || '').replace('{status}', n.status_label || n.status || '').replace('{pending}', pending ? T.kmPending : (zh ? '非待确认' : 'not pending'));
                     return h('button', {
                       key: n.id, type: 'button', className: 'cfdwb-km-node ' + kmToneClass(n.status_tone) + (pending ? ' is-pending' : '') + (selected ? ' is-selected' : ''),
@@ -6019,7 +6021,6 @@ window.__ModuleLoader__.load({
       const [pf, setPf] = React.useState(null);
       const [pfBusy, setPfBusy] = React.useState(false);
       const [pfError, setPfError] = React.useState('');
-      const [topicsExpanded, setTopicsExpanded] = React.useState(false);
       const TAB_IDS = ['tasks', 'archive', 'knowledge', 'maps', 'assets'];
       const [activeTab, setActiveTab] = React.useState(() => {
         const hs = readHashState();
@@ -6133,16 +6134,19 @@ window.__ModuleLoader__.load({
           const msg = ovRes.status === 'rejected'
             ? friendlyErr(ovRes.reason, T)
             : ((ovRes.value && ovRes.value.message) || T.error);
-          setLoadError(msg);
+          setLoadError(publicScrubText(msg) || T.error);
         }
         if (exRes.status === 'fulfilled' && exRes.value && Array.isArray(exRes.value.examples)) {
-          const list = exRes.value.examples.filter(x => x && typeof x.path === 'string');
+          const list = exRes.value.examples
+            .filter(x => x && typeof x.path === 'string')
+            .map(x => { const safePath = publicRelativePath(x.path); return safePath ? Object.assign({}, x, { path: safePath }) : null; })
+            .filter(Boolean);
           setExamples(list);
           setExamplesLoaded(true);
           const preferred = list.find(x => x.preflight_ok) || list[0];
           setPfPath(prev => prev || (preferred && preferred.path) || '');
         } else {
-          setExamplesError(exRes.status === 'rejected' ? friendlyErr(exRes.reason, T) : ((exRes.value && exRes.value.message) || T.examplesError));
+          setExamplesError(publicScrubText(exRes.status === 'rejected' ? friendlyErr(exRes.reason, T) : ((exRes.value && exRes.value.message) || T.examplesError)) || T.examplesError);
         }
         if (artRes.status === 'fulfilled' && artRes.value && artRes.value.ok !== false) {
           setArtifacts(artRes.value); setArtifactsLoaded(true);
@@ -6150,7 +6154,7 @@ window.__ModuleLoader__.load({
           const msg = artRes.status === 'rejected'
             ? friendlyErr(artRes.reason, T)
             : ((artRes.value && (artRes.value.error || artRes.value.message)) || T.artsError);
-          setArtifactsError(msg);
+          setArtifactsError(publicScrubText(msg) || T.artsError);
         }
         setLoading(false);
       }, [T.examplesError, T.error, artifactsLimit]);
@@ -6183,10 +6187,10 @@ window.__ModuleLoader__.load({
           const data = await getJson('/api/knowledge?limit=5&q=' + encodeURIComponent(q));
           if (seq !== kbSeq.current) return;
           if (!data || data.ok !== true) {
-            setKb(null); setKbError((data && data.message) || T.error);
+            setKb(null); setKbError(publicScrubText((data && data.message) || T.error));
           } else { setKb(data); }
         } catch (e) {
-          if (seq === kbSeq.current) { setKb(null); setKbError(e && e.message ? e.message : String(e)); }
+          if (seq === kbSeq.current) { setKb(null); setKbError(publicScrubText(e && e.message ? e.message : String(e)) || T.error); }
         } finally {
           if (seq === kbSeq.current) setKbBusy(false);
         }
@@ -6205,7 +6209,7 @@ window.__ModuleLoader__.load({
           });
           if (seq === pfSeq.current) setPf(data);
         } catch (e) {
-          if (seq === pfSeq.current) setPfError(e && e.message ? e.message : String(e));
+          if (seq === pfSeq.current) setPfError(publicScrubText(e && e.message ? e.message : String(e)) || T.error);
         } finally {
           if (seq === pfSeq.current) setPfBusy(false);
         }
@@ -6214,21 +6218,12 @@ window.__ModuleLoader__.load({
       const online = !!overview && !loadError;
       const kbInfo = (overview && overview.knowledge && typeof overview.knowledge === 'object') ? overview.knowledge : {};
       const envs = (overview && Array.isArray(overview.environment)) ? overview.environment : [];
-      const runsPayload = (overview && overview.runs && typeof overview.runs === 'object') ? overview.runs : null;
-      const runs = (runsPayload && Array.isArray(runsPayload.runs)) ? runsPayload.runs : [];
-      const runsError = (runsPayload && runsPayload.ok === false) ? String(runsPayload.message || T.runsError) : '';
       const storage = (overview && Array.isArray(overview.storage)) ? overview.storage.filter(x => x && typeof x === 'object') : [];
-      const fmtFixed = (v, digits) => (v != null && isFinite(Number(v)) ? Number(v).toFixed(digits == null ? 5 : digits) : '—');
-      const fmtPct = (v, digits) => (v != null && isFinite(Number(v)) ? Number(v).toFixed(digits == null ? 2 : digits) + '%' : '—');
-      const fmtSec = (v, digits) => (v != null && isFinite(Number(v)) ? Number(v).toFixed(digits == null ? 2 : digits) + ' s' : '—');
       const asObj = (v) => (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
       const artRecent = (artifacts && Array.isArray(artifacts.recent)) ? artifacts.recent.filter(x => x && typeof x === 'object') : [];
       const artTotals = (artifacts && artifacts.totals && typeof artifacts.totals === 'object') ? artifacts.totals : {};
       const artGroupsTotal = artifacts && artifacts.total_groups != null ? artifacts.total_groups : 0;
       const topics = Array.isArray(kbInfo.topics) ? kbInfo.topics.filter(x => typeof x === 'string') : [];
-      const TOPIC_PREVIEW = 10;
-      const topicShown = topicsExpanded ? topics : topics.slice(0, TOPIC_PREVIEW);
-      const topicHidden = Math.max(0, topics.length - topicShown.length);
       const evidence = (kb && Array.isArray(kb.results)) ? kb.results.filter(x => x && typeof x === 'object') : [];
       const aliases = (kb && Array.isArray(kb.aliases_applied)) ? kb.aliases_applied.filter(x => typeof x === 'string') : [];
       const exampleList = Array.isArray(examples) ? examples : [];
@@ -6377,11 +6372,8 @@ window.__ModuleLoader__.load({
           loadError ? h('div', { className: 'cfdwb-jobs-warnbox', role: 'alert', style: { marginBottom: '8px' } }, T.tasksCachedNotice) : null,
           envs.length === 0 ? h('div', { style: muted }, T.envNone) : envs.map((e, i) =>
             h('div', { key: i, style: { marginBottom: i < envs.length - 1 ? '10px' : 0 } },
-              e && e.error ? h('div', { style: errText }, e.error) : h('div', null,
-                h(KV, { label: T.version, value: e.version ?? '—' }),
-                h(KV, { label: T.root, value: e.root ?? '—' }),
-                e.workbench ? h('div', { style: { ...muted, marginTop: '6px', wordBreak: 'break-all' } }, 'Workbench: ' + e.workbench) : null,
-                e.fluent ? h('div', { style: { ...muted, marginTop: '3px', wordBreak: 'break-all' } }, 'Fluent: ' + e.fluent) : null)))));
+              e && e.error ? h('div', { style: errText }, publicText(e.error)) : h('div', null,
+                h(KV, { label: T.version, value: publicText(e.version) }))))));
 
       const kbCard = h('section', { style: card, 'aria-busy': loading, 'data-help': 'evidence' },
         h(CardTitle, null, T.kbTitle),
@@ -6389,16 +6381,10 @@ window.__ModuleLoader__.load({
           !overviewLoaded ? h('div', { className: 'cfdwb-jobs-errorbox', role: 'alert' }, T.kbUnavailable + ': ' + (loadError || T.offline)) :
           h(React.Fragment, null,
           loadError ? h('div', { className: 'cfdwb-jobs-warnbox', role: 'alert', style: { marginBottom: '8px' } }, T.tasksCachedNotice) : null,
-          kbInfo.error ? h('div', { style: errText }, kbInfo.error) : h('div', null,
+          kbInfo.error ? h('div', { style: errText }, publicText(kbInfo.error)) : h('div', null,
             h(KV, { label: T.sources, value: (kbInfo.verified_sources ?? '—') + ' / ' + (kbInfo.sources ?? '—') }),
             h(KV, { label: T.evidence, value: (kbInfo.verified_evidence ?? '—') + ' / ' + (kbInfo.evidence ?? '—') }),
-            h(KV, { label: T.topics, value: topics.length }),
-            topics.length > 0 ? h('div', { style: { marginTop: '8px' } },
-              h('div', { style: { ...muted, wordBreak: 'break-word', lineHeight: 1.55, ...(topicsExpanded ? { maxHeight: '160px', overflowY: 'auto', paddingRight: '4px' } : {}) } }, topicShown.join(' · ')),
-              topics.length > TOPIC_PREVIEW ? h('div', { style: { marginTop: '6px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
-                h('button', { type: 'button', className: 'cfdwb-btn', style: { ...btn, padding: '4px 8px', fontSize: '12px' }, onClick: () => setTopicsExpanded(v => !v), 'aria-expanded': topicsExpanded },
-                  topicsExpanded ? T.topicsCollapse : T.topicsExpand.replace('{n}', String(topics.length))),
-                h('span', { style: { ...muted, fontSize: '12px' } }, topicsExpanded ? T.topicsScrollHint : T.topicsMore.replace('{n}', String(topicHidden)))) : null) : null)));
+            h(KV, { label: T.topics, value: topics.length }))));
 
       const policyCard = h('section', { style: card, 'data-help': 'routeB' },
         h(CardTitle, null, T.policyTitle),
@@ -6408,48 +6394,49 @@ window.__ModuleLoader__.load({
           storage.map((s, i) => h('div', { key: i, style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '2px 0' } },
             h('span', null, String(s.drive || '?')),
             h('span', { style: { color: Number(s.free_gb) < 5 ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-primary)' } },
-              String(s.free_gb ?? '—') + ' GB ' + T.storageFree + ' / ' + String(s.total_gb ?? '—') + ' GB'))),
-          overview && overview.data_root ? h('div', { style: { ...muted, marginTop: '5px', wordBreak: 'break-all' } }, T.dataRoot + ': ' + overview.data_root) : null) : null,
-        overview && overview.time ? h('div', { style: { ...muted, marginTop: '10px' } }, overview.api_root ? overview.api_root : '—') : null);
+              String(s.free_gb ?? '—') + ' GB ' + T.storageFree + ' / ' + String(s.total_gb ?? '—') + ' GB')))) : null);
 
       const trustMap = { external_primary: T.kbTrustExternal, vendor_primary: T.kbTrustVendor, internal: T.kbTrustInternal, secondary: T.kbTrustSecondary };
       const trustCls = { external_primary: '', vendor_primary: ' vendor', internal: ' internal', secondary: ' secondary' };
       const evidenceRows = evidence.map((x, i) => {
         const tierKey = String(x.trust_tier || '');
-        const tierLabel = trustMap[tierKey] || tierKey;
-        const quote = x.quote ? String(x.quote) : '';
-        const locator = x.locator ? String(x.locator) : '';
+        const tierLabel = trustMap[tierKey] || '';
+        const quote = publicScrubText(x.quote || '');
+        const locator = publicScrubText(x.locator || '');
+        const evId = publicScrubText(x.id || '');
+        const citation = publicScrubText(x.citation || '');
+        const sourceId = publicScrubText(x.source_id || '');
         const hasDetails = !!(quote || locator || x.source_id);
         return h('article', { key: x.id || i, className: 'cfdwb-evidence-card' + (i === 0 ? ' lead' : '') },
           h('div', { className: 'cfdwb-ev-head' },
-            h('span', { className: 'cfdwb-ev-id' }, x.id || '—'),
+            h('span', { className: 'cfdwb-ev-id' }, evId || '—'),
             tierLabel ? h('span', { className: 'cfdwb-ev-tier' + (trustCls[tierKey] || '') }, tierLabel) : null,
             h('div', { className: 'cfdwb-ev-meta' },
               x.confidence != null ? h('span', { className: 'conf' }, T.kbConfidence + ': ' + String(x.confidence)) : null,
               x.score !== undefined ? h('span', null, T.score + ': ' + String(x.score)) : null)),
           h('div', null,
             h('span', { className: 'cfdwb-ev-readtag' }, zhUi ? '已核验结论摘要' : 'Verified claim summary'),
-            h('p', { className: 'cfdwb-ev-claim' }, x.claim ? String(x.claim) : T.kbClaimFallback)),
+            h('p', { className: 'cfdwb-ev-claim' }, x.claim ? publicScrubText(x.claim) : T.kbClaimFallback)),
           (x.scope || x.caveats) ? h('div', { className: 'cfdwb-ev-boxes' },
             x.scope ? h('div', { className: 'cfdwb-ev-box' },
               h('div', { className: 'cfdwb-ev-box-title' }, h(Icon, { name: 'shield', size: 13 }), h('span', null, T.kbScope)),
-              h('div', { className: 'cfdwb-ev-box-text' }, String(x.scope))) : null,
+              h('div', { className: 'cfdwb-ev-box-text' }, publicScrubText(x.scope))) : null,
             x.caveats ? h('div', { className: 'cfdwb-ev-box caveat' },
               h('div', { className: 'cfdwb-ev-box-title' }, h(Icon, { name: 'alert', size: 13 }), h('span', null, T.kbCaveatTitle)),
-              h('div', { className: 'cfdwb-ev-box-text' }, String(x.caveats))) : null) : null,
+              h('div', { className: 'cfdwb-ev-box-text' }, publicScrubText(x.caveats))) : null) : null,
           h('div', { className: 'cfdwb-ev-source' },
             h('div', { className: 'cfdwb-ev-cite' },
               h('span', { className: 'cite-ico', 'aria-hidden': true }, h(Icon, { name: 'book', size: 14 })),
-              h('span', null, x.citation ? String(x.citation) : T.kbNoCitation)),
+              h('span', null, citation || T.kbNoCitation)),
             h('div', { className: 'cfdwb-ev-actions' },
-              h(CopyButton, { text: String(x.citation || x.id || ''), label: T.kbCopyCitation, T, small: true }),
-              x.id ? h(CopyButton, { text: String(x.id), label: T.kbCopyId, T, small: true }) : null)),
+              h(CopyButton, { text: citation || evId || '', label: T.kbCopyCitation, T, small: true }),
+              evId ? h(CopyButton, { text: evId, label: T.kbCopyId, T, small: true }) : null)),
           hasDetails ? h('details', { className: 'cfdwb-ev-details' },
             h('summary', null, T.kbExcerpt),
             h('div', { className: 'cfdwb-ev-quote' },
               quote ? h(React.Fragment, null, h('div', { className: 'q-label' }, 'QUOTE'), h('div', { className: 'q-text' }, quote)) : null,
               locator ? h(React.Fragment, null, h('div', { className: 'q-label' }, 'LOCATOR'), h('div', { className: 'q-text cfdwb-jobs-mono' }, locator)) : null,
-              x.source_id ? h('div', { className: 'cfdwb-jobs-muted' }, 'source_id: ' + String(x.source_id)) : null)) : null);
+              sourceId ? h('div', { className: 'cfdwb-jobs-muted' }, 'source_id: ' + sourceId) : null)) : null);
       });
 
       const kbSection = h('section', { className: 'cfdwb-card cfdwb-search-card', 'data-help': 'evidence' },
@@ -6470,7 +6457,7 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-primary cfdwb-search-btn', onClick: searchKb, disabled: kbBusy, 'aria-busy': kbBusy }, kbBusy ? T.loading : T.ask)),
         h('div', { className: 'cfdwb-search-scope' }, h('span', null, T.kbScopeNote), h('span', null, T.kmOpenHint)),
         kbError ? h('div', { className: 'cfdwb-callout warn', role: 'alert', style: { marginTop: '10px' } }, h('span', { className: 'callout-ico', 'aria-hidden': true }, '!'), h('span', null, kbError)) : null,
-        aliases.length > 0 ? h('div', { className: 'cfdwb-kb-status', style: { marginTop: '10px' } }, T.aliases + ': ' + aliases.join(' / ')) : null,
+        aliases.length > 0 ? h('div', { className: 'cfdwb-kb-status', style: { marginTop: '10px' } }, T.aliases + ': ' + aliases.map(publicScrubText).join(' / ')) : null,
         (!kb && !kbError) ? h('div', { className: 'cfdwb-live-empty', style: { marginTop: '12px' } }, T.askEmpty) : null,
         (kb && evidence.length === 0) ? h('div', { className: 'cfdwb-live-empty', style: { marginTop: '12px' }, role: 'status', 'aria-live': 'polite' }, T.askNone) : null,
         evidence.length ? h('div', { className: 'cfdwb-search-results-head', role: 'status', 'aria-live': 'polite' },
@@ -6483,10 +6470,10 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cfdwb-pf-result-title' }, h(Icon, { name: pf.ok ? 'shield' : 'alert', size: 16 }), h('span', null, pf.ok ? T.pfOk : T.pfFail)),
         (pfErrors.length > 0) ? h('div', { style: { marginBottom: '7px' } },
           h('div', { className: 'cfdwb-section-label' }, T.errors),
-          h('div', { className: 'err-list' }, pfErrors.map((e, i) => h('div', { key: i, style: errText }, '• ' + String(e))))) : null,
+          h('div', { className: 'err-list' }, pfErrors.map((e, i) => h('div', { key: i, style: errText }, '• ' + publicScrubText(e))))) : null,
         (pfWarnings.length > 0) ? h('div', null,
           h('div', { className: 'cfdwb-section-label' }, T.warnings),
-          h('div', { className: 'err-list' }, pfWarnings.map((w, i) => h('div', { key: i, className: 'cfdwb-warnline' }, '• ' + String(w))))) : null,
+          h('div', { className: 'err-list' }, pfWarnings.map((w, i) => h('div', { key: i, className: 'cfdwb-warnline' }, '• ' + publicScrubText(w))))) : null,
         pf.ok && String(pf.path || '').includes('workbench_preflight_demo') ? h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '6px' } }, T.pfBlockedNote) : null) : null;
 
       const selectValue = exampleList.some(ex => ex.path === pfPath) ? pfPath : '';
@@ -6516,27 +6503,6 @@ window.__ModuleLoader__.load({
         h('div', { style: { marginTop: '10px' } }, pfResult),
         !loading && !pf && !pfError ? h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } }, T.pfChoose + ': ' + (pfPath || '—')) : null);
 
-      const runRows = runs.map((r, i) => h('div', { key: i, className: 'cfdwb-runrow' },
-        h('span', { className: 'cfdwb-runrow-time' }, r.time || '—'),
-        h('span', { className: 'cfdwb-runrow-name' }, r.name || '—'),
-        h('span', { className: 'cfdwb-runrow-status ' + (r.success === false ? 'fail' : (r.success === true ? '' : 'neutral')) },
-          r.success === false ? 'failed' : (r.success === true ? T.runsOkRecorded : '—')),
-        r.CL != null ? h('span', { className: 'cfdwb-runrow-metric' }, 'CL=' + r.CL) : null,
-        r.CD != null ? h('span', { className: 'cfdwb-runrow-metric' }, 'CD=' + r.CD) : null,
-        r.iterations != null ? h('span', { className: 'cfdwb-runrow-metric' }, 'iter=' + r.iterations) : null,
-        r.message ? h('span', { className: 'cfdwb-runrow-msg' }, String(r.message)) : null));
-
-      const runsSection = h('section', { className: 'cfdwb-card', 'data-help': 'progress' },
-        h('div', { className: 'cfdwb-card-head' },
-          h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'clock', size: 16 }), h('span', null, T.runsTitle)),
-          h('span', { className: 'cfdwb-card-sub' }, T.runsTotal + ': ' + (runsPayload && runsPayload.total != null ? runsPayload.total : '—'))),
-        (loading && !overviewLoaded) ? h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.loading) :
-          !overviewLoaded ? h('div', { className: 'cfdwb-jobs-errorbox', role: 'alert' }, T.runsUnavailable + ': ' + (loadError || T.offline)) :
-          runsError ? h('div', { className: 'cfdwb-callout warn', role: 'alert' }, h('span', { className: 'callout-ico', 'aria-hidden': true }, '!'), h('span', null, runsError)) :
-            (runs.length === 0 ? h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.runsNone) :
-              h('div', { className: 'cfdwb-runrows', role: 'status', 'aria-live': 'polite' }, runRows)),
-        h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } }, T.runsNote));
-
       const artQuery = artifactFilter.trim().toLowerCase();
       const artFiltered = artRecent.filter(g => {
         if (!artQuery) return true;
@@ -6550,39 +6516,28 @@ window.__ModuleLoader__.load({
         if (m.CL != null) metricParts.push('CL=' + m.CL);
         if (m.CD != null) metricParts.push('CD=' + m.CD);
         if (m.CM != null) metricParts.push('CM=' + m.CM);
-        if (m.converged != null) metricParts.push('converged=' + m.converged);
         if (m.iterations != null) metricParts.push('iterations=' + m.iterations);
         if (m.units != null) metricParts.push('units=' + m.units);
         if (m.node_count != null && m.face_count != null && m.cell_count != null) metricParts.push('nodes/faces/cells=' + m.node_count + '/' + m.face_count + '/' + m.cell_count);
-        if (m.cells_medium != null || m.cells_coarse != null) metricParts.push('cells(m/c)=' + String(m.cells_medium ?? '—') + '/' + String(m.cells_coarse ?? '—'));
-        if (m.formal_mesh_count != null) metricParts.push('formal_meshes=' + String(m.formal_mesh_count) + '/2');
-        if (m.CD_medium != null) metricParts.push('CD(medium)=' + fmtFixed(m.CD_medium, 6));
-        if (m.CD_coarse != null) metricParts.push('CD(coarse)=' + fmtFixed(m.CD_coarse, 6));
-        if (m.CD_diff_last100_pct != null) metricParts.push('ΔCD末100=' + fmtPct(m.CD_diff_last100_pct, 2));
-        if (m.CD_diff_final_pct != null) metricParts.push('ΔCD末点=' + fmtPct(m.CD_diff_final_pct, 2));
-        if (m.accepted != null) metricParts.push('accepted=' + String(m.accepted));
-        if (m.not_strictly_converged != null) metricParts.push('not_strictly_converged=' + String(m.not_strictly_converged));
-        if (m.elapsed_medium_s != null && m.elapsed_coarse_s != null) metricParts.push('elapsed(m/c)=' + fmtSec(m.elapsed_medium_s, 2) + '/' + fmtSec(m.elapsed_coarse_s, 2));
         const statusMap = {
           done: T.artsDone, failed: T.artsFailed, validated: T.artsValidated, invalid: T.artsInvalid,
-          local_engineering_feasibility_accepted: T.artsAccepted,
-          acceptance_unverified: T.artsAcceptanceUnverified,
-          file_verification_failed: T.artsFileFailed,
-          recorded_with_caveats: T.artsCaveats,
         };
-        const statusLabel = statusMap[g.status] || (g.status || '');
-        const statusFailed = g.status === 'failed' || g.status === 'invalid' || g.status === 'acceptance_unverified' || g.status === 'file_verification_failed';
-        const statusWarn = !statusFailed && /unconverged|caveat|pending|unverified|unvalidated|accepted|bounded/i.test(String(g.status || ''));
+        const statusLabel = statusMap[g.status] || T.artsRecorded;
+        const statusFailed = g.status === 'failed' || g.status === 'invalid';
+        const statusPass = g.status === 'done' || g.status === 'validated';
         const fileList = Array.isArray(g.files) ? g.files.filter(f => f && typeof f === 'object') : [];
-        const keyFiles = fileList.filter(f => f.kind === 'validation' || f.kind === 'acceptance' || f.kind === 'postprocess' || (f.kind === 'mesh_or_solution' && !String(f.name || '').includes('workflow_files')));
-        const keyFilesText = keyFiles.map(f => String(f.name) + ' (' + String(f.size_bytes) + ' B)').join(' · ');
-        const pillTone = statusFailed ? 'danger' : (statusWarn ? 'warn' : 'pass');
-        const pillIcon = statusFailed ? '×' : (statusWarn ? '▲' : '✓');
+        const keyFiles = fileList.filter(f => f.kind === 'validation' || f.kind === 'postprocess' || f.kind === 'mesh_or_solution');
+        const keyFilesText = keyFiles.map(f => publicFileLabel(f.name) + ' (' + String(f.size_bytes) + ' B)').join(' · ');
+        const pillTone = statusFailed ? 'danger' : (statusPass ? 'pass' : 'neutral');
+        const pillIcon = statusFailed ? '×' : (statusPass ? '✓' : '•');
+        const artifactPath = g.path != null && String(g.path).trim()
+          ? (publicRelativePath(g.path) || T.artsPathHidden)
+          : (publicRelativePath(g.id) || T.artsPathHidden);
         return h('article', { key: g.id || i, className: 'cfdwb-artifact' },
           h('div', { className: 'cfdwb-artifact-head' },
             statusLabel ? h('span', { className: 'cfdwb-jobs-pill ' + pillTone }, h('span', { className: 'ico', 'aria-hidden': true }, pillIcon), h('span', null, String(statusLabel))) : null,
-            h('span', { className: 'cfdwb-artifact-modified' }, String(g.modified || ''))),
-          h('div', { className: 'cfdwb-artifact-path' }, String(g.path || g.id || '—')),
+            h('span', { className: 'cfdwb-artifact-modified' }, publicText(g.modified, ''))),
+          h('div', { className: 'cfdwb-artifact-path' }, artifactPath),
           metricParts.length ? h('div', { className: 'cfdwb-artifact-metrics' }, metricParts.map((p, idx) => h('span', { key: idx, className: 'cfdwb-jobs-opchip' }, p))) : null,
           keyFilesText ? h('div', { className: 'cfdwb-artifact-meta' }, T.artsFiles + ': ' + keyFilesText) : null,
           counts ? h('div', { className: 'cfdwb-artifact-meta' }, (keyFilesText ? '' : T.artsFiles + ': ') + counts) : null);
@@ -6648,8 +6603,7 @@ window.__ModuleLoader__.load({
       const knowledgePanel = h('div', { className: 'cfdwb-panel-stack' }, kbSection, pfSection);
       const assetsPanel = h('div', { className: 'cfdwb-panel-stack' },
         artifactsSection,
-        h('div', { style: grid3 }, envCard, kbCard, policyCard),
-        runsSection);
+        h('div', { style: grid3 }, envCard, kbCard, policyCard));
       const pageTitle = activeTab === 'archive' ? T.tabArchive : (activeTab === 'knowledge' ? T.tabKnowledge : (activeTab === 'maps' ? T.tabMaps : (activeTab === 'assets' ? T.tabAssets : T.tabTasks)));
       const pageLead = activeTab === 'archive' ? T.archiveSubtitle : (activeTab === 'knowledge' ? T.knowledgeSubtitle : (activeTab === 'maps' ? T.mapsSubtitle : (activeTab === 'assets' ? T.assetsSubtitle : T.subtitle)));
       return h('div', { className: 'cfdwb-root', 'data-cfd-theme': theme, 'data-cfd-appearance': appearance, ref: rootRef },

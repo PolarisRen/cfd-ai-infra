@@ -98,6 +98,31 @@ summary is [docs/状态更新_2026-12-22_收口.md](docs/状态更新_2026-12-22
 - The project is under active development; interfaces may change before a
   versioned release.
 
+## Example results (real runs; not validation-grade)
+
+The figures below are original, unmodified copies (renamed only) of plots from
+actual recorded runs; see [docs/images/README.md](docs/images/README.md) for
+provenance, hashes, the residual-history figure and the offline sway
+diagnostic. They illustrate the evidence retained by the workflow and are not
+validation, grid-independence or acceptance evidence.
+
+![Lift and drag coefficient histories for 2D laminar flow past a cylinder at Re = 100, with the primary two-cycle window shaded](docs/images/cylinder_re100_force_history.png)
+
+*Lift and drag histories (0.05–90.0 s) from a single-mesh 2D cylinder run at
+Re = 100. The shaded primary window is 75.352–87.303 s: lift approaches a
+quasi-periodic plateau while the mean drag still drifts upward.*
+
+![Enlarged lift and drag samples in the primary two-cycle window](docs/images/cylinder_re100_primary_window.png)
+
+*Primary two-cycle window (239 samples): mean drag coefficient 1.36891, lift
+RMS 0.23516 and lift half peak-to-peak amplitude 0.33304.*
+
+The separate residual-history figure shows the continuity residual remaining
+above the 1e-5 criterion (final 7.8362e-4; recorded `not_converged`) on a single
+mesh without boundary-layer prism layers. The image index also documents an
+offline sway diagnostic; it is post-processing only, not independent validation,
+and its N channel remains unresolved.
+
 ## Requirements
 
 - Python 3.10 or newer (Windows is the primary tested platform).

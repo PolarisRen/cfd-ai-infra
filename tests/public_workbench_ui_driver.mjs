@@ -211,6 +211,8 @@ async function run() {
   await waitFor("!!document.querySelector('.cfdwb-field-watch-block')", 8000);
   const fieldsInfo = await ev(`(() => { const blk = document.querySelector('.cfdwb-field-watch-block'); if (!blk) return null; const polys = [...blk.querySelectorAll('.cfdwb-field-chart-box svg polyline')]; return { present: true, polys: polys.length, help: !!blk.querySelector('[data-help="fieldWatch"]'), text: blk.textContent.replace(/\\s+/g, ' ').trim().slice(0, 500) }; })()`);
   check('field_watch_real_samples_rendered', !!fieldsInfo && fieldsInfo.present && fieldsInfo.polys >= 4 && fieldsInfo.help && /wake/.test(fieldsInfo.text) && /pressure/.test(fieldsInfo.text), fieldsInfo);
+  const detailPrivacy = await ev(`(() => { const root = document.querySelector('.cfdwb-jobs-shell'); const txt = root ? (root.textContent || '') : ''; const badMarkers = ['PRIVATE_LOG_MARKER', 'PRIVATE_OP_MARKER', 'PRIVATE_STAGE_MARKER', 'qa_private']; return { bad: badMarkers.filter(x => txt.indexOf(x) >= 0), hasLog: !!document.querySelector('.cfdwb-jobs-log') }; })()`);
+  check('job_detail_hides_raw_logs_ops_and_paths', detailPrivacy && detailPrivacy.bad.length === 0 && detailPrivacy.hasLog === false, detailPrivacy);
   await hover('.cfdwb-trend-card.t-coef');
   const f1 = await state();
   check('hover_coefficient_card_shows_cd_cl_formula', f1.current === 'coefficients' && f1.frac >= 2 && f1.sub >= 2 && /CD/.test(f1.formulaText) && /ρ/.test(f1.formulaText) && /μ/.test(f1.body), { title: f1.title, current: f1.current, frac: f1.frac, sub: f1.sub, formula: f1.formulaText.slice(0, 160) });
@@ -348,10 +350,19 @@ async function run() {
   await sleep(300);
   const mapsInfo = await ev(`(() => { const p = document.getElementById('cfdwb-panel-maps'); return { visible: !p.hidden, textLen: (p.textContent || '').trim().length, hasSwitch: !!p.querySelector('.cfdwb-km-switch') || (p.textContent || '').indexOf('知识地图') >= 0 }; })()`);
   check('knowledge_map_tab_renders_without_error', mapsInfo.visible && mapsInfo.textLen > 10, mapsInfo);
+  await waitFor("(document.getElementById('cfdwb-panel-maps').textContent || '').indexOf('公开节点') >= 0", 8000);
+  await ev(`(() => { const n = document.querySelector('[data-km-map="public_demo"] .cfdwb-km-node[data-node-id="n1"]'); if (!n) return false; n.click(); return true; })()`);
+  await waitFor("!!document.querySelector('#cfdwb-panel-maps section[aria-label=\\\"节点详情\\\"]')", 5000);
+  const mapSurface = await ev(`(() => { const p = document.getElementById('cfdwb-panel-maps'); const txt = p ? (p.textContent || '') : ''; const badMarkers = ['qa_private', 'PRIVATE_MAP_MARKER', 'docs/private/secret.md']; return { hasPublicNode: txt.indexOf('公开节点') >= 0, hasSafeSource: txt.indexOf('knowledge/problems/demo.md') >= 0, hasRedactedPath: txt.indexOf('[hidden]') >= 0, bad: badMarkers.filter(x => txt.indexOf(x) >= 0) }; })()`);
+  check('knowledge_map_public_allowlist_and_path_redaction', mapSurface && mapSurface.hasPublicNode && mapSurface.hasSafeSource && mapSurface.hasRedactedPath && mapSurface.bad.length === 0, mapSurface);
+  const badMapReq = report.apiRequests.filter((r) => /\/api\/knowledge\/maps\/[^?]+/.test(r.url) && !/\/api\/knowledge\/maps\/public_/.test(r.url));
+  check('no_non_public_map_requests', badMapReq.length === 0, badMapReq);
   await ev(`(() => { document.getElementById('cfdwb-tab-assets').click(); return true; })()`);
   await waitFor("!document.getElementById('cfdwb-panel-assets').hidden && (document.getElementById('cfdwb-panel-assets').textContent || '').indexOf('qa/public_demo_result') >= 0");
   const assetsInfo = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const txt = p.textContent || ''; return { visible: !p.hidden, hasArtifact: txt.indexOf('qa/public_demo_result') >= 0, hasMetrics: txt.indexOf('CD=0.315') >= 0, hasEnv: txt.indexOf('ANSYS') >= 0 || txt.indexOf('环境') >= 0 }; })()`);
   check('artifacts_environment_tab_renders_catalog', assetsInfo.visible && assetsInfo.hasArtifact && assetsInfo.hasMetrics && assetsInfo.hasEnv, assetsInfo);
+  const assetsPrivate = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const txt = p ? (p.textContent || '') : ''; const badMarkers = ['qa_private', 'PRIVATE_RECORD_MARKER', 'PRIVATE_TOPIC_MARKER', 'private_value', 'private_value2', 'private_flag', 'private_status']; return { bad: badMarkers.filter(x => txt.indexOf(x) >= 0), hasHiddenPath: txt.indexOf('本地路径已隐藏') >= 0, hasRecorded: txt.indexOf('已记录') >= 0 }; })()`);
+  check('overview_artifacts_hide_private_records_and_local_paths', assetsPrivate && assetsPrivate.bad.length === 0 && assetsPrivate.hasHiddenPath && assetsPrivate.hasRecorded, assetsPrivate);
   await ev(`(() => { document.getElementById('cfdwb-tab-tasks').click(); return true; })()`);
   await waitFor("!document.getElementById('cfdwb-panel-tasks').hidden");
   await sleep(150);
