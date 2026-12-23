@@ -1,5 +1,7 @@
 # CFDAutoPipe
 
+[English](README.md) | [简体中文](README.zh-CN.md)
+
 **CFDAutoPipe is a deterministic local CFD workflow, evidence and verification platform: validation, planning, approvals, run records, structured results, report export, community problem/recipe libraries, and local WebUI/workbench entry points.**
 
 CFDAutoPipe keeps the numerical workflow explicit: validate inputs, prepare a
