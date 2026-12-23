@@ -1,0 +1,10 @@
+# Default maintainer and current area owners.
+# Add co-owners per area as contributors take ownership of a layer.
+* @PolarisRen
+
+/cfdautopipe/ @PolarisRen
+/webui/ @PolarisRen
+/knowledge/ @PolarisRen
+/templates/ @PolarisRen
+/integrations/ @PolarisRen
+/.github/ @PolarisRen

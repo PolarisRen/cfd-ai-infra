@@ -1,6 +1,6 @@
 # CFDAutoPipe
 
-**CFDAutoPipe is a deterministic local CFD workflow, evidence and verification platform: validation, planning, approvals, run records, structured results, report export, community problem/recipe libraries, and a read-only WebUI.**
+**CFDAutoPipe is a deterministic local CFD workflow, evidence and verification platform: validation, planning, approvals, run records, structured results, report export, community problem/recipe libraries, and local WebUI/workbench entry points.**
 
 CFDAutoPipe keeps the numerical workflow explicit: validate inputs, prepare a
 reviewable plan, run heavy work only after the user explicitly approves it,
@@ -18,8 +18,11 @@ plugin for one host:
   approvals, offline validation and reports.
 - **MCP server** (`cfdautopipe-mcp`): the assistant-facing integration; read-only
   by default and heavy operations are gated.
-- **Read-only WebUI/workbench** (`webui/`): human inspection of progress,
-  evidence, knowledge and artifacts.
+- **Local WebUI/workbench** (`webui/`): human inspection and guarded local run
+  control through the CLI subprocess; state comes from files/events/API.
+- **Read-only workbench API/UI** (`cfdautopipe/workbench_api.py`; optional host
+  adapter under `integrations/`): progress, evidence, knowledge and artifacts
+  inspection without starting a solver.
 - **Optional host adapters** (`integrations/...`): for example
   `integrations/dsh/cfd-workbench-public/` is a DSH-host UI adapter only. It is
   not the whole project and does not define the core architecture.
@@ -27,6 +30,9 @@ plugin for one host:
 It is not a chatbot, not a single WebUI, and not a DSH-only plugin. The core
 does not embed an LLM or chat service; external assistants use the MCP/CLI/API
 surfaces.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the layer boundaries, dependency
+direction, execution/approval/evidence chain and extension rules.
 
 ## What is included
 

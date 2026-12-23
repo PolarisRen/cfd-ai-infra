@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-**CFDAutoPipe 是一个确定性的本地 CFD 工作流、证据与验证平台：配置校验、方案规划、审批记录、运行记录、结构化结果、报告导出、社区问题/配方库，以及只读 WebUI。**
+**CFDAutoPipe 是一个确定性的本地 CFD 工作流、证据与验证平台：配置校验、方案规划、审批记录、运行记录、结构化结果、报告导出、社区问题/配方库，以及本地 WebUI/工作台入口。**
 
 CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审阅的方案；重计算只在用户明确批准后执行；记录实际发生了什么；再导出可追溯的结果。外部助手可以通过 MCP 接口协调工作流，而核心本身不内嵌 LLM 或聊天服务。
 
@@ -13,10 +13,13 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 - **Python 库**（`cfdautopipe/`）：确定性核心。
 - **CLI**（`python -m cfdautopipe ...`）：脚本化、批量规划/执行、审批、离线校验与报告。
 - **MCP server**（`cfdautopipe-mcp`）：面向 AI 助手的集成入口；默认只读，重计算需经门控。
-- **只读 WebUI/工作台**（`webui/`）：给人查看进度、证据、知识和产物。
+- **本地 WebUI/工作台**（`webui/`）：查看进度/证据/知识/产物，并通过 CLI 子进程在明确操作下运行；状态来自文件/事件/API。
+- **只读工作台 API/UI**（`cfdautopipe/workbench_api.py`；`integrations/` 下的可选宿主适配器）：查看进度、证据、知识和产物，不启动求解器。
 - **可选宿主适配器**（`integrations/...`）：例如 `integrations/dsh/cfd-workbench-public/` 只是 DSH 宿主的 UI 适配器，不是项目全部，也不定义核心架构。
 
 它不是聊天机器人，不是单一 WebUI，也不是只给 DSH 用的插件。核心不内嵌 LLM 或聊天服务；外部助手通过 MCP/CLI/API 使用平台。
+
+分层边界、依赖方向、执行/审批/证据链和扩展规则见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
 ## 包含什么
 
