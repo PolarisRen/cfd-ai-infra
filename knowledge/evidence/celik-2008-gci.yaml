@@ -1,0 +1,311 @@
+schema: cfdautopipe.knowledge.evidence.v1
+source_id: CELIK-2008-GCI
+items:
+- id: CELIK-GCI-001
+  claim: This ASME Journal of Fluids Engineering brief note provides specific guidelines for prospective authors for calculating and reporting discretization-error estimates in CFD simulations where experimental data may or may not be available for comparison; it explicitly says the recommended procedure cannot possibly encompass all possible scenarios or applications.
+  quote: This brief note provides specific guidelines for prospective authors for calculation and reporting of discretization error estimates in CFD simulations where experimental data may or may not be available for comparison. ... It is also important to keep in mind that the procedure recommended in this note cannot possibly encompass all possible scenarios or applications.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1
+    section: Introduction / opening policy statement
+  support: direct
+  topics:
+  - verification
+  - gci
+  - discretization-error
+  - uncertainty-reporting
+  - scope-limitation
+  - external-primary
+  scope: Scope and self-stated limitation of the ASME Journal of Fluids Engineering technical brief on estimation/reporting of discretization uncertainty in CFD applications.
+  confidence: high
+  caveats: 'Vendor-style generic procedure is not a universal guarantee: the authors themselves state it cannot cover all scenarios/applications. Guidelines address discretization-error estimation/reporting; they are not validation against experiment and do not cover every uncertainty source.'
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-002
+  claim: Before calculating a discretization-error estimate, the note says the computer code must be fully referenced with previous code-verification studies cited, the formal order of accuracy in time and space for each solved equation stated, and iterative convergence shown with at least three (preferably four) orders of magnitude decrease in the normalized residuals for each equation solved; it cautions that this commonly used criterion does not always ensure adequate convergence.
+  quote: The computer code used for an application must be fully referenced, and previous code verification studies must be briefly described or cited. ... The formal order of accuracy in time and space for each equation solved should be also stated clearly, with proper references where this information is accessible to the readers. Before any discretization error estimation is calculated, it must be shown that iterative convergence is achieved with at least three (preferably four) orders of magnitude decrease in the normalized residuals for each equation solved. (This commonly used criterion does not always ensure adequate convergence; see Appendix.)
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1
+    section: Preliminaries
+  support: direct
+  topics:
+  - verification
+  - gci
+  - iterative-convergence
+  - residuals
+  - formal-order-of-accuracy
+  - code-verification
+  scope: Preliminary requirements and iterative-convergence recommendation stated in the ASME technical brief for steady CFD applications.
+  confidence: high
+  caveats: This card records what the note requires/recommends before GCI; it is not a claim that residual drop alone proves convergence or solution accuracy. Three orders is a minimum, four preferred, and the note explicitly warns the criterion may still be insufficient.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-003
+  claim: For time-dependent problems, the note says iterative convergence should be checked at every time step and sample convergence trends should be documented for selected, critically important variables.
+  quote: For time-dependent problems, iterative convergence at every time step should be checked, and sample convergence trends should be documented for selected, critically important variables.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1
+    section: Preliminaries
+  support: direct
+  topics:
+  - verification
+  - gci
+  - iterative-convergence
+  - time-dependent
+  - unsteady
+  scope: Time-dependent CFD applications addressed by the ASME technical brief's preliminaries.
+  confidence: high
+  caveats: An additional recommendation for unsteady calculations; it does not itself specify a residual threshold per time step or certify time-step/time-discretization accuracy.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-004
+  claim: The note says uncertainty in inlet flow boundary conditions could be a significant contributor to the overall uncertainty and recommends that the sensitivity of the presented solution to small perturbations in inlet conditions be studied and reported.
+  quote: It should also be recognized that uncertainty in inlet flow boundary conditions could be a significant contributor to the overall uncertainty. Here we recommend that the degree of sensitivity of the presented solution to small perturbations in the inlet conditions be studied and reported.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1
+    section: Preliminaries
+  support: direct
+  topics:
+  - verification
+  - gci
+  - boundary-conditions
+  - input-uncertainty
+  - sensitivity
+  - external-primary
+  scope: Input/boundary-condition uncertainty discussion in the ASME technical brief's preliminaries.
+  confidence: high
+  caveats: A recommendation to study and report inlet-condition sensitivity; the note gives no universal perturbation size or acceptance threshold. It reinforces that GCI is only one component, not total uncertainty.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-005
+  claim: The note recommends Richardson extrapolation (RE) for discretization-error estimation and recommends the Grid Convergence Index (GCI) method based on RE described therein as acceptable and recommended, stating it has been evaluated over several hundred CFD cases; it acknowledges that local RE values may not respond smoothly/monotonically to grid resolution but calls RE currently the most reliable method available for predicting numerical uncertainty.
+  quote: The recommended method for discretization error estimation is the Richardson extrapolation (RE) method. ... The local RE values of the predicted variables may not exhibit a smooth monotonic dependence on grid resolution, and in a time-dependent calculation, this nonsmooth response will also be a function of time and space. Nonetheless, it is currently the most reliable method available for the prediction of numerical uncertainty. ... The Grid Convergence Method (GCI) method (and is based on RE) described herein is an acceptable and a recommended method that has been evaluated over several hundred CFD cases [19,14,2,10,7].
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1
+    section: Preliminaries
+  support: direct
+  topics:
+  - verification
+  - gci
+  - richardson-extrapolation
+  - uncertainty-quantification
+  - method-recommendation
+  scope: Editorial-policy recommendation for discretization-error estimation in the ASME Journal of Fluids Engineering (2008).
+  confidence: high
+  caveats: A policy recommendation reflecting the authors' assessment at publication time, not an independent mathematical proof or accuracy guarantee for every flow; the note itself acknowledges nonsmooth RE behavior. Newer alternative methods are not evaluated by this card.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-006
+  claim: The note says the GCI based on RE described therein is acceptable and recommended, having been evaluated over several hundred CFD cases, and that authors choosing it will not have the method per se challenged in review, while authors choosing another method will have its adequacy judged in the review process.
+  quote: If authors choose to use it, the method per se will not be challenged in the paper review process. If authors choose to use another method, the adequacy of their method will be judged in the review process. ... Rather, this policy is meant to facilitate CFD publication by providing practitioners with a method that is straightforward to apply, is fairly well justified and accepted, and will avoid possible review bottlenecks, especially when the CFD paper is an application paper rather than one concerned with new CFD methodology.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1
+    section: Preliminaries / editorial-policy rationale
+  support: direct
+  topics:
+  - verification
+  - gci
+  - editorial-policy
+  - review-process
+  - external-primary
+  scope: Editorial-policy status and rationale for GCI in the ASME Journal of Fluids Engineering (2008).
+  confidence: high
+  caveats: This is a journal review-policy statement; it does not mean GCI results are automatically correct or that every project must use GCI. It also does not supersede requirements of a different venue.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-007
+  claim: 'Step 1 defines a representative cell/mesh/grid size h: for three-dimensional calculations h = [(1/N) Σ_{i=1}^{N} ΔV_i]^(1/3), and for two dimensions h = [(1/N) Σ_{i=1}^{N} ΔA_i]^(1/2), where ΔV_i is cell volume, ΔA_i is cell area and N is the total number of cells; Eqs. (1)-(2) are to be used when integral quantities such as drag coefficient are considered, while for field variables the local cell size can be used, and the area should be interpreted according to the grid being 2D or 3D.'
+  quote: Step 1. Define a representative cell, mesh, or grid size h. ... where ΔVi is the volume, ΔAi is the area of the ith cell, and N is the total number of cells used for the computations. Equations (1) and (2) are to be used when integral quantities, e.g., drag coefficient, are considered. For field variables, the local cell size can be used. Clearly, if an observed global variable is used, it is then appropriate to use also an average 'global' cell size. The area should be interpreted strictly according to the mesh being used, i.e., the mesh is either 2D (consisting of areas) or 3D (consisting of volumes) irrespective of the problem being solved.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1
+    section: Recommended Procedure for Estimation of Discretization Error > Step 1
+    equations:
+    - Eq. (1)
+    - Eq. (2)
+  support: direct
+  topics:
+  - verification
+  - gci
+  - representative-grid-size
+  - cell-volume
+  - cell-area
+  - discretization-error
+  scope: Step 1 of the GCI procedure; equations (1)-(2) on PDF p.1.
+  confidence: high
+  caveats: Formulas were read from the rendered page image and transcribed to linear notation. Using a non-representative h (e.g. wrong dimensionality or local vs global size) is outside the paper's recommended definitions.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-008
+  claim: Step 2 selects three significantly different grid sets and runs simulations to determine values of key variables; it is desirable that the grid refinement factor r = h_coarse/h_fine be greater than 1.3, a value the note says is based on experience and not on formal derivation; refinement should still be systematic/structured even for an unstructured grid, and geometrically similar cells are preferable.
+  quote: Step 2. Select three significantly different sets of grids and run simulations to determine the values of key variables important to the objective of the simulation study, for example, a variable φ critical to the conclusions being reported. It is desirable that the grid refinement factor r=hcoarse/hfine be greater than 1.3. This value of 1.3 is based on experience and not on formal derivation. The grid refinement should, however, be done systematically, that is, the refinement itself should be structured even if the grid is unstructured. Use of geometrically similar cells is preferable.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 1
+    printed_page: 078001-1 to 078001-2
+    section: Recommended Procedure for Estimation of Discretization Error > Step 2
+    pdf_page_end: 2
+  support: direct
+  topics:
+  - verification
+  - gci
+  - grid-refinement
+  - refinement-factor
+  - three-grids
+  - systematic-refinement
+  scope: Step 2 grid-selection requirements/recommendations in the ASME technical brief.
+  confidence: high
+  caveats: The refinement factor >1.3 is stated as desirable and experience-based, not a formally derived universal necessity. The note asks for three significantly different grids; systematically structured refinement and geometrically similar cells are recommended. This is not a substitute for boundary-layer resolution or other physics requirements.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-009
+  claim: Step 3 sets h1<h2<h3, r21=h2/h1 and r32=h3/h2, and computes apparent order p from Eq. (3a)-(3c) using solution changes ε32=φ3-φ2 and ε21=φ2-φ1; Eq. (3) can be solved by fixed-point iteration with initial guess equal to the first term. Agreement of observed apparent order with the formal order of the scheme can be taken as a good indication that grids are in the asymptotic range, but the converse should not necessarily be taken as a sign of unsatisfactory calculations.
+  quote: Step 3. Let h1<h2<h3 and r21=h2/h1, r32=h3/h2, and calculate the apparent order p of the method using the expression ... where ε32=φ3-φ2, ε21=φ2-φ1, and φk denotes the solution on the kth grid. ... Equation (3) can be solved using fixed-point iteration, with the initial guess equal to the first term. ... The agreement of the observed apparent order with the formal order of the scheme used can be taken as a good indication of the grids being in the asymptotic range; the converse should not necessarily be taken as a sign of unsatisfactory calculations.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 2
+    printed_page: 078001-2
+    section: Recommended Procedure for Estimation of Discretization Error > Step 3
+    equations:
+    - Eq. (3a)
+    - Eq. (3b)
+    - Eq. (3c)
+  support: direct
+  topics:
+  - verification
+  - gci
+  - observed-order
+  - apparent-order
+  - asymptotic-range
+  - fixed-point-iteration
+  scope: Step 3 apparent-order calculation; displayed equations (3a)-(3c) on PDF p.2.
+  confidence: high
+  caveats: 'Formulas for p, q(p) and s were checked against the rendered page image: p = (1/ln r21)|ln|ε32/ε21| + q(p)|, q(p)=ln((r21^p-s)/(r32^p-s)), s=1·sgn(ε32/ε21). The observed-vs-formal-order agreement is an indication, not proof; the converse alone is not necessarily unsatisfactory.'
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-010
+  claim: The note states negative ε32/ε21<0 indicates oscillatory convergence and, if possible, the percentage occurrence of oscillatory convergence should also be reported; if either ε32 or ε21 is 'very close' to zero the above procedure does not work. It says that may indicate oscillatory convergence or, rarely, that the exact solution has been attained, in which case additional refinement should be performed if possible, otherwise the results may be reported as such.
+  quote: Negative values of ε32/ε21<0 are an indication of oscillatory convergence. If possible, the percentage occurrence of oscillatory convergence should also be reported. ... It should be noted that if either ε32=φ3-φ2 or ε21=φ2-φ1 is 'very close' to zero, the above procedure does not work. This might be an indication of oscillatory convergence or, in rare situations, it may indicate that the 'exact' solution has been attained. In such cases, if possible, calculations with additional grid refinement should be performed; if not, the results may be reported as such.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 2
+    printed_page: 078001-2
+    section: Recommended Procedure for Estimation of Discretization Error > Step 3 (oscillatory and near-zero cases)
+  support: direct
+  topics:
+  - verification
+  - gci
+  - oscillatory-convergence
+  - near-zero-difference
+  - asymptotic-range
+  - limitations
+  scope: Step 3 caveats on oscillatory convergence and near-zero solution differences.
+  confidence: high
+  caveats: Do not claim observed-order calculation always applies. The note calls for reporting oscillatory occurrence when possible and acknowledges cases where Eq. (3) procedure fails; it does not specify a numeric threshold for 'very close' to zero.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-011
+  claim: 'Step 4 calculates extrapolated values φ_ext^21=(r21^p φ1-φ2)/(r21^p-1), and similarly φ_ext^32. Step 5 calculates and reports, together with apparent order p: approximate relative error e_a^21=|(φ1-φ2)/φ1|, extrapolated relative error e_ext^21=|(φ_ext^12-φ1)/φ_ext^12|, and fine-grid convergence index GCI_fine^21 = 1.25 e_a^21/(r21^p-1).'
+  quote: Step 4. Calculate the extrapolated values from ... similarly, calculate φ_ext^32. Step 5. Calculate and report the following error estimates, along with the apparent order p. In approximate relative error, ... In extrapolated relative error, ... In the fine-grid convergence index, ...
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 2
+    printed_page: 078001-2
+    section: Recommended Procedure for Estimation of Discretization Error > Steps 4-5
+    equations:
+    - Eq. (4)
+    - Eq. (5)
+    - Eq. (6)
+    - Eq. (7)
+  support: direct
+  topics:
+  - verification
+  - gci
+  - richardson-extrapolation
+  - approximate-relative-error
+  - extrapolated-relative-error
+  - gci-fine
+  scope: Step 4 extrapolation and Step 5 relative-error/GCI reporting formulas, Eqs. (4)-(7), PDF p.2.
+  confidence: high
+  caveats: Formulas transcribed to linear notation after checking the rendered page image; Eq. (6) is printed in the paper with φ_ext^12 in numerator and denominator as recorded here. The factor 1.25 in Eq. (7) is part of the paper's fine-grid GCI formula. This card gives the procedure, not a claim that any particular grid study meets it.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-012
+  claim: In the paper's worked example (turbulent two-dimensional backward-facing-step flow on nonuniform structured grids, Table 1), the numerical uncertainty in the fine-grid reattachment-length solution is reported as 2.2%, and the note explicitly says that this does not account for modeling errors.
+  quote: Table 1 illustrates this calculation procedure for three selected grids. The data used are taken from Ref. [4], where the turbulent two-dimensional flow over a backward facing step was simulated on nonuniform structured grids with total number of cells N1, N2, and N3. Hence, according to Table 1, the numerical uncertainty in the fine-grid solution for the reattachment length should be reported as 2.2%. Note that this does not account for modeling errors.
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 2
+    printed_page: 078001-2
+    section: Steps 4-5 example / Table 1
+    equations:
+    - Eq. (7)
+  support: direct
+  topics:
+  - verification
+  - gci
+  - worked-example
+  - discretization-error
+  - modeling-error-exclusion
+  - table-1
+  scope: Illustrative worked example in the ASME technical brief (turbulent 2D backward-facing step, Table 1).
+  confidence: high
+  caveats: The 2.2% is an example value for that reported case, not a universal threshold or a project result. The authors explicitly state it excludes modeling errors; GCI quantifies numerical discretization uncertainty only.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-013
+  claim: For computed profiles the note recommends showing numerical uncertainty by error bars analogous to experimental uncertainty, to be done using the GCI with an average apparent order p=p_ave as a measure of the global order of accuracy; in the not unusual case of noisy grid convergence, it says the least-squares version of GCI should be considered.
+  quote: When computed profiles of a certain variable are presented, it is recommended that numerical uncertainty be indicated by error bars on the profile, analogous to the experimental uncertainty. It is further recommended that this be done using the GCI in conjunction with an average value of p=pave as a measure of the global order of accuracy. This is illustrated in Figs. 1 and 2. ... In the not unusual cases of noisy grid convergence, the least-squares version of GCI should be considered [13,14,17].
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 2
+    printed_page: 078001-2 to 078001-3
+    section: Discretization Error Bars
+    pdf_page_end: 3
+  support: direct
+  topics:
+  - verification
+  - gci
+  - error-bars
+  - profile-uncertainty
+  - p-average
+  - least-squares-gci
+  - noisy-convergence
+  scope: Discretization-error-bar recommendation and noisy-convergence caveat, PDF pp.2-3.
+  confidence: high
+  caveats: Error bars/global-average p are recommended for profiles; local apparent order can vary. The paper does not give a numerical threshold for 'noisy' or the least-squares formulas in this evidence card. Error bars represent numerical uncertainty, not experimental or total modeling uncertainty.
+  status: verified
+  checked: '2026-12-19'
+- id: CELIK-GCI-014
+  claim: The Appendix presents a possible method for estimating iteration error and recommends that the iteration-convergence error calculated in that or another rational way be at least one order of magnitude smaller than the discretization-error estimates for each calculation.
+  quote: It is recommended that the iteration convergence error calculated as suggested above (or in some other rational way) should be at least one order of magnitude smaller than the discretization error estimates for each calculation (for alternative methods see, e.g., Refs. [20,21]).
+  quote_note: Transcribed from the local ASME publisher PDF page(s); ligatures normalized to ASCII, whitespace collapsed, and '...' marks omitted text. Text in square brackets is editorial notation where noted. Equations cited were checked against the rendered page image.
+  locator:
+    pdf_page: 4
+    printed_page: 078001-4
+    section: 'Appendix: A Possible Method for Estimating Iteration Error'
+  support: direct
+  topics:
+  - verification
+  - gci
+  - iterative-error
+  - discretization-error
+  - appendix
+  - error-budget
+  scope: Appendix recommendation linking iterative error to discretization-error estimates.
+  confidence: high
+  caveats: A recommendation for relative magnitude of iterative vs discretization error; the Appendix's eigenvalue-based estimator is one possible rational method, not mandated exclusively. It does not say residual drop alone is sufficient or quantify total uncertainty.
+  status: verified
+  checked: '2026-12-19'

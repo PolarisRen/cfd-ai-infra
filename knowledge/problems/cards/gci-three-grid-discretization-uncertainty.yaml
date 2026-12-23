@@ -1,0 +1,100 @@
+schema: cfdautopipe.community.problem.v1
+id: gci-three-grid-discretization-uncertainty
+title: "三套网格离散误差与 GCI 报告：观测阶、外推误差与迭代收敛（Celik et al. 2008 流程）"
+status: draft
+status_reason: >-
+  种子方法卡：流程、公式、适用前提与局限均有已核验原文 EV（CELIK-GCI-001~014）支撑；
+  问题表述与验收口径仍待领域维护者评审，且尚无本库实现或已验证配方，故为 draft（不是 reviewed/verified）。
+problem_type: method
+domain: [fluid_mechanics, verification, numerical_methods, discretization_uncertainty, gci]
+summary: >-
+  CFD 验证中的离散误差估计与报告问题：给定同一物理问题在三套系统细化网格上的解及迭代收敛信息，
+  按 Celik et al. (2008) 推荐流程，以 Richardson 外推和 GCI 估计细网格离散不确定度，
+  并报告观测阶、外推值、相对误差、GCI、迭代误差量级与例外情形。
+  本问题只回答数值离散不确定度“怎么计算、怎么报告”，不是物理验证，也不包含建模误差、实验误差或入口条件不确定度。
+regime: >-
+  方法学问题，不限定单一几何、Re 或 Ma；适用于稳态或非定常 CFD（非定常需每个时间步检查迭代收敛并记录关键变量趋势）。
+  应在网格渐近范围内使用三套系统化细化网格；原文为 2008 年 ASME JFE 技术简报/编辑政策说明，
+  作者明言所推荐程序不可能涵盖所有场景或应用。
+governing_equations: >-
+  本问题不新增控制方程：底层控制方程与离散格式由被分析的 CFD 算例决定。
+  Celik et al. 要求代码可引用、已给出每个求解方程的时间/空间形式精度阶，并在计算离散误差估计前证明迭代收敛。
+  GCI 基于 Richardson 外推与观测阶计算（原文 Eq. (3)-(7)）。
+nondimensional_groups:
+  - "h：3D 用 h = [(1/N) Σ ΔV_i]^(1/3)，2D 用 h = [(1/N) Σ ΔA_i]^(1/2)；积分量用平均全局网格尺度，场变量可用局部网格尺度"
+  - "r21 = h2/h1，r32 = h3/h2（h1 < h2 < h3）；r > 1.3 是原文基于经验的期望值，不是形式推导的普适阈值"
+  - "p：由 ε32=φ3−φ2、ε21=φ2−φ1 按 Eq. (3a)-(3c) 用不动点迭代（初值取第一项）求得的表观/观测阶"
+  - "φ_ext^21=(r21^p φ1−φ2)/(r21^p−1)（类似 φ_ext^32）；e_a^21=|(φ1−φ2)/φ1|；e_ext^21=|(φ_ext^12−φ1)/φ_ext^12|"
+  - "GCI_fine^21 = 1.25 e_a^21/(r21^p−1)"
+geometry: >-
+  方法卡不限定几何：底层算例的几何与尺寸须自行给出并记录。
+  原文的示例为二维湍流后台阶流动、非均匀结构化网格；但具体几何、Re 与入口条件未在已核验 EV 中给出，
+  须回原文及其 Ref.[4] 核对，不得编造。
+boundary_conditions: >-
+  随底层 CFD 问题而定；须记录域尺寸、边界类型与参考量。
+  原文另建议研究并报告解对小幅度入口边界条件扰动的敏感性，因为入口不确定度可能是总不确定度的显著来源。
+fluid_properties: >-
+  随底层 CFD 问题而定，无通用物性值；本方法仅处理数值离散不确定度，不提供流体物性、湍流模型或实验数据。
+target_quantities:
+  - name: observed_order_p
+    definition: "由三套网格解 φ1/φ2/φ3 与网格细化比 r21/r32 按原文 Eq. (3a)-(3c) 求得的表观（观测）阶 p，并注明是否与形式阶一致"
+    unit: null
+    note: "与形式阶一致可视为处于渐近范围的好迹象，但反过来不一定说明计算不理想；ε32/ε21<0 表示振荡收敛，ε32 或 ε21 非常接近零时该方法不适用（原文未给数值阈值）。"
+  - name: extrapolated_value_phi_ext
+    definition: "由 φ_ext^21=(r21^p φ1−φ2)/(r21^p−1)（及 φ_ext^32）得到的外推值，单位同底层目标量 φ"
+    unit: null
+    note: "φ 可以是积分量（如阻力系数）或场变量；场变量用局部网格尺度，积分量用平均全局网格尺度。"
+  - name: approximate_and_extrapolated_relative_error
+    definition: "原文 Step 5 的近似相对误差 e_a^21=|(φ1−φ2)/φ1| 与外推相对误差 e_ext^21=|(φ_ext^12−φ1)/φ_ext^12|，须与 p 一起报告"
+    unit: null
+    note: "e_ext 的分子/分母按原文印刷写法记录；两者均为同量纲比值（无量纲）。"
+  - name: gci_fine_21
+    definition: "细网格收敛指数 GCI_fine^21 = 1.25 e_a^21/(r21^p−1)（原文 Eq. (7)），作为细网格离散数值不确定度估计与 p、误差一起报告"
+    unit: null
+    note: "仅数值离散不确定度；原文示例的 2.2% 明确不含建模误差，不是本库阈值或本项目结果。GCI 不是总不确定度，也不代表物理验证通过。"
+  - name: iterative_and_input_checks
+    definition: "离散误差估计前的迭代收敛与不确定度配套报告：每个方程归一化残差至少下降 3（最好 4）个数量级；非定常每个时间步检查并记录关键变量趋势；建议迭代误差比离散误差估计至少小一个数量级；报告入口条件小扰动敏感性"
+    unit: null
+    note: "残差下降不总保证充分收敛（原文提醒）；迭代误差估计方法为附录建议之一，不是唯一方法；原文未给通用 GCI 验收阈值。"
+acceptance: >-
+  待领域维护者确认项目验收口径；原文可核验的要求或边界为：先给出代码与形式阶依据及迭代收敛证据，
+  再用三套系统化细化网格（期望 r>1.3）报告 p、外推值、e_a、e_ext 与 GCI_fine，并说明振荡收敛或近零差值等例外；
+  对场变量剖面可用数值不确定度误差条与平均表观阶 p_ave；噪声网格收敛可考虑 GCI 最小二乘版本。
+  已核验原文/EV 没有给出“GCI 小于某百分比即通过”的通用阈值；文中示例的 2.2% 只是二维后台阶再附着长度的示例值，
+  且明确不包含建模误差，不得当成本项目或其他算例的验收阈值。原文自述程序不能涵盖所有场景与应用。
+known_pitfalls:
+  - "把 GCI 小或残差下降写成物理验证/模型正确/实验结果一致；GCI 只估计离散数值不确定度，不含建模、实验或入口不确定度。"
+  - "把 r>1.3 当强制普适阈值，或把三套网格选成非系统化细化；原文的 1.3 是经验期望值。"
+  - "把局部网格尺寸或错误维数代入代表 h；积分量应使用平均全局网格尺度（3D 体积、2D 面积）。"
+  - "忽略振荡收敛（ε32/ε21<0）或 ε32/ε21 接近零的失效情形，未报告振荡收敛出现比例或追加细化。"
+  - "把 3–4 个数量级残差下降当作充分收敛保证；原文明确说该常用判据不总充分，且非定常需逐时间步检查。"
+  - "把原文示例 2.2% 或其他文献的 GCI 数值当自动验收阈值；原文无通用阈值且示例不含建模误差。"
+  - "把 Celik 2008 当作 ASME V&V 20 标准原文；它是 2008 年技术简报/编辑政策说明，本库未入库 V&V 20 原文。"
+related_evidence:
+  - CELIK-GCI-001
+  - CELIK-GCI-002
+  - CELIK-GCI-003
+  - CELIK-GCI-004
+  - CELIK-GCI-005
+  - CELIK-GCI-006
+  - CELIK-GCI-007
+  - CELIK-GCI-008
+  - CELIK-GCI-009
+  - CELIK-GCI-010
+  - CELIK-GCI-011
+  - CELIK-GCI-012
+  - CELIK-GCI-013
+  - CELIK-GCI-014
+related_cases: []
+related_recipes: [gci-three-grid-postprocessing-celik2008]
+authors: ["PolarisRen"]
+source: >-
+  种子：由已核验文献证据 CELIK-2008-GCI（CELIK-GCI-001~014）整理；
+  不含私有数据、未核验数值或原文全文/图表。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；外部文献事实仅引用已核验 EV-ID 与短摘要，不复制原文全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-23'
+updated: '2026-12-23'
+tags: [gci, verification, discretization-uncertainty, richardson-extrapolation, three-grid, method]

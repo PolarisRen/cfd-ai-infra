@@ -1,0 +1,74 @@
+# Offline validation CI for the community problem & recipe library.
+# - Installs only PyYAML from the hash-locked minimal requirements file.
+# - No project install, solver/Fluent, network tests, or heavy optional extras.
+# - Third-party actions are pinned to full commit SHAs; see README.md in this
+#   directory for the verification and upgrade procedure. Do not use floating tags.
+name: validate-problem-library
+
+on:
+  pull_request:
+    paths:
+      - "knowledge/problems/**"
+      - "knowledge/recipes/**"
+      - "knowledge/evidence/**"
+      - "knowledge/REVIEW_CHECKLIST.md"
+      - "cases/catalog.yaml"
+      - "templates/**"
+      - "docs/快速开始_贡献问题与配方.md"
+      - "docs/贡献指南_问题与解法.md"
+      - "CONTRIBUTING.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - ".github/workflows/validate-problem-library.yml"
+      - ".github/workflows/README.md"
+      - ".github/requirements-problem-library.lock.txt"
+      - "cfdautopipe/problem_library.py"
+      - "scripts/validate_problem_library.py"
+      - "tests/test_problem_library.py"
+  push:
+    branches: [main]
+    paths:
+      - "knowledge/problems/**"
+      - "knowledge/recipes/**"
+      - "knowledge/evidence/**"
+      - "knowledge/REVIEW_CHECKLIST.md"
+      - "cases/catalog.yaml"
+      - "templates/**"
+      - "docs/快速开始_贡献问题与配方.md"
+      - "docs/贡献指南_问题与解法.md"
+      - "CONTRIBUTING.md"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/pull_request_template.md"
+      - ".github/workflows/validate-problem-library.yml"
+      - ".github/workflows/README.md"
+      - ".github/requirements-problem-library.lock.txt"
+      - "cfdautopipe/problem_library.py"
+      - "scripts/validate_problem_library.py"
+      - "tests/test_problem_library.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-validate:
+    # GitHub-hosted runner. Maintainers must confirm org/repo Actions policy and
+    # runner availability; if an approved/self-hosted label is required, change
+    # only this line and record the approval in review.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository (no persisted credentials)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install pinned validator dependencies (hash-locked)
+        run: "python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r .github/requirements-problem-library.lock.txt"
+      - name: Validate problem/recipe library and public-file hygiene (offline)
+        run: python scripts/validate_problem_library.py --ci --json
+      - name: Offline unit tests (no solver/network/heavy deps)
+        run: python tests/test_problem_library.py

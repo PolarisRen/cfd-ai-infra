@@ -1,0 +1,113 @@
+schema: cfdautopipe.knowledge.evidence.v1
+source_id: FERFOURI-2025
+items:
+- id: FERFOURI-2025-001
+  claim: 'For zero-yaw drag of the 155 mm M107 projectile over Mach 0.5-3.0 with 2D axisymmetric steady RANS, Table 5/conclusion report mean absolute percent deviations over the Mach range of 1.68% for O-grid+Realizable k-ε, 3.54% for C-grid+SST k-ω, 4.34% for C-grid+Realizable k-ε and 5.54% for O-grid+SST k-ω; the authors select O-grid+Realizable k-ε as the best of the four combinations. Caveat: the abstract states 1.64% for this smallest mean deviation, inconsistent with the 1.68% in Table 5/conclusion.'
+  quote: This means that among the four studied combinations, the O-grid topology with the realizable k-ε turbulence model was the most optimized combination for predicting the zero-yaw drag coefficient of the 155 mm M107 artillery projectile. The lowest mean value of absolute percent deviations (1.68%) from experimental data over the examined Mach number range justifies this selection.
+  quote_note: Verbatim quote from the local PDF's extractable text layer; hyphenated line breaks/ligatures normalized and whitespace collapsed, with ' [...] ' marking omitted text or a page break. PDF page numbers are 1-based physical pages; printed page numbers are given separately.
+  locator:
+    pdf_page: 13
+    printed_page: '597'
+    section: §5 Conclusion (also Table 5 PDF p.9 / printed p.593; abstract PDF p.1 / printed p.585)
+    table: Table 5
+  support: direct
+  topics:
+  - projectile-aerodynamics
+  - artillery-projectile
+  - m107
+  - drag-coefficient
+  - grid-topology
+  - rans
+  - turbulence-models
+  - realizable-k-epsilon
+  - sst-k-omega
+  - zero-yaw
+  - open-access
+  - external-primary
+  scope: 2D axisymmetric steady compressible RANS for 155 mm M107 artillery projectile at zero-yaw over Mach 0.5-3.0 (13 Mach numbers); four combinations of O/C structured grid topology with Realizable k-ε or SST k-ω, experimental reference McCoy (1998).
+  confidence: medium
+  caveats: 'In-paper numerical inconsistency: abstract says smallest mean deviation 1.64% for O-grid+k-ε, while Table 5/conclusion say 1.68%; this card records both and treats the conclusion''s selection carefully. The flow is 2D axisymmetric, zero-yaw, steady, with no circumferential rotating wall or Magnus validation; results are specific to four combinations, M107 geometry and their numerical setup. No formal GCI/observed-order study is reported in the examined text.'
+  status: verified
+  checked: '2026-12-19'
+- id: FERFOURI-2025-002
+  claim: In the M107 2D axisymmetric zero-yaw comparison, the pressure-drag Cd,p and friction-drag Cd,f predictions differ by consistently less than 6% (sometimes near zero) among the combinations, whereas base drag Cd,b differs between the two turbulence models by about 14%-26% in subsonic/supersonic regimes and approximately 60% in the transonic regime. The authors identify base drag as the main source of total-drag discrepancies and state that the steady-state assumption may not fully capture wake vortex shedding.
+  quote: Figure 9(a) and (b) demonstrate that the percent difference in CDb between the two turbulence models ranges from 14% to 26% in the subsonic and supersonic regimes and reaches approximately 60% in the transonic regime. [...] The steady state flow assumption in this study may partially explain these discrepancies in base drag results between the two turbulence models. As a bluff body, a projectile often experiences vortex shedding in its wake, a process that may not be fully captured under steady-state conditions.
+  quote_note: Verbatim quote from the local PDF's extractable text layer; hyphenated line breaks/ligatures normalized and whitespace collapsed, with ' [...] ' marking omitted text or a page break. PDF page numbers are 1-based physical pages; printed page numbers are given separately.
+  locator:
+    pdf_page: 11
+    printed_page: 595, 598
+    section: §4.3 Comparison of Drag Components (PDF p.11 / printed p.595); §5 Conclusion (PDF p.14 / printed p.598)
+    pages:
+    - 11
+    - 14
+    pdf_page_end: 14
+  support: direct
+  topics:
+  - projectile-aerodynamics
+  - m107
+  - base-drag
+  - drag-components
+  - transonic
+  - rans
+  - turbulence-models
+  - steady-state-limitation
+  - wake
+  - open-access
+  - external-primary
+  scope: Authors' reported drag-component analysis for 155 mm M107, 2D axisymmetric steady RANS over Mach 0.5-3.0, comparing Realizable k-ε and SST k-ω on O/C structured grids.
+  confidence: high
+  caveats: The 14%-26% and ~60% are model-to-model percent differences in Cd,b, not errors relative to experiment; they are from 2D axisymmetric zero-yaw steady cases. They do not directly quantify 3D rotating-projectile base drag or Magnus-moment error, although they identify base/wake modeling as a major uncertainty source. Author attribution of steady-state vortex-shedding limitation is a hypothesis, not proven by their steady results.
+  status: verified
+  checked: '2026-12-19'
+- id: FERFOURI-2025-003
+  claim: For their 2D axisymmetric M107 structured grids, the authors state that their first-layer choice gives y+ values consistently below 0.5 across the investigated Mach range and that all grid-stretching ratios toward the far field were kept at 1.15 or lower.
+  quote: This choice leads to y+ values consistently below 0.5 across the investigated Mach number range, which is sufficient for capturing the boundary layer. Additionally, all grid stretching ratios toward the far field were maintained at 1.15 or lower.
+  quote_note: Verbatim quote from the local PDF's extractable text layer; hyphenated line breaks/ligatures normalized and whitespace collapsed, with ' [...] ' marking omitted text or a page break. PDF page numbers are 1-based physical pages; printed page numbers are given separately.
+  locator:
+    pdf_page: 7
+    printed_page: '591'
+    section: §3.4 Grid Generation
+  support: direct
+  topics:
+  - projectile-aerodynamics
+  - m107
+  - grid-generation
+  - y-plus
+  - boundary-layer
+  - stretching-ratio
+  - farfield
+  - open-access
+  - external-primary
+  scope: Grid-generation statement for the 2D axisymmetric 155 mm M107 structured O/C grids in this study, zero-yaw, Mach 0.5-3.0.
+  confidence: high
+  caveats: These are study-specific choices for 2D axisymmetric zero-yaw non-rotating grids; they are not a universal y+ recommendation for 3D rotating-wall ANSR. The authors describe grid-sensitivity sets but this quote does not establish formal GCI or observed order.
+  status: verified
+  checked: '2026-12-19'
+- id: FERFOURI-2025-004
+  claim: The authors conclude that the two Realizable k-ε combinations tend to under-predict the experimental zero-yaw drag while the two SST k-ω combinations generally over-predict it (with some exceptions), and recommend future extension to three-dimensional flow simulations to evaluate grid topologies and RANS models for static and dynamic aerodynamic coefficients.
+  quote: The percent deviation analysis also showed that in the two combinations using the realizable k-ε model, the aerodynamic drag coefficient results tend to underpredict the experimental data. Conversely, in the two combinations using the SST k-ω model, an overprediction is generally obtained, with some exceptions. [...] For future prospects, this research can be extended to three-dimensional flow simulations to further evaluate grid topologies and RANS turbulence models in predicting static and dynamic aerodynamic coefficients.
+  quote_note: Verbatim quote from the local PDF's extractable text layer; hyphenated line breaks/ligatures normalized and whitespace collapsed, with ' [...] ' marking omitted text or a page break. PDF page numbers are 1-based physical pages; printed page numbers are given separately.
+  locator:
+    pdf_page: 13
+    printed_page: 597-598
+    section: §5 Conclusion (PDF pp.13-14 / printed pp.597-598)
+    pages:
+    - 13
+    - 14
+    pdf_page_end: 14
+  support: direct
+  topics:
+  - projectile-aerodynamics
+  - m107
+  - model-bias
+  - realizable-k-epsilon
+  - sst-k-omega
+  - future-work
+  - three-dimensional
+  - open-access
+  - external-primary
+  scope: Overall bias trends and authors' future-work statement for the 155 mm M107 2D axisymmetric zero-yaw steady RANS comparison.
+  confidence: high
+  caveats: Bias trends are generalizations with exceptions shown in the paper and apply to their four combinations and Mach range, not every point. The paper is 2D axisymmetric zero-yaw with no rotating-wall/Magnus/dynamic-derivative validation; the authors explicitly call for 3D simulations for static and dynamic coefficients.
+  status: verified
+  checked: '2026-12-19'

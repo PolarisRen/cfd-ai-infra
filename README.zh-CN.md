@@ -99,7 +99,7 @@ MCP 服务器入口为 `cfdautopipe-mcp`（先安装 `mcp` extra）。`examples/
 | `docs/` | 公开技术参考、贡献与上传指南 |
 | `tests/` | 离线单元与集成测试（本地求解器夹具不随仓库分发） |
 | `scripts/` | 精选工具和离线校验脚本 |
-| `.github/` | Issue/PR 模板，以及尚未启用的校验工作流草案 |
+| `.github/` | Issue/PR 模板，以及已启用的离线校验工作流 |
 
 ## 开发检查
 

@@ -1,0 +1,74 @@
+schema: cfdautopipe.community.recipe.v1
+id: m107-axisym-zero-yaw-rans-ferfouri2025
+title: "155 mm M107 零攻角阻力：二维轴对称定常 RANS（O/C 网格 + Realizable k-ε / SST k-ω）文献方法"
+status: draft
+status_reason: >-
+  仅整理已核验文献（Ferfouri et al. 2025，FERFOURI-2025-001~004）的工况范围、四组网格/模型组合、
+  作者报告与局限；本库未实现/未复跑、未取得原文完整几何/工况表与实验数据、未验收，故为 draft（非 reviewed/verified）。
+problem_ids: [m107-axisymmetric-zero-yaw-drag]
+approach_type: literature_method
+solver: "外部文献：二维轴对称定常可压缩 RANS（原文求解器与版本未在已核验 EV 中给出，须回原文核对；非本库实现/无本地复跑）"
+summary: "Ferfouri et al. (2025) 对 155 mm M107 在 Mach 0.5–3.0（13 个 Mach 点）零攻角零转速的二维轴对称定常 RANS 比较：O/C 结构化网格 × Realizable k-ε / SST k-ω；仅文献方法与结果摘要。"
+method_summary: >-
+  二维轴对称定常可压缩 RANS；比较结构化 O-grid/C-grid 两种拓扑与 Realizable k-ε、SST k-ω 四种组合，
+  以零攻角阻力实验（EV 记为 McCoy 1998 对照）为参照。Table 5/结论的全程平均绝对百分比偏差：
+  O-grid+Realizable k-ε 1.68%（四组合最小）、C-grid+SST k-ω 3.54%、C-grid+Realizable k-ε 4.34%、O-grid+SST k-ω 5.54%；
+  摘要写最小 1.64%，与 1.68% 不一致。作者选择 O-grid+Realizable k-ε 为四组合中其最优，
+  同时报告 Realizable k-ε 组合总体倾向低估、SST k-ω 组合总体倾向高估（有例外）；这些排名仅限该文工况与四组合。
+mesh_and_geometry: >-
+  155 mm M107 炮弹二维轴对称剖面，结构化 O-grid 与 C-grid 两种网格拓扑；作者报告首层选择使 y+ 在全 Mach 范围始终低于 0.5，
+  向远场所有网格拉伸比≤1.15。网格量/节点数、首层高度、域尺寸、几何坐标与参考长度未在已核验 EV 中给出，须回原文核对。
+  不包含三维几何、旋转壁面或尾迹非定常网格；不得把本卡网格实践当通用标准。
+model_and_turbulence: >-
+  定常 RANS，比较 Realizable k-ε 与 SST k-ω 两模型；可压缩、零攻角、零转速（无旋转壁面/Magnus）。
+  原文未报告正式 GCI/观测阶，模型对底阻的差异明显（见后处理）；壁面热条件、可压缩修正与湍流参数设置待原文确认。
+numerical_settings: >-
+  二维轴对称定常可压缩 RANS，Mach 0.5–3.0 的 13 个 Mach 点（逐点列表未在 EV 中给出）；
+  原文求解器/版本、离散格式、压力-速度耦合、伪时间步/CFL、内迭代与收敛判据、迭代步数未在已核验 EV 中给出，均待原文核对。
+  EV 明确：无正式 GCI/观测阶；y+<0.5 与拉伸比≤1.15 是该文网格设置，不是本库推荐值或已验证阈值。
+postprocessing: >-
+  提取各 Mach 点零攻角总阻系数与 Cd,p/Cd,f/Cd,b，并与 McCoy (1998) 实验零攻角阻力对照计算平均绝对百分比偏差（精确公式待原文）；
+  文内 1.64%（摘要）与 1.68%（Table 5/结论）不一致，须同时披露。
+  EV 记录：Cd,p/Cd,f 组合间差<6%（有时接近零）；Cd,b 在两模型间亚/超声速差 14%–26%、跨声速约 60%，
+  作者认定底阻是总阻差异主要来源并指出稳态假设可能未充分捕捉尾迹涡脱落；这些是模型间差而非实验误差，
+  也不直接量化三维旋转弹底阻或 Magnus 精度。
+validation_evidence:
+  - kind: literature_evidence
+    ref: FERFOURI-2025-001
+    note: "作者四组合偏差与 O-grid+k-ε 选择，含摘要 1.64% 与表/结论 1.68% 不一致；不是本库复现或验收证据。"
+  - kind: literature_evidence
+    ref: FERFOURI-2025-002
+    note: "分阻力差异与底阻/稳态假设局限；不是本库结果或实验误差。"
+  - kind: literature_evidence
+    ref: FERFOURI-2025-003
+    note: "该文网格 y+<0.5 与拉伸比≤1.15 的报告；不是通用网格标准或已通过 GCI。"
+  - kind: literature_evidence
+    ref: FERFOURI-2025-004
+    note: "作者报告的偏差方向、例外与未来三维建议；不是 ANSR/旋转弹验证。"
+limitations:
+  - "非本库实现/未复跑、未验收；仅整理已核验文献的外部方法摘要，不是已验证配方或本库结果。"
+  - "二维轴对称、零攻角、零转速、定常 RANS；无旋转壁面、无 Magnus、无三维动态系数验证；作者建议未来三维扩展。"
+  - "已核验 EV 未给出完整几何/网格量/域/边界/物性/13 个 Mach 点列表/实验数据表/离散与收敛设置，需回原文补齐后再评审。"
+  - "文内数值不一致（摘要 1.64% vs Table 5/结论 1.68%）；原文无正式 GCI/观测阶；作者指出稳态假设可能未捕捉尾迹涡脱落。"
+  - "Cd,p/Cd,f 组合间差<6% 不保证总阻/底阻/力矩也一致；Cd,b 在模型间可差 14%–26%（亚/超声速）或约 60%（跨声速）。"
+known_pitfalls:
+  - "把文献方法摘录当本库实现/已验证配方，或把作者平均绝对偏差当通用验收阈值。"
+  - "把 1.68% 与摘要 1.64% 混写或只引其一而不提文内不一致。"
+  - "把底阻模型间差当相对实验误差，或把二维零攻角结果外推到三维旋转弹/Magnus/动态系数。"
+  - "把 y+<0.5、拉伸比≤1.15 当通用标准或已通过 GCI；忽略原文无正式 GCI。"
+  - "把 SST k-ω 与 Realizable k-ε 的总体偏差方向说成无例外的普适规律。"
+related_evidence:
+  - FERFOURI-2025-001
+  - FERFOURI-2025-002
+  - FERFOURI-2025-003
+  - FERFOURI-2025-004
+related_cases: []
+authors: ["PolarisRen"]
+source: "种子：由已核验文献证据 FERFOURI-2025（FERFOURI-2025-001~004）整理；不是本库实现或结果。"
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；只引用已核验 EV-ID 与短摘要，不复制第三方全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-23'
+updated: '2026-12-23'
+tags: [m107, projectile, axisymmetric, zero-yaw, rans, realizable-k-epsilon, sst-k-omega, literature-method, draft]

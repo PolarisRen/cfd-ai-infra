@@ -165,7 +165,7 @@ the example and the configuration reference in the package.
 | `docs/` | Public technical references and contribution/upload guides |
 | `tests/` | Offline unit and integration tests (local solver fixtures are not shipped) |
 | `scripts/` | Curated utility and offline validation scripts |
-| `.github/` | Issue/PR templates and a draft (not active) validation workflow |
+| `.github/` | Issue/PR templates and the active offline validation workflow |
 
 ## Development checks
 

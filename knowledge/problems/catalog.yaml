@@ -86,3 +86,52 @@ problems:
     related_cases: []
     related_recipes: [test-geometry-procedural-generation]
     updated: '2026-12-22'
+  - id: gci-three-grid-discretization-uncertainty
+    title: "三套网格离散误差与 GCI 报告：观测阶、外推误差与迭代收敛（Celik et al. 2008 流程）"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: method
+    domain: [fluid_mechanics, verification, numerical_methods, discretization_uncertainty, gci]
+    summary: >-
+      CFD 验证中的离散误差估计与报告问题：给定同一物理问题在三套系统细化网格上的解及迭代收敛信息，
+      按 Celik et al. (2008) 推荐流程，以 Richardson 外推和 GCI 估计细网格离散不确定度，
+      并报告观测阶、外推值、相对误差、GCI、迭代误差量级与例外情形。
+      本问题只回答数值离散不确定度“怎么计算、怎么报告”，不是物理验证，也不包含建模误差、实验误差或入口条件不确定度。
+    file: knowledge/problems/cards/gci-three-grid-discretization-uncertainty.yaml
+    related_evidence:
+      - CELIK-GCI-001
+      - CELIK-GCI-002
+      - CELIK-GCI-003
+      - CELIK-GCI-004
+      - CELIK-GCI-005
+      - CELIK-GCI-006
+      - CELIK-GCI-007
+      - CELIK-GCI-008
+      - CELIK-GCI-009
+      - CELIK-GCI-010
+      - CELIK-GCI-011
+      - CELIK-GCI-012
+      - CELIK-GCI-013
+      - CELIK-GCI-014
+    related_cases: []
+    related_recipes: [gci-three-grid-postprocessing-celik2008]
+    updated: '2026-12-23'
+  - id: m107-axisymmetric-zero-yaw-drag
+    title: "155 mm M107 零攻角阻力（Mach 0.5–3.0）：二维轴对称定常 RANS 基准"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: benchmark
+    domain: [fluid_mechanics, aerodynamics, projectile_aerodynamics, compressible_flow, axisymmetric]
+    summary: >-
+      155 mm M107 炮弹在零攻角、零转速、Mach 0.5–3.0（13 个 Mach 点）下的二维轴对称定常 RANS 零攻角阻力基准：
+      比较 O-grid/C-grid 结构化拓扑与 Realizable k-ε/SST k-ω 四种组合的阻力系数及压差/摩擦/底阻分量。
+      这是二维轴对称数值研究（非三维、无旋转壁面、无 Magnus），不是 ANSR 旋转弹验证或实验数据入库。
+    file: knowledge/problems/cards/m107-axisymmetric-zero-yaw-drag.yaml
+    related_evidence:
+      - FERFOURI-2025-001
+      - FERFOURI-2025-002
+      - FERFOURI-2025-003
+      - FERFOURI-2025-004
+    related_cases: []
+    related_recipes: [m107-axisym-zero-yaw-rans-ferfouri2025]
+    updated: '2026-12-23'

@@ -1,0 +1,86 @@
+schema: cfdautopipe.community.recipe.v1
+id: gci-three-grid-postprocessing-celik2008
+title: "三套网格 GCI 后处理：Celik et al. (2008) 原文流程与报告清单（文献方法，未在本库复跑）"
+status: draft
+status_reason: >-
+  仅整理已核验方法原文（CELIK-GCI-001~014）的步骤、公式、前提与例外；本库未实现该流程、
+  未在任何算例复跑或完成验收，因此为 draft（不是 reviewed/verified）。
+problem_ids: [gci-three-grid-discretization-uncertainty]
+approach_type: postprocessing
+solver: "外部文献后处理/解析流程：Celik et al. (2008) 推荐的 Richardson 外推/GCI 程序；非本库实现、未本地运行"
+summary: "基于三套系统细化网格解计算表观阶、外推值、相对误差与 GCI 的文献后处理配方；仅方法与报告清单，不提供本库计算器、结果或自动阈值。"
+method_summary: >-
+  原文推荐 Richardson 外推（RE），并称基于 RE 的 GCI 方法可接受且推荐；流程为 Step 1 定义代表网格尺度 h，
+  Step 2 选三套显著不同且系统细化的网格，Step 3 由解差求观测阶 p（不动点迭代，初值取第一项），
+  Step 4 计算外推值 φ_ext，Step 5 计算并报告 p、近似/外推相对误差与 GCI_fine。
+  前提包括代码/形式阶可追溯与迭代收敛检查；局部 RE 可能不随网格光滑单调，原文仍称其为当时最可靠可用方法，
+  但未给通用验收阈值，并明言程序不可能覆盖所有场景或应用。
+mesh_and_geometry: >-
+  三套显著不同的系统化细化网格（h1<h2<h3）；r=h_coarse/h_fine > 1.3 为原文期望的经验值而非形式推导阈值；
+  非结构网格也应有结构地系统细化，几何相似单元更可取；积分量 h 用平均全局网格尺度
+  （3D 用 [(1/N)ΣΔV_i]^(1/3)，2D 用 [(1/N)ΣΔA_i]^(1/2)），场变量可用局部网格尺度。
+  原文示例为二维湍流后台阶的非均匀结构化网格；几何、Re、网格量等细节未在 EV 中给出，本卡不提供可直接照搬的网格参数。
+model_and_turbulence: >-
+  方法学后处理，不绑定湍流模型或流体物性；须记录底层算例的方程、离散格式与形式精度阶。
+  GCI 只量化离散数值不确定度，不含建模误差（原文示例明确排除建模误差），也不验证物理模型或实验数据。
+numerical_settings: >-
+  先满足迭代收敛：每个方程归一化残差至少下降 3（最好 4）个数量级，且原文提醒该判据不总保证充分收敛；
+  非定常需每个时间步检查迭代收敛并记录关键变量趋势；附录建议迭代误差比离散误差估计至少小一个数量级。
+  三套网格需显著不同并系统细化；原文无通用 GCI 验收阈值，r>1.3 仅为经验期望值；
+  本库未实现、未运行，不提供代码或未经核验的输入参数。
+postprocessing: >-
+  Step 3：由 ε32=φ3−φ2、ε21=φ2−φ1 与 r21=h2/h1、r32=h3/h2 按 Eq.(3a)-(3c) 不动点迭代求 p；
+  ε32/ε21<0 表示振荡收敛（若可能报告出现比例）；任一差值“非常接近”零时程序不适用，应尽量追加细化或如实报告。
+  Step 4–5：φ_ext^21=(r21^p φ1−φ2)/(r21^p−1)，e_a^21=|(φ1−φ2)/φ1|，
+  e_ext^21=|(φ_ext^12−φ1)/φ_ext^12|，GCI_fine^21=1.25 e_a^21/(r21^p−1)；
+  场变量剖面建议以数值不确定度误差条展示并使用平均表观阶 p_ave；噪声网格收敛可考虑最小二乘 GCI（其具体公式或噪声阈值未在已核验 EV 中给出，须回原文另核）。
+  入口条件不确定度建议做小扰动敏感性研究并报告；原文示例细网格再附着长度数值不确定度 2.2% 只是示例值，不是阈值或本项目结果。
+validation_evidence:
+  - kind: literature_evidence
+    ref: CELIK-GCI-001
+    note: "方法原文范围与自述限制；已核验文献证据，不是本库复现或验收证据。"
+  - kind: literature_evidence
+    ref: CELIK-GCI-009
+    note: "Step 3 观测阶与振荡/近零例外来源；不是本库计算结果。"
+  - kind: literature_evidence
+    ref: CELIK-GCI-011
+    note: "Step 4–5 外推、误差与 GCI 公式来源；不是本库验收记录。"
+  - kind: literature_evidence
+    ref: CELIK-GCI-012
+    note: "论文示例 2.2% 及其不含建模误差的边界；不是本库阈值。"
+limitations:
+  - "非本库实现、未在任何算例复跑或验收；仅整理已核验原文流程，不是本库计算器或已验证配方。"
+  - "GCI 只估计离散数值不确定度，不含建模误差、实验不确定度或入口/物性等输入不确定度（入口敏感度须另做）。"
+  - "已核验 EV 未给出通用验收阈值；r>1.3 是经验期望值；最小二乘 GCI、噪声阈值及部分场量误差条细节未在 EV 中给出，需原文另核。"
+  - "原文为 2008 年 ASME JFE 技术简报/编辑政策说明，自述不能涵盖所有场景；不是 ASME V&V 20 标准原文。"
+known_pitfalls:
+  - "把文献方法摘录当作本库实现或已验证配方；把 GCI 数值当作物理验证/模型正确/实验一致。"
+  - "把 r>1.3 或示例 2.2% 当强制阈值，或把非系统细化网格代入公式。"
+  - "混淆离散误差、迭代误差、建模误差与入口条件不确定度；或把残差下降/网格加密后的单值变化当作完整 GCI 报告。"
+  - "忽略振荡收敛、近零差值、非定常逐时间步收敛与入口小扰动敏感性。"
+  - "用场变量局部 h 与积分量平均全局 h 时未按原文区分 2D/3D 维数。"
+related_evidence:
+  - CELIK-GCI-001
+  - CELIK-GCI-002
+  - CELIK-GCI-003
+  - CELIK-GCI-004
+  - CELIK-GCI-005
+  - CELIK-GCI-006
+  - CELIK-GCI-007
+  - CELIK-GCI-008
+  - CELIK-GCI-009
+  - CELIK-GCI-010
+  - CELIK-GCI-011
+  - CELIK-GCI-012
+  - CELIK-GCI-013
+  - CELIK-GCI-014
+related_cases: []
+authors: ["PolarisRen"]
+source: "种子：由已核验文献证据 CELIK-2008-GCI（CELIK-GCI-001~014）整理；不是本库实现或结果。"
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；只引用已核验 EV-ID 与短摘要，不复制第三方全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-23'
+updated: '2026-12-23'
+tags: [gci, verification, postprocessing, literature-method, three-grid, richardson-extrapolation]

@@ -5,7 +5,7 @@
 >
 > **边界**：`scripts/validate_problem_library.py --ci` 与 `tests/test_problem_library.py` 只做离线程序一致性/公开卫生检查（schema、状态/日期/证据门槛、目录一致、双向关联、失效链接、本机路径/明显凭据/大二进制等）。**自动通过不等于领域审查通过**；物理正确性、引用是否真的支持该表述、验收口径与利益冲突必须由人核对。
 >
-> **当前种子口径（2026-12-23）**：4 张问题卡、6 张配方卡、14 个来源、104 条已核验证据（EV）；问题卡均为 `draft`，配方卡为 `draft` / `proposed` / `diagnostic_only`，**0 张 `reviewed`、0 张 `verified`**。数量与状态以两个 `catalog.yaml`、校验输出和实际卡片为准；卡片内容可能由内容审计修正，不在本文件写死具体数值。
+> **当前种子口径（2026-12-23）**：6 张问题卡、8 张配方卡、14 个来源、104 条已核验证据（EV）；问题卡均为 `draft`，配方卡为 `draft` / `proposed` / `diagnostic_only`，**0 张 `reviewed`、0 张 `verified`**。数量与状态以两个 `catalog.yaml`、校验输出和实际卡片为准；卡片内容可能由内容审计修正，不在本文件写死具体数值。
 
 ## 0. 角色与底线
 
@@ -125,4 +125,4 @@
 
 - 涉及 `cases/catalog.yaml` 或算例索引时，再跑 `.\.venv\Scripts\python.exe tests\test_case_library.py`。
 - 上述命令通过仅代表程序校验与公开卫生通过；**领域评审、独立性、引用原文核对与双人复核仍按本清单人工执行**。
-- 公开文件只收 UTF-8 文本；`--ci` 会检查私有路径、明显凭据、大二进制/禁用后缀与本地 Markdown 链接。GitHub Actions 草案仍未启用，说明见 [.github/workflows/README.md](../.github/workflows/README.md)。
+- 公开文件只收 UTF-8 文本；`--ci` 会检查私有路径、明显凭据、大二进制/禁用后缀与本地 Markdown 链接。GitHub Actions 离线校验已启用（PR/push main，见 [.github/workflows/README.md](../.github/workflows/README.md)）；真实运行需 push 后在 Actions 页面确认，且 CI 不替代人工评审。

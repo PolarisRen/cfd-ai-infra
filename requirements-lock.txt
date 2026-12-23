@@ -4,6 +4,10 @@
 #
 #    pip-compile --all-extras --no-emit-index-url --no-index --output-file=requirements-lock.txt --strip-extras pyproject.toml
 #
+# 2026-12-23 security refresh (manual, minimal): certifi, docutils, opentelemetry-api,
+# pillow and pyjwt bumped to patched releases. Not a full pip-compile re-resolution.
+# Residual advisories with no upstream fix: orjson 3.13.0 (4) and pillow 13.0.0 (1).
+#
 aiofiles==25.1.0
     # via nicegui
 aiohappyeyeballs==2.7.1
@@ -71,7 +75,7 @@ attrs==26.1.0
     #   referencing
 bidict==0.24.1
     # via python-socketio
-certifi==2026.7.22
+certifi==2026.11.20
     # via
     #   httpcore
     #   httpx
@@ -112,7 +116,7 @@ docker==7.2.0
     #   ansys-meshing-prime
 docstring-parser==0.18.0
     # via cyclopts
-docutils==0.23
+docutils==0.23.2
     # via nicegui
 fastapi==0.157.0
     # via nicegui
@@ -221,12 +225,14 @@ numpy==2.4.6
     #   pandas-stubs
     #   pyvista
     #   pyvista-validation
-opentelemetry-api==1.44.0
+opentelemetry-api==1.46.2
     # via
     #   fastapi
     #   mcp
 orjson==3.13.0
     # via nicegui
+    # SECURITY (2026-12-23): no patched release; affected by GHSA-x24x-6cph-g679,
+    # GHSA-8w9h-qcf8-jg86, GHSA-gxwc-9pfr-x84p and GHSA-xx49-6mph-j9xm.
 packaging==26.3
     # via
     #   matplotlib
@@ -235,10 +241,11 @@ pandas==2.3.3
     # via ansys-fluent-core
 pandas-stubs==2.3.3.260113
     # via ansys-fluent-core
-pillow==12.3.0
+pillow==13.0.0
     # via
     #   matplotlib
     #   pyvista
+    # SECURITY (2026-12-23): GHSA-rr9w-vmjp-9cg9 affects <= 13.0.0; no patched release yet.
 platformdirs==4.11.10
     # via
     #   ansys-tools-common
@@ -280,7 +287,7 @@ pygments==2.21.0
     #   nicegui
     #   rich
     #   rich-rst
-pyjwt==2.14.0
+pyjwt==2.15.1
     # via mcp
 pyparsing==3.3.2
     # via matplotlib

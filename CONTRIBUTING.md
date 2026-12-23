@@ -69,7 +69,7 @@ Issue 表单（问题/配方/基准/缺陷/功能）
 
 - 维护者与领域审查志愿者名单/资格确认、种子卡署名（当前 `authors: PolarisRen`）与评审人确认（`reviewed_by` 仍为空）；
 - GitHub 仓库正式发布/迁移后的 URL 同步（当前已知 `https://github.com/PolarisRen/cfd-ai-infra`，Issue 表单 `config.yml` 的 `contact_links` 指向该仓库主页与 Issues）、标签创建与 `config.yml` 复核；
-- 是否强制 DCO（本仓库先建议）、是否要求独立复现才能 `verified`、CI 草案是否启用与固定 action commit SHA/依赖锁定；
+- 是否强制 DCO（本仓库先建议）、是否要求独立复现才能 `verified`；离线校验 CI 已启用（固定 action commit SHA 与 PyYAML 哈希锁，见 [.github/workflows/README.md](.github/workflows/README.md)），组织/仓库 Actions 策略与 runner 可用性仍需在 push 后确认；
 - 后续公开数据仓库/第三方材料的单独许可方案（如出现不宜 CC-BY 的卡则保留 `pending` 并说明）。
 
 详细说明、模板字段、状态对照和审查清单见 [docs/贡献指南_问题与解法.md](docs/贡献指南_问题与解法.md)。

@@ -10,7 +10,7 @@
 
 ## 当前种子问题（均为待评审草稿，不是已验证结论）
 
-当前 **4 张种子问题卡均为 `draft`（0 `reviewed`、0 `verified`）**；种子数量与状态以 [catalog.yaml](catalog.yaml) 和校验输出为准，卡片数值/引用细节以已核验 EV-ID 与审计结果为准。
+当前 **6 张种子问题卡均为 `draft`（0 `reviewed`、0 `verified`）**；种子数量与状态以 [catalog.yaml](catalog.yaml) 和校验输出为准，卡片数值/引用细节以已核验 EV-ID 与审计结果为准。
 
 | 问题 `id` | 标题 | 状态 | 关联证据 EV | 关联本地 case | 关联配方 |
 |---|---|---|---|---|---|
@@ -18,6 +18,8 @@
 | [`suboff-added-mass-3d`](cards/suboff-added-mass-3d.yaml) | 三维全附体水下航行体（SUBOFF 类）附加质量：PMM 规定简谐运动 | `draft` 草稿/待评审 | 暂无已核验文献证据（公开来源待确认） | `added_mass_3d`（进行中，未验收） | STAR-CCM+ 方法草稿 `draft`；B-xxx overset 路线 `proposed` |
 | [`finite-wing-naca0012-3d`](cards/finite-wing-naca0012-3d.yaml) | 三维有限展长 NACA 0012 矩形翼（Re_c=1000）：时均升阻力与有限翼效应 | `draft` 草稿/待评审 | Pandi & Mittal 2023（`PANDI-MITTAL-2023-*`） | 无 | 高保真 DNS 思路 `proposed`（本库未实现） |
 | [`simple-test-geometry-generation`](cards/simple-test-geometry-generation.yaml) | 简单测试几何的程序化生成：封闭圆柱、开口圆柱与 T 形三通/开口壳 | `draft` 草稿/待评审 | 无（通用方法，无文献证据） | 无 | 通用参数化生成方法 `test-geometry-procedural-generation`（draft；未运行/未验收） |
+| [`gci-three-grid-discretization-uncertainty`](cards/gci-three-grid-discretization-uncertainty.yaml) | 三套网格离散误差与 GCI 报告：观测阶、外推误差与迭代收敛（Celik et al. 2008 流程） | `draft` 草稿/待评审 | Celik et al. 2008（`CELIK-GCI-001`–`014`） | 无 | GCI 三网格后处理文献方法 `gci-three-grid-postprocessing-celik2008`（draft；未在本库实现/复跑） |
+| [`m107-axisymmetric-zero-yaw-drag`](cards/m107-axisymmetric-zero-yaw-drag.yaml) | 155 mm M107 零攻角阻力（Mach 0.5–3.0）：二维轴对称定常 RANS 基准 | `draft` 草稿/待评审 | Ferfouri et al. 2025（`FERFOURI-2025-001`–`004`） | 无 | 二维轴对称定常 RANS 文献方法 `m107-axisym-zero-yaw-rans-ferfouri2025`（draft；未复跑） |
 
 > 所有种子卡 `license: CC-BY-4.0`、`authors: ["PolarisRen"]`、`reviewed_by: []`：内容/文档许可为 CC-BY-4.0（代码/脚本 GPL-3.0-or-later）；评审人待用户/领域志愿者确认。种子卡里的文献数值均来自已核验 `knowledge/evidence/` 的 EV-ID；未核验的来源/私有数据不写入。
 

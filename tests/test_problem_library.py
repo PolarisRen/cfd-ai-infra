@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -59,8 +60,8 @@ def _real_cards():
 def test_real_library_and_templates_are_valid_offline_and_ci():
     report = PL.validate_library(ROOT)
     assert report["ok"], report["errors"]
-    assert report["problems"] == 4, report
-    assert report["recipes"] == 6, report
+    assert report["problems"] == 6, report
+    assert report["recipes"] == 8, report
     assert report["verified_problems"] == [], report
     assert report["verified_recipes"] == [], report
     assert report["evidence_ids"] >= 10
@@ -317,7 +318,7 @@ def test_ci_public_scan_catches_private_paths_credentials_binaries_and_broken_li
         assert PL._markdown_links("`[x](missing.md)` [ok](README.md)") == ["README.md"]
 
 
-def test_issue_forms_pr_template_and_ci_draft_exist_and_parse():
+def test_issue_forms_pr_template_and_ci_workflow_exist_and_parse():
     base = ROOT / ".github"
     forms = ["problem.yml", "recipe.yml", "benchmark.yml", "bug.yml", "feature.yml"]
     allowed_types = {"markdown", "input", "textarea", "dropdown", "checkboxes"}
@@ -339,9 +340,54 @@ def test_issue_forms_pr_template_and_ci_draft_exist_and_parse():
     assert cfg["blank_issues_enabled"] is False
     pr = (base / "pull_request_template.md").read_text(encoding="utf-8")
     assert "Signed-off-by" in pr and "verified" in pr and "validate_problem_library.py" in pr
-    draft = base / "workflows/validate-problem-library.yml.draft"
-    assert draft.is_file() and not (base / "workflows/validate-problem-library.yml").exists()
-    assert "DRAFT ONLY" in draft.read_text(encoding="utf-8")
+    workflow_path = base / "workflows/validate-problem-library.yml"
+    assert workflow_path.is_file()
+    assert not (base / "workflows/validate-problem-library.yml.draft").exists()
+    workflow_text = workflow_path.read_text(encoding="utf-8")
+    assert "PINNED-COMMIT-SHA" not in workflow_text
+    workflow = _load(workflow_path)
+    # PyYAML (YAML 1.1) parses the unquoted "on" key as boolean True.
+    triggers = workflow.get("on", workflow.get(True))
+    assert isinstance(triggers, dict), workflow
+    for event in ("pull_request", "push"):
+        paths = triggers[event]["paths"]
+        for required in (
+            "knowledge/problems/**",
+            "knowledge/recipes/**",
+            "knowledge/REVIEW_CHECKLIST.md",
+            "docs/快速开始_贡献问题与配方.md",
+            "docs/贡献指南_问题与解法.md",
+            "CONTRIBUTING.md",
+            ".github/ISSUE_TEMPLATE/**",
+            "templates/**",
+            "cfdautopipe/problem_library.py",
+            "scripts/validate_problem_library.py",
+            "tests/test_problem_library.py",
+            ".github/requirements-problem-library.lock.txt",
+        ):
+            assert required in paths, (event, required)
+    assert triggers["push"]["branches"] == ["main"]
+    assert workflow["permissions"] == {"contents": "read"}
+    job = workflow["jobs"]["offline-validate"]
+    assert job["runs-on"] == "ubuntu-latest"
+    steps = job["steps"]
+    uses = [step["uses"] for step in steps if "uses" in step]
+    assert len(uses) == 2, uses
+    for use in uses:
+        action, ref = use.rsplit("@", 1)
+        assert action in ("actions/checkout", "actions/setup-python"), use
+        assert re.fullmatch(r"[0-9a-f]{40}", ref), use
+    checkout = next(step for step in steps if step.get("uses", "").startswith("actions/checkout@"))
+    assert checkout["with"]["persist-credentials"] is False
+    setup = next(step for step in steps if step.get("uses", "").startswith("actions/setup-python@"))
+    assert setup["with"]["python-version"] == "3.11"
+    run_commands = "\n".join(step.get("run", "") for step in steps)
+    assert "validate_problem_library.py --ci --json" in run_commands
+    assert "tests/test_problem_library.py" in run_commands
+    assert ".github/requirements-problem-library.lock.txt" in run_commands
+    lock_text = (base / "requirements-problem-library.lock.txt").read_text(encoding="utf-8")
+    assert "PyYAML==" in lock_text and "--hash=sha256:" in lock_text
+    assert not any(line.startswith("jsonschema") for line in lock_text.splitlines())
     assert (ROOT / "CONTRIBUTING.md").is_file()
     assert (ROOT / "docs/贡献指南_问题与解法.md").is_file()
 

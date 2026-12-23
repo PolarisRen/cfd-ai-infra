@@ -10,7 +10,7 @@
 
 ## 当前种子配方（没有已验证配方）
 
-当前 **6 张种子配方：1 张 `diagnostic_only`、3 张 `draft`、2 张 `proposed`；0 `reviewed`、0 `verified`**（数量/状态以 [catalog.yaml](catalog.yaml) 与校验输出为准）。
+当前 **8 张种子配方：1 张 `diagnostic_only`、5 张 `draft`、2 张 `proposed`；0 `reviewed`、0 `verified`**（数量/状态以 [catalog.yaml](catalog.yaml) 与校验输出为准）。
 
 | 配方 `id` | 关联问题 | 方法类型 / solver | 状态 | 验证证据与边界 |
 |---|---|---|---|---|
@@ -20,6 +20,8 @@
 | [`suboff-added-mass-3d-fluent-bxxx-proposed`](cards/suboff-added-mass-3d-fluent-bxxx-proposed.yaml) | `suboff-added-mass-3d` | Fluent / B-xxx 通用路径：overset + 规定刚体运动（未实现） | `proposed` 提议（思路/未验证） | 无证据：通用能力缺口待评估/实现，不得写一次性求解脚本 |
 | [`naca0012-finite-wing-3d-dns-proposed`](cards/naca0012-finite-wing-3d-dns-proposed.yaml) | `finite-wing-naca0012-3d` | 高保真三维非定常 DNS/解析尺度（文献思路） | `proposed` 提议（思路/未验证） | 引用已核验 `PANDI-MITTAL-2023-*`；本库未实现、未复跑 |
 | [`test-geometry-procedural-generation`](cards/test-geometry-procedural-generation.yaml) | `simple-test-geometry-generation` | Gmsh/OpenCASCADE 参数化生成封闭圆柱、开口圆柱、T 形三通（通用方法） | `draft` 草稿（方法已记，未验收） | 无；不是示例 STL 的原始生成脚本，未在本轮实现/运行；不随库上传 STL |
+| [`gci-three-grid-postprocessing-celik2008`](cards/gci-three-grid-postprocessing-celik2008.yaml) | `gci-three-grid-discretization-uncertainty` | 外部文献后处理：三套网格 GCI（Celik et al. 2008 流程） | `draft` 草稿（方法已记，未验收） | 引用已核验 `CELIK-GCI-001`–`014`；仅流程/公式/报告清单，非本库实现或运行结果，未验收 |
+| [`m107-axisym-zero-yaw-rans-ferfouri2025`](cards/m107-axisym-zero-yaw-rans-ferfouri2025.yaml) | `m107-axisymmetric-zero-yaw-drag` | 外部文献：二维轴对称定常 RANS，O/C 网格 × Realizable k-ε / SST k-ω | `draft` 草稿（方法已记，未验收） | 引用已核验 `FERFOURI-2025-001`–`004`；仅 M107 二维零攻角零转速文献方法，非本库复跑，不是 ANSR/Magnus 验证 |
 
 > 当前 **0 个 `reviewed`、0 个 `verified` 配方**。所有种子卡 `license: CC-BY-4.0`、`authors: ["PolarisRen"]`、`reviewed_by: []`（内容许可 CC-BY-4.0；代码/脚本 GPL-3.0-or-later）。不要把 `draft`、`proposed` 或 `diagnostic_only` 当作“已验证”。
 

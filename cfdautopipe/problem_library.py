@@ -575,8 +575,8 @@ PUBLIC_SCAN_DIRS = (
     ".github/ISSUE_TEMPLATE",
 )
 PUBLIC_SCAN_FILES = (
-    ".github/pull_request_template.md", ".github/workflows/validate-problem-library.yml.draft",
-    ".github/workflows/README.md",
+    ".github/pull_request_template.md", ".github/workflows/validate-problem-library.yml",
+    ".github/workflows/README.md", ".github/requirements-problem-library.lock.txt",
     "docs/贡献指南_问题与解法.md", "CONTRIBUTING.md",
 )
 _FORBIDDEN_SUFFIXES = (

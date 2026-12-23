@@ -101,3 +101,45 @@ recipes:
     related_evidence: []
     related_cases: []
     updated: '2026-12-22'
+  - id: gci-three-grid-postprocessing-celik2008
+    title: "三套网格 GCI 后处理：Celik et al. (2008) 原文流程与报告清单（文献方法，未在本库复跑）"
+    status: draft
+    status_label: 草稿（方法已记，未验收）
+    problem_ids: [gci-three-grid-discretization-uncertainty]
+    approach_type: postprocessing
+    solver: "外部文献后处理/解析流程：Celik et al. (2008) 推荐的 Richardson 外推/GCI 程序；非本库实现、未本地运行"
+    summary: "基于三套系统细化网格解计算表观阶、外推值、相对误差与 GCI 的文献后处理配方；仅方法与报告清单，不提供本库计算器、结果或自动阈值。"
+    file: knowledge/recipes/cards/gci-three-grid-postprocessing-celik2008.yaml
+    related_evidence:
+      - CELIK-GCI-001
+      - CELIK-GCI-002
+      - CELIK-GCI-003
+      - CELIK-GCI-004
+      - CELIK-GCI-005
+      - CELIK-GCI-006
+      - CELIK-GCI-007
+      - CELIK-GCI-008
+      - CELIK-GCI-009
+      - CELIK-GCI-010
+      - CELIK-GCI-011
+      - CELIK-GCI-012
+      - CELIK-GCI-013
+      - CELIK-GCI-014
+    related_cases: []
+    updated: '2026-12-23'
+  - id: m107-axisym-zero-yaw-rans-ferfouri2025
+    title: "155 mm M107 零攻角阻力：二维轴对称定常 RANS（O/C 网格 + Realizable k-ε / SST k-ω）文献方法"
+    status: draft
+    status_label: 草稿（方法已记，未验收）
+    problem_ids: [m107-axisymmetric-zero-yaw-drag]
+    approach_type: literature_method
+    solver: "外部文献：二维轴对称定常可压缩 RANS（原文求解器与版本未在已核验 EV 中给出，须回原文核对；非本库实现/无本地复跑）"
+    summary: "Ferfouri et al. (2025) 对 155 mm M107 在 Mach 0.5–3.0（13 个 Mach 点）零攻角零转速的二维轴对称定常 RANS 比较：O/C 结构化网格 × Realizable k-ε / SST k-ω；仅文献方法与结果摘要。"
+    file: knowledge/recipes/cards/m107-axisym-zero-yaw-rans-ferfouri2025.yaml
+    related_evidence:
+      - FERFOURI-2025-001
+      - FERFOURI-2025-002
+      - FERFOURI-2025-003
+      - FERFOURI-2025-004
+    related_cases: []
+    updated: '2026-12-23'

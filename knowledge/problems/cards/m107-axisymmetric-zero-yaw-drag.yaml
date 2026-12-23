@@ -1,0 +1,77 @@
+schema: cfdautopipe.community.problem.v1
+id: m107-axisymmetric-zero-yaw-drag
+title: "155 mm M107 零攻角阻力（Mach 0.5–3.0）：二维轴对称定常 RANS 基准"
+status: draft
+status_reason: >-
+  种子基准卡：工况范围、四组网格/模型组合与作者报告的偏差/分阻力结论有已核验 EV（FERFOURI-2025-001~004）支撑；
+  但完整几何、逐 Mach 数据、边界/物性与实验参考表未入库，验收口径待领域维护者确认，且无已验证配方，故为 draft。
+problem_type: benchmark
+domain: [fluid_mechanics, aerodynamics, projectile_aerodynamics, compressible_flow, axisymmetric]
+summary: >-
+  155 mm M107 炮弹在零攻角、零转速、Mach 0.5–3.0（13 个 Mach 点）下的二维轴对称定常 RANS 零攻角阻力基准：
+  比较 O-grid/C-grid 结构化拓扑与 Realizable k-ε/SST k-ω 四种组合的阻力系数及压差/摩擦/底阻分量。
+  这是二维轴对称数值研究（非三维、无旋转壁面、无 Magnus），不是 ANSR 旋转弹验证或实验数据入库。
+regime: >-
+  二维轴对称、可压缩、定常 RANS、零攻角/零偏航、零转速（无周向旋转壁面）；
+  Mach 0.5–3.0（原文 13 个 Mach 点，逐点列表未在已核验 EV 中给出）；亚声速/跨声速/超声速均含。
+  非定常尾迹涡脱落、三维效应、旋转壁面与 Magnus 效应不在该基准范围内。
+governing_equations: >-
+  二维轴对称可压缩 RANS 方程（含湍流模型：Realizable k-ε 或 SST k-ω）；
+  零攻角阻力由压差阻力、摩擦阻力与底阻分量贡献；具体状态方程、能量方程、湍流输运细节与系数定义以原文为准。
+nondimensional_groups:
+  - "Ma = V/a∞，原文考察 Mach 0.5–3.0（13 个 Mach 点）；来流速度 V 与声速 a∞ 的定义/参考状态待原文确认"
+  - "Re（特征长度与来流状态定义）、参考面积/长度与压力参考值均待原文确认；不得套用其他弹体工况"
+  - "CD 及分量 Cd,p（压差）、Cd,f（摩擦）、Cd,b（底阻）：按原文来流动压与参考面积归一化，口径待确认"
+  - "平均绝对百分比偏差：原文用于与零攻角阻力实验对照的全程指标，精确公式待原文核对"
+geometry: >-
+  155 mm M107 炮弹的二维轴对称剖面；全长、卵形头部/船尾/底腔等具体坐标、参考直径与坐标系原点未在已核验 EV 中给出，
+  须从原文或公开基准确认。不得把其他弹体几何、三维全弹或带翼/带舵模型替代；轴对称模型不包含非轴对称分离。
+boundary_conditions: >-
+  零攻角均匀来流（Mach 0.5–3.0）；弹体壁面无滑移、无旋转（零转速）；
+  远场/入口/出口边界类型与尺寸、壁面热条件（等温/绝热）、参考压力/温度、入口湍流量等未在已核验 EV 中给出，待原文确认。
+fluid_properties: >-
+  气体物性（如空气的 gamma、R、黏度/导热系数及温度/压力状态）未在已核验 EV 中给出，
+  须按原文核验；不得默认套用其他 Mach/弹体文献的空气参数作为本基准数值。
+target_quantities:
+  - name: zero_yaw_drag_coefficient_CD
+    definition: "各 Mach 点（0.5–3.0，共 13 点）零攻角总阻力系数 CD 随 Mach 的变化，以及与 McCoy (1998) 实验零攻角阻力的对照；参考面积/参考状态按原文"
+    unit: null
+    note: "原文 Table 5/结论给出四组合全程平均绝对偏差：O-grid+Realizable k-ε 1.68%（最小）、C-grid+SST k-ω 3.54%、C-grid+Realizable k-ε 4.34%、O-grid+SST k-ω 5.54%；摘要写最小 1.64%，与 1.68% 不一致。实验数据表不在本库 EV 中。"
+  - name: drag_components_CDp_CDf_CDb
+    definition: "压差阻力 Cd,p、摩擦阻力 Cd,f 与底阻 Cd,b（按原文定义和归一化）及其在不同网格/湍流模型组合间的差异"
+    unit: null
+    note: "EV 记录：Cd,p 与 Cd,f 组合间差始终小于 6%（有时接近零）；Cd,b 在两湍流模型间亚/超声速差约 14%–26%、跨声速约 60%；作者认定底阻是总阻差异主要来源。这些是模型间差，不是相对实验的误差。"
+  - name: regime_bias_trends
+    definition: "各湍流模型组合相对实验零攻角阻力的偏差方向与例外（作者结论性趋势）"
+    unit: null
+    note: "EV 记录：Realizable k-ε 两组合总体倾向低估实验阻力，SST k-ω 两组合总体倾向高估（有例外）；属该文四组合与 13 个 Mach 点范围，不是普适规律。"
+acceptance: >-
+  待确认/非自动阈值：已核验 EV 只给出作者在其几何、四组网格/模型和 13 个 Mach 点的结果与文内不一致
+  （摘要 1.64% vs Table 5/结论 1.68%），以及无正式 GCI/观测阶。复现前须取得原文完整几何、
+  13 个 Mach 点列表、边界/物性/参考量定义、网格参数与 McCoy (1998) 实验数据表，并设定本问题的预设验收口径；
+  不得把 1.68% 或四组合排名直接当成 ANSR、旋转弹或本库算例的验收阈值，也不得把二维轴对称零攻角结果外推到三维动态系数或 Magnus。
+known_pitfalls:
+  - "把二维轴对称、零攻角、零转速（无旋转壁面）结果写成三维旋转 ANSR 或 Magnus 验证；作者明确建议未来做三维以评估静态/动态系数。"
+  - "只引摘要的 1.64% 或不提 Table 5/结论的 1.68%，隐去文内数值不一致。"
+  - "把 Cd,p/Cd,f 组合间差<6% 当作总阻、底阻或力矩也准确；底阻模型间差可达亚/超声速 14%–26%、跨声速约 60%。"
+  - "把模型间百分比差异写成相对实验误差或实验不确定度；把 1.68% 等作者结果当作通用阈值。"
+  - "把原文 y+ 始终<0.5、向远场拉伸比≤1.15 当作通用网格标准或已通过 GCI；原文未报告正式 GCI/观测阶。"
+  - "忽略稳态假设可能未充分捕捉尾迹涡脱落，或混淆 155 mm M107 与其他弹体/旋转稳定弹。"
+related_evidence:
+  - FERFOURI-2025-001
+  - FERFOURI-2025-002
+  - FERFOURI-2025-003
+  - FERFOURI-2025-004
+related_cases: []
+related_recipes: [m107-axisym-zero-yaw-rans-ferfouri2025]
+authors: ["PolarisRen"]
+source: >-
+  种子：由已核验文献证据 FERFOURI-2025（FERFOURI-2025-001~004）整理；
+  不含私有数据、未核验数值或原文全文/图表。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；外部文献事实仅引用已核验 EV-ID 与短摘要，不复制原文全文/图表（第三方原文权利不变）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-23'
+updated: '2026-12-23'
+tags: [m107, projectile, axisymmetric, zero-yaw, drag-coefficient, rans, compressible, benchmark]
