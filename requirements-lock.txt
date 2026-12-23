@@ -280,7 +280,7 @@ pygments==2.21.0
     #   nicegui
     #   rich
     #   rich-rst
-pyjwt==2.14.0
+pyjwt==2.15.0
     # via mcp
 pyparsing==3.3.2
     # via matplotlib
