@@ -84,13 +84,6 @@ def _mesh_topo_faces_with_timeout(prime: Any, model: Any, part: Any,
 
 def available() -> bool:
     try:
-        from cfdautopipe import solver_backend as _sb
-
-        if _sb.is_fake_selected():
-            return True
-    except Exception:  # noqa: BLE001
-        pass
-    try:
         import ansys.meshing.prime as _p  # noqa: F401
         return True
     except Exception:  # noqa: BLE001
@@ -246,31 +239,27 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
         return {"success": False, "files": [], "failure_stage": stage,
                 "message": msg, "engine_used": "ansys-meshing", **extra}
 
-    from cfdautopipe import solver_backend as _sb
-
-    src = Path(geometry_file)
-    if not src.is_file():
-        return _fail(f"geometry not found: {src}", "input")
-    if _sb.is_fake_selected():
-        from cfdautopipe.testing import fake_mesher
-
-        out_fake = Path(out_case)
-        msh_fake = out_fake.with_suffix(".msh")
-        rep = fake_mesher.mesh_geometry(
-            str(src), str(msh_fake), None, on_progress=on_progress,
-            target_size=target_size, boundary_layers=boundary_layers,
-            bl_first_height=bl_first_height, bl_growth=bl_growth,
-            bl_walls=bl_walls, units=units)
-        rep.setdefault("engine_used", "ansys-meshing")
-        rep["simulated"] = True
-        return rep
-
     try:
         import ansys.meshing.prime as prime
         from ansys.meshing.prime.internals.config import ConnectionType
     except Exception as exc:  # noqa: BLE001
         return _fail(f"ansys-meshing-prime not installed: {exc}", "env")
 
+    # The declared geometry unit must reach Prime explicitly. ImportCadParams
+    # defaults to MM regardless of this wrapper's ``units`` argument; ignoring
+    # it silently mislabels a metre CAD as millimetres (1000x coordinate blow-up
+    # when the unitless legacy .msh is later read by Fluent as metres).
+    _unit_names = {"m": "M", "mm": "MM", "cm": "CM", "um": "UM", "in": "IN", "ft": "FT"}
+    _unit_key = str(units or "").strip().lower()
+    if _unit_key not in _unit_names:
+        return _fail(
+            f"unsupported geometry units {units!r}; expected one of {sorted(_unit_names)}",
+            "units")
+    unit_enum = getattr(prime.LengthUnit, _unit_names[_unit_key])
+
+    src = Path(geometry_file)
+    if not src.is_file():
+        return _fail(f"geometry not found: {src}", "input")
     out = Path(out_case)
     out.parent.mkdir(parents=True, exist_ok=True)
     msh = out.with_suffix(".msh")
@@ -291,7 +280,7 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
                 except Exception:  # noqa: BLE001
                     pass
             res = prime.FileIO(model).import_cad(
-                src.as_posix(), prime.ImportCadParams(model=model))
+                src.as_posix(), prime.ImportCadParams(model=model, length_unit=unit_enum))
             if getattr(res, "error_code", 0):
                 return _fail(f"Prime import_cad failed: {res.error_code}",
                              "part_gate")
@@ -473,6 +462,7 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
             # zone per wall label first, so Fluent gets airfoil_upper/lower/te as separate boundary zones
             # (measured: without this the .msh had a single wall zone and CL/CD could not be reported).
             _zone_names = []
+            _zone_skipped = []
             try:
                 _labels = [str(l) for l in part.get_labels()]
                 _candidates = [str(x) for x in (zone_names or [])] + \
@@ -492,22 +482,39 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
                     # no usable config names: convert every named CAD label (generic fallback)
                     _want = list(_labels)
                 for _label in _want:
-                    _zres = model.create_zone(str(_label), prime.ZoneType.FACE)
-                    _zid = int(getattr(_zres, "zone_id", 0) or 0)
-                    if not _zid:
-                        raise RuntimeError(f"create_zone({_label}) returned no id")
-                    _npp = prime.NamePatternParams(model=model)
-                    _topo = list(part.get_topo_faces_of_label_name_pattern(str(_label), _npp))
-                    if _topo:
-                        part.add_topo_entities_to_zone(_zid, _topo)
-                        _zone_names.append(f"{_label}({len(_topo)} topo)")
-                    else:
-                        _zlets = list(part.get_face_zonelets_of_label_name_pattern(
+                    # Isolate each label: a body/volume label (for example
+                    # poc_all_bodies) has no face entities and must not abort the
+                    # loop before later face labels (sym-1/sym-2) get zones.
+                    try:
+                        _npp = prime.NamePatternParams(model=model)
+                        _topo = list(part.get_topo_faces_of_label_name_pattern(
                             str(_label), _npp))
-                        part.add_zonelets_to_zone(_zid, _zlets)
-                        _zone_names.append(f"{_label}({len(_zlets)})")
+                        _zlets = [] if _topo else list(
+                            part.get_face_zonelets_of_label_name_pattern(
+                                str(_label), _npp))
+                        if not _topo and not _zlets:
+                            _zone_skipped.append(str(_label))
+                            continue
+                        _zres = model.create_zone(str(_label), prime.ZoneType.FACE)
+                        _zid = int(getattr(_zres, "zone_id", 0) or 0)
+                        if not _zid:
+                            raise RuntimeError(f"create_zone({_label}) returned no id")
+                        if _topo:
+                            part.add_topo_entities_to_zone(_zid, _topo)
+                            _zone_names.append(f"{_label}({len(_topo)} topo)")
+                        else:
+                            part.add_zonelets_to_zone(_zid, _zlets)
+                            _zone_names.append(f"{_label}({len(_zlets)})")
+                    except Exception as _one_exc:  # noqa: BLE001
+                        warnings.append(
+                            f"按 label 建面区跳过 {_label}: "
+                            f"{type(_one_exc).__name__}: {_one_exc}")
                 if _zone_names:
                     warnings.append("导出前按 label 建面区：" + ", ".join(_zone_names))
+                if _zone_skipped:
+                    warnings.append(
+                        "以下 label 没有面实体，未建 FACE zone（体积/实体标签不应作为面区）："
+                        + ", ".join(_zone_skipped))
             except Exception as _exc:  # noqa: BLE001
                 warnings.append(f"按 label 建面区失败（导出可能合并 wall）：{type(_exc).__name__}: {_exc}")
             prime.FileIO(model).export_fluent_meshing_mesh(
@@ -527,10 +534,15 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
                    "target_size": size, "size_source": size_source,
                    "n_prism_cells": n_prism,
                    "boundary_layers": int(boundary_layers or 0),
+                   "length_unit": unit_enum.name,
                    "final_labels": [str(x) for x in part.get_labels()],
                    "message": (f"Prime mesh written: {msh.name}"
                                + (f" (+{n_prism} prism cells)" if want_bl
                                   else ""))}
+            if unit_enum != prime.LengthUnit.M:
+                warnings.append(
+                    f"Prime 导入/导出坐标单位为 {unit_enum.name}；legacy .msh 不带单位，"
+                    "Fluent 读回可能按 m 解释：交付前必须回读核对 bbox/体积并做单位换算。")
             out.update(quality)
             return out
     except Exception as exc:  # noqa: BLE001
