@@ -29,9 +29,10 @@ generated 2025 R1 schema; never launched here):
     [x, y, z]`` (fallback ``point_surface[name] = {"point": [...]}``).
   * ``session.fields.field_data.get_field_data(ScalarFieldDataRequest(
     field_name=..., surfaces=[...]))`` — returns ``{surface_name: ndarray}``
-    (LiveFieldData).  ``velocity-magnitude`` is derived from the real
-    ``x/y/z-velocity`` scalar fields; ``vorticity-magnitude`` is read from the
-    ``vorticity-magnitude`` scalar field when available, else derived from
+    (LiveFieldData, often ``float32`` on Fluent 2025 R1).  ``velocity-magnitude``
+    is derived from the real ``x/y/z-velocity`` scalar fields;
+    ``vorticity-magnitude`` is read from Fluent's ``vorticity-mag`` scalar field
+    (with ``vorticity-magnitude`` as a legacy fallback), else derived from
     ``vorticity-x/y/z`` components.
 All of the above is exercised only through injected fake sessions in tests.
 """
@@ -40,6 +41,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import numbers
 import os
 import re
 import time
@@ -69,7 +71,8 @@ WATCH_VARIABLES: dict[str, dict[str, Any]] = {
                    "three_d_only": True},
     "velocity-magnitude": {"unit": "m/s", "kind": "magnitude",
                            "components": ["x-velocity", "y-velocity", "z-velocity"]},
-    "vorticity-magnitude": {"unit": "1/s", "kind": "vorticity"},
+    "vorticity-magnitude": {"unit": "1/s", "kind": "vorticity",
+                            "fields": ["vorticity-mag", "vorticity-magnitude"]},
 }
 
 #: accepted YAML aliases -> canonical variable name
@@ -101,9 +104,14 @@ def _now_iso() -> str:
 
 
 def _finite(value: Any) -> Optional[float]:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
+    # Real PyFluent returns numpy scalar dtype (often float32), which is a
+    # numbers.Real but not a built-in float.  Reject booleans explicitly.
+    if isinstance(value, bool) or not isinstance(value, numbers.Real):
         return None
-    f = float(value)
+    try:
+        f = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
     return f if math.isfinite(f) else None
 
 
@@ -371,17 +379,22 @@ def sample_watch_fields(sess: Any, probes: Sequence[Mapping[str, Any]],
                         comps = [c for c in comps if c != "z-velocity"]
                     val = read_components(comps, pname, sname)
                 elif spec["kind"] == "vorticity":
-                    try:
-                        val = _point_value(get_scalar("vorticity-magnitude"), sname,
-                                           "vorticity-magnitude")
-                    except Exception as direct_exc:  # noqa: BLE001
+                    direct_errors: list[str] = []
+                    for direct_field in spec.get("fields", ["vorticity-mag"]):
+                        try:
+                            val = _point_value(get_scalar(direct_field), sname,
+                                               direct_field)
+                            break
+                        except Exception as direct_exc:  # noqa: BLE001
+                            direct_errors.append(f"{direct_field}: {direct_exc}")
+                    else:
                         comp_fields = (["vorticity-z"] if dim == "2d"
                                        else ["vorticity-x", "vorticity-y", "vorticity-z"])
                         try:
                             val = read_components(comp_fields, pname, sname)
                         except Exception as comp_exc:  # noqa: BLE001
                             raise RuntimeError(
-                                f"vorticity-magnitude unavailable (direct: {direct_exc}; "
+                                f"vorticity-magnitude unavailable (direct: {'; '.join(direct_errors)}; "
                                 f"components {comp_fields}: {comp_exc})") from comp_exc
                 else:
                     raise RuntimeError(f"unsupported watch variable kind {spec.get('kind')!r}")

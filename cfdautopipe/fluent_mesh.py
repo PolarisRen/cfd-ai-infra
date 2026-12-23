@@ -65,7 +65,14 @@ def _is_facet(path: Any) -> bool:
 
 
 def available() -> bool:
-    """True when ansys-fluent-core is importable."""
+    """True when ansys-fluent-core is importable (or fake backend is active)."""
+    try:
+        from cfdautopipe import solver_backend as _sb
+
+        if _sb.is_fake_selected():
+            return True
+    except Exception:  # noqa: BLE001
+        pass
     try:
         import ansys.fluent.core as _fl  # noqa: F401
         return True
@@ -165,27 +172,40 @@ def _validate_sizing_zones(zones: List[str],
 
 
 def import_geometry(geometry_file: str, units: str = "mm",
-                    processor_count: int = 4) -> Dict[str, Any]:
+                    processor_count: int = 4, *, cfg: Any = None) -> Dict[str, Any]:
     """Import-only: launch Fluent Meshing, return ``bbox`` + ``face_zones``.
 
     No meshing is generated. Keeps Fluent's only "read the CAD" cost in one
     place; the returned ``dims`` / ``face_zones`` feed the pure
     :func:`cfdautopipe.mesh_advisor.recommend_sizing`.
     """
-    try:
-        import ansys.fluent.core as fl
-    except Exception as exc:  # noqa: BLE001
-        return {"success": False, "bbox": {}, "dims": [], "face_zones": [],
-                "message": f"ansys-fluent-core not installed: {exc}"}
-
     src = Path(geometry_file)
     if not src.is_file():
         return {"success": False, "bbox": {}, "dims": [], "face_zones": [],
+                "failure_stage": "input", "failure_kind": "missing_geometry",
                 "message": f"geometry not found: {src}"}
     if _is_facet(src):
         return {"success": False, "bbox": {}, "dims": [], "face_zones": [],
                 "failure_stage": "import", "failure_kind": "facet_format",
                 "message": _FACET_MSG}
+
+    from cfdautopipe import solver_backend as _sb
+
+    if _sb.is_fake_selected(cfg):
+        from cfdautopipe.testing import fake_mesher
+
+        return fake_mesher.import_geometry(str(src), units, processor_count,
+                                           cfg=cfg)
+
+    from cfdautopipe.pyfluent_compat import launch_fluent
+
+    if not _sb.real_backend_available(launch_fluent):
+        try:
+            import ansys.fluent.core as _fl  # noqa: F401
+        except Exception as exc:  # noqa: BLE001
+            return {"success": False, "bbox": {}, "dims": [], "face_zones": [],
+                    "failure_stage": "env", "failure_kind": "missing_dependency",
+                    "message": f"ansys-fluent-core not installed: {exc}"}
 
     transcript: List[str] = []
     meshing = None
@@ -193,10 +213,8 @@ def import_geometry(geometry_file: str, units: str = "mm",
     zone_kind = "no_output"
     try:
         _ensure_awp_root()
-        from cfdautopipe.pyfluent_compat import launch_fluent
-
-        meshing = launch_fluent(
-            fl, mode="meshing", precision="double",
+        meshing = _sb.launch_real_session(
+            launch_fn=launch_fluent, mode="meshing", precision="double",
             processor_count=processor_count or 4, start_timeout=600,
             cleanup_on_exit=True)
         try:
@@ -556,18 +574,40 @@ def mesh_geometry(
         except Exception:  # noqa: BLE001
             pass
 
-    try:
-        import ansys.fluent.core as fl
-    except Exception as exc:  # noqa: BLE001
-        return {"success": False, "files": [],
-                "message": f"ansys-fluent-core not installed: {exc}"}
+    from cfdautopipe import solver_backend as _sb
 
     src = Path(geometry_file)
     if not src.is_file():
         return {"success": False, "files": [],
+                "failure_stage": "input", "failure_kind": "missing_geometry",
                 "message": f"geometry not found: {src}"}
     if _is_facet(src):
-        return {"success": False, "files": [], "message": _FACET_MSG}
+        return {"success": False, "files": [],
+                "failure_stage": "input", "failure_kind": "facet_format",
+                "message": _FACET_MSG}
+    if _sb.is_fake_selected():
+        from cfdautopipe.testing import fake_mesher
+
+        rep = fake_mesher.mesh_geometry(
+            str(src), out_mesh, out_case,
+            on_progress=on_progress, target_size=target_size,
+            boundary_layers=boundary_layers, sizing_plan=sizing_plan,
+            bl_first_height=bl_first_height, bl_growth=bl_growth,
+            bl_walls=bl_walls, units=units)
+        rep.setdefault("engine_used", "fluent-meshing")
+        rep["simulated"] = True
+        return rep
+
+    from cfdautopipe.pyfluent_compat import launch_fluent
+
+    if not _sb.real_backend_available(launch_fluent):
+        try:
+            import ansys.fluent.core as _fl  # noqa: F401
+        except Exception as exc:  # noqa: BLE001
+            return {"success": False, "files": [],
+                    "failure_stage": "env", "failure_kind": "missing_dependency",
+                    "message": f"ansys-fluent-core not installed: {exc}"}
+
     out = Path(out_mesh)
     out.parent.mkdir(parents=True, exist_ok=True)
     case = Path(out_case) if out_case else out.with_suffix(".cas")
@@ -605,10 +645,8 @@ def mesh_geometry(
     pid: Optional[int] = None
     try:
         _ensure_awp_root()
-        from cfdautopipe.pyfluent_compat import launch_fluent
-
-        meshing = launch_fluent(
-            fl, mode="meshing", precision="double",
+        meshing = _sb.launch_real_session(
+            launch_fn=launch_fluent, mode="meshing", precision="double",
             processor_count=processor_count or 4, start_timeout=600,
             cleanup_on_exit=True)
         try:

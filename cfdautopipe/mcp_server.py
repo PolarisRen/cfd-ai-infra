@@ -14,7 +14,7 @@ work stays in the existing core/service functions:
     read-only / planning (MCP 2.0): get_platform_capabilities,
             estimate_boundary_layer_yplus, describe_yplus_inputs,
             get_arl4929_reference, plan_arl4929_validation,
-            get_cfd_workflow_guide
+            get_cfd_workflow_guide, get_batch_progress
 
 Safety gate for the legacy side-effectful tools: when the environment variable
 ``CFDAUTOPIPE_MCP_DISABLE_HEAVY`` is truthy (the DSH bundle sets it to ``1``), they
@@ -242,7 +242,8 @@ if FastMCP is not None:
         out = []
         keys = ("time", "name", "success", "message", "CL", "CD",
                 "converged", "iterations", "max_iterations", "net_total",
-                "diverged", "timeout", "errored")
+                "diverged", "timeout", "errored", "simulated", "backend",
+                "scenario")
         for r in list(reversed(rows))[:n]:
             item = {k: r.get(k) for k in keys if r.get(k) is not None}
             if isinstance(item.get("message"), str):
@@ -389,12 +390,17 @@ if FastMCP is not None:
                     "iterations": _iters,
                     "max_iterations": int(max_iterations),
                     "forces_complete": rep.get("forces_complete"),
+                    "simulated": bool(rep.get("simulated")),
                     "mesh_warnings": list(rep.get("mesh_warnings") or []),
                     "files": list(rep.get("files") or []),
                     "approval": (rep.get("approval")
                                  if isinstance(rep.get("approval"), dict)
                                  else _run_approval.approval_summary(approval)),
                 }
+                if rep.get("simulated"):
+                    out["backend"] = rep.get("backend") or "fake"
+                    if rep.get("scenario"):
+                        out["scenario"] = rep.get("scenario")
                 return out
 
             return _j(_run_with_timeout(_work, float(timeout_s), "run_case",
@@ -526,6 +532,11 @@ if FastMCP is not None:
                         "tools": ["detect_env", "list_runs", "search_knowledge", "check_yaml_ready"],
                         "evidence_level": "returns whatever existing local records/tools report; not a validation claim",
                     },
+                    {
+                        "capability": "Read-only batch run progress (existing batch record/state files)",
+                        "tools": ["get_batch_progress"],
+                        "evidence_level": "projects existing local batch record/state files only; paths/messages/approval identities are not returned; reads never start, resume or approve a batch",
+                    },
                 ],
                 "cannot_or_not_claimed": [
                     "No general 3D geometry recognition/CAD reconstruction; route A automatic domain/mesh generation is postponed and not a current MCP capability.",
@@ -550,7 +561,7 @@ if FastMCP is not None:
                     "readonly": [
                         "detect_env", "list_runs", "search_knowledge", "check_yaml_ready",
                         "get_platform_capabilities", "describe_yplus_inputs",
-                        "get_arl4929_reference", "get_cfd_workflow_guide",
+                        "get_arl4929_reference", "get_cfd_workflow_guide", "get_batch_progress",
                     ],
                     "planning": ["estimate_boundary_layer_yplus", "plan_arl4929_validation"],
                     "heavy": ["run_case", "read_geometry"],
@@ -740,6 +751,33 @@ if FastMCP is not None:
             return _j_strict(G.get_guide(topic, lang))
         except Exception as exc:  # noqa: BLE001
             return _j({"ok": False, "status": "error", "error": f"{type(exc).__name__}: {exc}"})
+
+    @mcp.tool()
+    def get_batch_progress(batch_id: str = "") -> str:
+        """Read-only batch run progress from existing local batch records/states.
+
+        With no batch_id, lists known batches (newest first); with batch_id,
+        returns that batch or a structured not_found marker.  Returns batch id,
+        status, total/completed/failed/skipped/pending_approval counts, progress
+        percentage, current item and last update timestamps.  It never exposes
+        local paths, error messages or approval identities, and never starts,
+        resumes or approves a batch; invalid input returns a structured error.
+        """
+        try:
+            from cfdautopipe import batch_progress as BP
+
+            bid = batch_id.strip() if isinstance(batch_id, str) else ""
+            if bid:
+                data = BP.batch_detail(bid)
+            else:
+                data = BP.list_batches()
+            return _j_strict(data)
+        except Exception:  # noqa: BLE001 - never leak host paths/traceback
+            return _j_strict({
+                "ok": False, "read_only": True,
+                "error_code": "batch_progress_unavailable",
+                "message": "batch progress is temporarily unavailable",
+            })
 
     # MCP resources: same shared guidance source as the tool above (default zh).
     if hasattr(mcp, "resource"):

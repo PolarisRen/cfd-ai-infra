@@ -15,4 +15,5 @@ if (-not (Test-Path ".venv")) {
 
 Write-Host ""
 Write-Host "Done. Activate with:  .\.venv\Scripts\Activate.ps1"
-Write-Host "Then run:            python -m cfdautopipe gui"
+Write-Host "Then run:            python -m cfdautopipe --help"
+Write-Host "Local WebUI:         python -m webui.app"

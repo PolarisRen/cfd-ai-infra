@@ -13,21 +13,21 @@
 |---|---|---|---|
 | `name` | 全链标识/输出命名（引擎侧） | 不入解 | applied |
 | `dimension` | FUG Solver：case/mesh 维度决定 2ddp/3ddp 启动；网格生成侧忽略（3D-only） | 错维→Fluent 读取报错（响亮） | applied |
-| `mesh_mode` | 门控：引擎网格 vs 用户已备网格（改变执行路径） | 待验 | gate |
-| `output_dir` | 全链产物落盘（引擎侧） | 不入解 | applied |
+| `mesh_mode` | 分支判断：引擎网格 vs 用户已备网格（改变执行路径） | 待验 | gate |
+| `output_dir` | 全流程产物写入文件（引擎侧） | 不入解 | applied |
 | `case_file` | 读 case 进入求解（引擎侧） | 不入解（输入） | applied |
 | `geometry.file` | CAD 导入（引擎侧） | 不入解（输入） | applied |
 | `geometry.units` | FUG Units：几何单位；BL 首层单位校验 | 不入解（单位换算） | applied |
 | `geometry.parametric` | **预留接口**：参数化几何扩展位。解除条件=roadmap 立项参数化几何工作流 → 接线 | 不入解 | reserved |
 | `mesh.method` | FUG Meshing：fill 方法（poly/tetra…） | 待验 | applied |
-| `mesh.engine` | 门控：Prime vs Fluent Meshing | 待验 | applied |
+| `mesh.engine` | 分支判断：Prime vs Fluent Meshing | 待验 | applied |
 | `mesh.target_size` | FUG Meshing：全域 MaxSize | 命中网格密度 | applied |
 | `mesh.level` | getattr → 体尺寸 L/{30,50,80}（mesh_advisor） | 命中网格密度 | applied |
 | `mesh.domain_size` | FUG Meshing：远场全域尺寸（=extent/100 缺省） | 命中网格密度 | applied |
-| `mesh.stage_timeout_sec` | `service/mesh.py` `float(...)` → 单阶段门控 | 不入解（超时门） | applied |
+| `mesh.stage_timeout_sec` | `service/mesh.py` `float(...)` → 单阶段超时检查 | 不入解（超时门） | applied |
 | `mesh.growth_rate` | FUG Meshing：增长率 | 待验 | applied |
 | `mesh.inflation_layers` | FUG Meshing：边界层数 | 命中近壁网格 | applied |
-| `mesh.refinement` | **无施加点**：仅序列化 + 告警（判例⑩） | 不入解 | reference-only |
+| `mesh.refinement` | **无施加点**：仅序列化 + 警告（判例⑩） | 不入解 | reference-only |
 | `mesh.refinements` | FUG Meshing：局部尺寸控制 | 待验 | applied |
 | `mesh.bl_walls` | FUG：Add Boundary Layers 作用壁面 | 待验 | applied |
 | `mesh.bl_first_height` | FUG wall y+：首层高度（与 units 同） | 命中 y+ | applied |
@@ -42,7 +42,7 @@
 | `fluid.temperature` | **预留（未接线）**：探针证 `operating_temperature`/`reference_temperature` 节点存在，但覆盖场景（含 energy 开）set-var 报 "not active" → 接线不可行（无效应接线=假绿），字段保留 + GUI 禁用（§16.1am） | 不接线 | reserved |
 | `fluid.radiation` | **预留接口**：Fluent 辐射模型。解除条件=roadmap 立项辐射传热 → 接线 | 不入解 | reserved |
 | `fluid.radiation_model` | **预留接口**：辐射模型选择。解除条件=roadmap 立项辐射传热 → 接线 | 不入解 | reserved |
-| `fluid.energy` | 门控：`_apply_energy` 分支决定是否启用能量方程（TUG Energy） | 不入解本身（改变施加集） | gate |
+| `fluid.energy` | 分支判断：`_apply_energy` 分支决定是否启用能量方程（TUG Energy） | 不入解本身（改变施加集） | gate |
 | `fluid.multiphase` | **预留接口**：多相模型。解除条件=roadmap 立项多相 → 接线 | 不入解 | reserved |
 | `fluid.thermal_conductivity` | FUG Materials：导热系数（energy 时） | 入解（能量） | applied |
 | `fluid.specific_heat` | FUG Materials：比热（energy 时） | 入解（能量） | applied |
@@ -53,7 +53,7 @@
 | `fluid.gravity` | FUG Operating Conditions：重力矢量 | 入解（动量源） | applied |
 | `fluid.custom` | **预留接口**：用户自定义物性扩展位。解除条件=roadmap 立项自定义物性注入 → 接线 | 不入解 | reserved |
 | `boundary.boundaries` | FUG Boundary Conditions：边界施加 | 入解（边界） | applied |
-| `boundary.use_case_bcs` | 门控：分支改变施加集（case 自带 vs 显式）+ 拒绝空边界 | 不入解（改变施加集） | gate |
+| `boundary.use_case_bcs` | 分支判断：分支改变施加集（case 自带 vs 显式）+ 拒绝空边界 | 不入解（改变施加集） | gate |
 | `solve.max_iterations` | 迭代次数（引擎侧） | 不入解（收敛控制） | applied |
 | `solve.transient_time_step` | FUG Solver：瞬态时间步 | 入解（瞬态） | applied |
 | `solve.autosave_every` | FUG：瞬态自动保存间隔 | 不入解（IO） | applied |
@@ -82,5 +82,5 @@
 | `results.save_format` | 保存格式（引擎侧） | 不入解（IO） | applied |
 | `results.pressure_plane` | 平面压力 CSV 导出 | 不入解（后处理） | applied |
 | `results.force_zone_ids` | 力 UDF 作用壁面 | 不入解（后处理） | applied |
-| `report.auto` | 门控：分支决定是否产出报告 | 不入解（改变产出物）（改变产出物；有施加点，非 gate —— 裁定(b)） | applied |
+| `report.auto` | 分支判断：分支决定是否产出报告 | 不入解（改变产出物）（改变产出物；有施加点，非 gate —— 裁定(b)） | applied |
 | `report.format` | 报告格式（报告层） | 不入解 | applied |

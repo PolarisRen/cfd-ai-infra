@@ -1,78 +1,42 @@
-# Third-Party Notices
+# 第三方声明
 
-[English](THIRD_PARTY_NOTICES.md) | [简体中文](THIRD_PARTY_NOTICES.zh-CN.md)
+[简体中文](THIRD_PARTY_NOTICES.md) | [English](THIRD_PARTY_NOTICES.en.md)
 
-CFDAutoPipe code and scripts are licensed under **GPL-3.0-or-later**;
-community problem/recipe cards, documentation and report/paper templates are
-licensed under **CC-BY-4.0** (see `LICENSE` and `CONTENT_LICENSE.md`). The
-dependencies below are separate works under their own licences and are not
-bundled in this source tree; they are installed by the user or by a package
-manager.
+CFDAutoPipe 的代码与脚本采用 **GPL-3.0-or-later** 许可；社区问题卡/配方卡、文档与报告/论文模板采用 **CC-BY-4.0** 许可（见 `LICENSE` 与 `CONTENT_LICENSE.md`）。下列依赖是各自许可下的独立作品，并未随本源码树捆绑分发；它们由用户或包管理器安装。
 
-This notice is a practical summary, not legal advice. Always check the licence
-and copyright files shipped with the exact version you install, especially
-when redistributing binary wheels or bundled assets.
+本声明是实用摘要，不构成法律意见。务必查阅你所安装的确切版本随附的许可与版权文件，尤其是在再分发二进制 wheel 或捆绑资源时。
 
-## Direct dependencies (from `pyproject.toml`)
+## 直接依赖（来自 `pyproject.toml`）
 
-| Component | Requirement | Typical licence / notes |
+| 组件 | 版本要求 | 典型许可 / 说明 |
 |---|---|---|
 | PyYAML | `==6.0.3` | MIT |
 | NumPy | `>=2.0,<3` | BSD-3-Clause |
 | NiceGUI | `>=3.18,<4` | MIT |
-| h5py (extra: `ansys`) | `>=3.10` | BSD-3-Clause |
-| protobuf (extra: `ansys`) | `>=5.29,<7` | BSD-3-Clause |
-| ansys-fluent-core (extra: `ansys`) | `==0.42.1` | Optional; requires a separately licensed ANSYS installation. Check its package metadata and the Ansys terms that apply to your installation. |
-| ansys-meshing-prime (extra: `prime`) | `==0.10.4` | Optional; package metadata lists an MIT classifier, but use of the meshing kernel still requires a valid Ansys installation/licence. |
-| ansys-mechanical-core (extra: `mechanical`) | `==0.12.12` | Optional; check package metadata and the Ansys licence/EULA that applies to your installation. |
-| mcp (extra: `mcp`) | `==2.2.0` | MIT |
-| python-docx (extra: `report`) | `==1.2.0` | MIT |
-| matplotlib (extra: `report`) | `>=3.7` | Matplotlib's own PSF-style licence; wheels may bundle fonts/components under OFL-1.1, Apache-2.0, MIT and other licences (see the licence files in the installed wheel). |
-| pyvista (extra: `viz`) | `>=0.44` | MIT |
-| setuptools (build backend) | `>=68` | MIT |
+| h5py（extra：`ansys`） | `>=3.10` | BSD-3-Clause |
+| protobuf（extra：`ansys`） | `>=5.29,<7` | BSD-3-Clause |
+| ansys-fluent-core（extra：`ansys`） | `==0.42.1` | 可选；需要获得单独许可的 ANSYS 安装。请查阅其包元数据以及适用于你的安装的 Ansys 条款。 |
+| ansys-meshing-prime（extra：`prime`） | `==0.10.4` | 可选；包元数据列有 MIT 分类，但使用网格划分内核仍需要有效的 Ansys 安装/许可。 |
+| ansys-mechanical-core（extra：`mechanical`） | `==0.12.12` | 可选；请查阅包元数据以及适用于你的安装的 Ansys 许可/EULA。 |
+| mcp（extra：`mcp`） | `==2.2.0` | MIT |
+| python-docx（extra：`report`） | `==1.2.0` | MIT |
+| matplotlib（extra：`report`） | `>=3.7` | Matplotlib 自有的 PSF 风格许可；wheel 可能捆绑 OFL-1.1、Apache-2.0、MIT 及其他许可下的字体/组件（见已安装 wheel 中的许可文件）。 |
+| pyvista（extra：`viz`） | `>=0.44` | MIT |
+| setuptools（构建后端） | `>=68` | MIT |
 
-## Optional runtime helpers and QA-only components
+## 可选运行时辅助组件与仅用于 QA 的组件
 
-- `python-docx` (MIT), `pypdf` or `PyPDF2` (BSD-style) may be used, only when
-  already installed, for read-only document metadata extraction in
-  `cfdautopipe/case_documents.py`. Missing packages produce an explicit
-  "unavailable" metadata result; normalization does not install packages.
-- `jsonschema` (MIT) is optional for schema cross-checks in offline tests; the
-  validator and tests skip those optional checks when it is absent.
-- No `pydpf` / PyDPF package is declared in `pyproject.toml`, pinned in
-  `requirements-lock.txt`, or imported by the current source tree.
-- The public workbench UI plugin (`integrations/dsh/cfd-workbench-public/`)
-  uses the host-provided React runtime and has no bundled JS dependencies.
-  Isolated QA can use local Node.js and Microsoft Edge (not bundled here);
-  local React production files used only for that QA are not included in this
-  source export. React is MIT-licensed; Node.js and Microsoft Edge are
-  governed by their own licences.
+- `python-docx`（MIT）、`pypdf` 或 `PyPDF2`（BSD 风格）仅在已安装时使用，用于 `cfdautopipe/case_documents.py` 中的只读文档元数据提取。缺少这些包会产生明确的 "unavailable" 元数据结果；规范化过程不会安装软件包。
+- `jsonschema`（MIT）在离线测试中用于可选的 schema 交叉检查；未安装时，校验器与测试会跳过这些可选检查。
+- `pyproject.toml` 未声明、`requirements-lock.txt` 未锁定，且当前源码树中也没有导入任何 `pydpf` / PyDPF 包。
+- 公开工作台 UI 插件（`integrations/dsh/cfd-workbench-public/`）使用宿主提供的 React 运行时，不捆绑 JS 依赖。隔离 QA 可以使用本机 Node.js 与 Microsoft Edge（不在此处捆绑）；仅用于该 QA 的本地 React 生产文件不包含在本源码导出中。React 采用 MIT 许可；Node.js 与 Microsoft Edge 受其各自许可约束。
 
-The list above was cross-checked against the project metadata and the packages
-installed in the development environment where available. Metadata fields vary
-between releases; use a tool such as `pip-licenses` or the installed
-`.dist-info` licence files for a release-specific inventory.
+上述列表已在可用的情况下与项目元数据及开发环境中安装的软件包进行交叉核对。元数据字段在不同版本之间会有所差异；请使用 `pip-licenses` 之类的工具或已安装的 `.dist-info` 许可文件来获得特定版本的清单。
 
-## Licence compatibility notes
+## 许可兼容性说明
 
-- The permissive licences listed above (MIT, BSD-3-Clause, Apache-2.0 and
-  PSF-style terms) are generally regarded as compatible with GPLv3 for the
-  usual combined-work/distribution scenarios. This is a general observation,
-  not a legal opinion or a guarantee for every bundled binary.
-- Optional ANSYS packages, the ANSYS Fluent/Prime/Mechanical software itself,
-  its licence files and generated solver outputs are **not** covered by this
-  project's GPLv3 licence. Users must obtain their own licensed installation
-  and comply with Ansys's terms. Do not redistribute ANSYS software, licence
-  files or restricted solver output with this project.
-- If you distribute an installed environment or binary wheel rather than source
-  code, include the third-party licence texts and notices required by those
-  components. GPLv3 also requires you to provide the corresponding source for
-  the GPL-covered work and to preserve applicable notices.
-- Community problem/recipe cards, documentation and templates are CC-BY-4.0;
-  third-party literature evidence in `knowledge/evidence/` retains its own
-  rights and is not relicensed. Give appropriate attribution when reusing
-  CC-BY-4.0 content.
-- This staging contains no third-party PDFs, copied research snapshots,
-  third-party thesis templates, example geometry STL binaries or
-  ANSYS-generated case outputs. Add them only after confirming a compatible
-  licence and required attribution.
+- 上述宽松许可（MIT、BSD-3-Clause、Apache-2.0 与 PSF 风格条款）在通常的组合作品/分发场景下，一般被认为与 GPLv3 兼容。这是一般性观察，不是法律意见，也不构成对每个捆绑二进制的保证。
+- 可选的 ANSYS 软件包、ANSYS Fluent/Prime/Mechanical 软件本身、其许可文件以及生成的求解器输出**不**受本项目 GPLv3 许可的覆盖。用户必须自行获取获得许可的安装并遵守 Ansys 条款。不要将 ANSYS 软件、许可文件或受限的求解器输出随本项目再分发。
+- 如果你分发的是已安装环境或二进制 wheel 而不是源码，请附上这些组件所要求的第三方许可文本与声明。GPLv3 还要求你为受 GPL 覆盖的作品提供对应源码，并保留适用的声明。
+- 社区问题卡/配方卡、文档与模板采用 CC-BY-4.0 许可；`knowledge/evidence/` 中的第三方文献证据保留其自身权利且不被重新许可。复用 CC-BY-4.0 内容时请给予适当署名。
+- 本暂存副本不包含任何第三方 PDF、复制的研究快照、第三方学位论文模板、示例几何 STL 二进制或 ANSYS 生成的算例输出。只有在确认许可兼容并满足所需署名要求后才可添加这些内容。

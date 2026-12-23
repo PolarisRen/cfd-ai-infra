@@ -154,8 +154,9 @@ Intent / YAML / configuration
 
 ## 10. Related documents
 
-- [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md)
+- [README.en.md](README.en.md) / [README.md](README.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md) (Chinese) / [CONTRIBUTING.en.md](CONTRIBUTING.en.md) (English)
 - [docs/贡献指南_问题与解法.md](docs/贡献指南_问题与解法.md) (Chinese) / [docs/CONTRIBUTING_GUIDE.en.md](docs/CONTRIBUTING_GUIDE.en.md) (English)
 - [docs/文档上传规范.md](docs/文档上传规范.md) (Chinese) / [docs/DOCUMENT_UPLOAD_SPEC.en.md](docs/DOCUMENT_UPLOAD_SPEC.en.md) (English)
-- [docs/状态更新_2026-12-22_收口.md](docs/状态更新_2026-12-22_收口.md) (Chinese)
+- [docs/UPDATING.md](docs/UPDATING.md) (Chinese) / [docs/UPDATING.en.md](docs/UPDATING.en.md) (English)
+- [docs/STARCCM_2306_ADAPTER_PLAN.en.md](docs/STARCCM_2306_ADAPTER_PLAN.en.md) (English) / [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md) (Chinese)

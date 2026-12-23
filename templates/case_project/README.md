@@ -78,7 +78,7 @@ helper 会复制本模板的说明文件，生成 schema 合法的 `project.yaml
 | `verified` | `internal_verified` | 有可复核证据并通过预设验收 |
 | `reference` | `external_reference` | 外部基准（文献/实验/厂商/外部算例），不是本项目验收 |
 
-`import_case` 默认新建 `draft`；已收口状态（`diagnostic_only/verified/reference`）不能由导入 helper 修改。升级 `verified` 必须有人工审查、冻结快照/结果/报告与哈希、满足 `acceptance/tolerance` 的记录。
+`import_case` 默认新建 `draft`；已定稿状态（`diagnostic_only/verified/reference`）不能由导入 helper 修改。升级 `verified` 必须有人工审查、冻结快照/结果/报告与哈希、满足 `acceptance/tolerance` 的记录。
 
 ## 导入规则与边界
 
@@ -86,5 +86,5 @@ helper 会复制本模板的说明文件，生成 schema 合法的 `project.yaml
 - 不要覆盖已有项目目录：helper 默认拒绝已存在的 `projects/<id>/`，只有显式 `--force` 才允许追加/替换同名输入文件；已有状态与未指定的元数据保留。
 - 原始文件已在项目内其他目录且要求不动时，用 `intake.original_location/inventory` 只读登记，不要为了套模板而复制/搬动原文件。
 - 第三方文档/几何/算例的来源与许可未确认前只作本机参考、不复制再分发；`source/license` 写“待确认”。
-- 任何真实 meshing/solve 前必须用户明确批准并写清预算与验收口径（`validation.approval`）；不要写一次性求解脚本绕过通用链路，不要修改业务求解代码。
+- 任何真实 meshing/solve 前必须用户明确批准并写清预算与验收口径（`validation.approval`）；不要写一次性求解脚本绕过通用流程，不要修改业务求解代码。
 - 状态判定与完整流程：`cases/README.md`、`docs/算例导入与验证流程.md`。

@@ -120,7 +120,7 @@ Each `files[]` entry:
 | `.md` | Built-in read-only parser | `title` (YAML front matter `title` first, otherwise first H1; fenced code skipped), `h1`, `author(s)`, `date`, `word_count`, `char_count`, `has_front_matter` | Non-UTF-8/UTF-16 text → `quarantined` (`text_not_utf8`) |
 | `.txt` | Built-in read-only parser | `title` (first non-empty line, truncated to 200 characters), `word_count`, `char_count` | Same as above |
 | `.xlsx` | Built-in read-only ZIP/XML parser | `title`, `author`, `created/modified`, `sheets`, `external_links` (from `docProps/core.xml`; `available:false` if no core properties) | Invalid structure/macro/DTD → `quarantined` |
-| `.doc` / `.xls` | No parsing of legacy OLE body | `available:false, reason:"legacy_doc_metadata_not_extracted"` / `legacy_xls_metadata_not_extracted` | Only coarse OLE magic check |
+| `.doc` / `.xls` | No parsing of older OLE body | `available:false, reason:"legacy_doc_metadata_not_extracted"` / `legacy_xls_metadata_not_extracted` | Only coarse OLE magic check |
 
 Notes:
 
@@ -204,7 +204,7 @@ Templates are in `templates/documents/`: `metadata.template.yaml`, `case_card.te
 
 ## 7. Known limitations and pending confirmation
 
-1. **PDF parsing dependency**: `pypdf` (or the legacy name `PyPDF2`) is optional; without it, PDFs are still accepted by `%PDF-` header, but `metadata.available=false`, `reason="pypdf_or_PyPDF2_not_installed"`, and page count/metadata is not extracted, with no forced parsing. Encrypted PDFs go directly to `quarantined` (`pdf_encrypted`), without decryption.
+1. **PDF parsing dependency**: `pypdf` (or the older name `PyPDF2`) is optional; without it, PDFs are still accepted by `%PDF-` header, but `metadata.available=false`, `reason="pypdf_or_PyPDF2_not_installed"`, and page count/metadata is not extracted, with no forced parsing. Encrypted PDFs go directly to `quarantined` (`pdf_encrypted`), without decryption.
 2. **DOCX metadata dependency**: `python-docx` is optional; without it, DOCX is still accepted by OOXML structure, but metadata is unavailable. `.doc/.xls` only get coarse OLE magic checks; body/metadata are not extracted.
 3. **Weak magic for proprietary formats**: `.cas/.dat/.msh/.fmd/.mesh/.unv/.x_t/.x_b/.scdoc/.scdocx/.iges/.igs/.brep` have no publicly reliable magic; the tool only checks non-empty, extension and obviously foreign headers (executables/ZIP/PDF/images, etc.), and **cannot prove the content is valid or readable by a solver**, nor does it convert formats or rebuild meshes. `.scdocx` is only weakly accepted if it is a ZIP container, without parsing its interior.
 4. **`.sim` currently unsupported**: STAR-CCM+ `.sim` is currently marked `unsupported` (`pending_confirmation`); whether upload is allowed, whether parsing/conversion is required, and licence/size policy are pending confirmation. `.sim` originals may stay read-only in other subdirectories of `projects/<id>/` and be registered via `intake.inventory` (existing project practice); do not move/commit them.

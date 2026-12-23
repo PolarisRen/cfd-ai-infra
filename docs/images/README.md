@@ -5,10 +5,22 @@ actual recorded runs. Only the filenames were changed to descriptive,
 public-facing names; the image data and embedded metadata were not edited,
 re-plotted or simulated.
 
+It also contains two lightweight GIFs used in the README and tutorial
+(`cylinder_re100_evidence.gif` and `workbench_public_ui_qa.gif`). They are
+presentation derivatives: each is built from already-published real figures or
+clean public-UI browser-QA screenshots by scaling, adding caption bars and, for
+the cylinder animation, a text-only limits card. They are not new runs, new data
+or validation evidence; frame-by-frame details are in section 5 below.
+
 本目录收录 4 张来自已有真实运行记录的诊断图，仅重命名为公开的描述性文件名；
 图像字节与内嵌元数据均未改动，未重绘、未修饰、未伪造数据。这些图用于说明
 CFDAutoPipe 工作流如何保留残差、力历史与统计窗口证据，**不是验证级
 （validation-grade）结果**，也不构成设计、验收或认证依据。
+
+目录另含 2 个用于 README 与教程的轻量 GIF（`cylinder_re100_evidence.gif`、
+`workbench_public_ui_qa.gif`）。它们是展示用派生素材：由已公开的真实图或
+干净的公开 UI 浏览器 QA 截图缩放并加说明条得到，圆柱动图另含一帧纯文字限制
+说明卡。它们不是新的运行、新的数据，也不是验证证据；逐帧说明见下文第 5 节。
 
 Source run labels below are relative identifiers of the recorded runs, not
 paths in the public repository. Raw solver files, case binaries, exported CSV
@@ -19,7 +31,7 @@ data and third-party report material are not included here.
 Unless a file states otherwise, these figures and this README are documentation
 content licensed under **CC-BY-4.0** (Copyright (C) 2026 PolarisRen;
 attribution: *CFDAutoPipe contributors, maintainer: PolarisRen*). See
-[CONTENT_LICENSE.md](../../CONTENT_LICENSE.md). You may share and adapt them
+[CONTENT_LICENSE.en.md](../../CONTENT_LICENSE.en.md). You may share and adapt them
 with attribution and an indication of changes.
 
 除非另有说明，本目录图片与本说明按 **CC-BY-4.0** 许可（署名：*CFDAutoPipe
@@ -37,7 +49,7 @@ output archive is redistributed here.
 
 ## Integrity summary / 完整性一览
 
-All four files are 8-bit RGBA PNGs at 11,811 px/m (about 300 dpi). Their only
+All four PNGs are 8-bit RGBA PNGs at 11,811 px/m (about 300 dpi). Their only
 non-image metadata is the standard Matplotlib `Software` text field; no host
 paths, usernames, EXIF or custom text chunks are embedded.
 
@@ -51,6 +63,19 @@ paths, usernames, EXIF or custom text chunks are embedded.
 The SHA-256 values match the recorded source evidence manifests and the
 working-run reports. Each public file is byte-identical to its source image.
 公开副本与来源图逐字节一致，SHA-256 与来源证据清单及对应运行报告记录一致。
+
+The two derived GIFs (not source evidence; hashes identify the presentation
+files in this directory):
+
+| Public file | Pixels (W x H) | Frames x duration (ms) | Bytes | SHA-256 |
+|---|---:|---|---:|---|
+| `cylinder_re100_evidence.gif` | 1280 x 840 | 3 x (2800, 3400, 4200) | 203,899 | `2f1ef84763186c6e44ab2d006e2a7f24d09d2188fb74656f5d5d314dfcd5b6ef` |
+| `workbench_public_ui_qa.gif` | 1280 x 1024 | 2 x (4200, 4600) | 277,389 | `fed6db708eb3f05c52e1a48cc5913c55877a856a38815e75ce987bd6150d6518` |
+
+Both GIFs loop forever, use a 128-colour global palette with no dithering, and
+carry no comment, author or custom metadata fields.
+两个 GIF 均无限循环，使用 128 色全局调色板、无抖动，不含注释、作者或自定义
+元数据字段。
 
 ---
 
@@ -211,16 +236,95 @@ working-run reports. Each public file is byte-identical to its source image.
 
 ---
 
+
+## 5. README animations (derived presentation assets) / README 动图（展示用派生素材）
+
+### 5.1 `cylinder_re100_evidence.gif` — force history, primary window, limits
+
+![Animated tour: force history, primary two-cycle window, then a text-only limits card](cylinder_re100_evidence.gif)
+
+- **Source / 来源**: frames 1 and 2 embed the already-published figures
+  `cylinder_re100_force_history.png` and `cylinder_re100_primary_window.png`
+  from the same real Re = 100 cylinder run described in sections 1 and 2. Frame
+  3 is a generated, text-only card that restates the caveats published in those
+  sections; it contains no plot or solver data.
+- **Frames and timing / 帧与时序** (1280 x 840, 3 frames, infinite loop):
+  1. `0–2800 ms` — force-history figure, scaled to fit with captions outside
+     the plot: 0.05–90.0 s, 1,800 samples, single mesh, restart at t = 30 s.
+  2. `2800–6200 ms` — primary two-cycle window figure, scaled to fit: window
+     75.352–87.303 s, 239 samples, mean C_D = 1.36891, lift RMS = 0.23516, lift
+     half peak-to-peak = 0.33304, St = 0.16736.
+  3. `6200–10400 ms` — limits card: single mesh (~125,356 triangles), single
+     time step, no boundary-layer prism layers; continuity residual never below
+     1e-5 (final 7.8362e-4, recorded `not_converged`); 5 s mean drag still
+     drifting upward; no grid-, time-step- or domain-independence study;
+     preliminary observation only, not validation-grade.
+- **What was changed / 做了哪些处理**: the two plots were downscaled, given
+  slightly rounded corners and placed on a captioned slide; caption bars live
+  outside the plot area. No curve, axis, legend, annotation or number inside the
+  figures was edited, and the GIF adds no simulation data. The GIF's 128-colour
+  palette slightly quantises the original figure colours.
+- **Limits / 边界**: the run is a preliminary single-mesh, single-time-step
+  record whose continuity residual does not meet the 1e-5 criterion. Nothing in
+  the animation is validation-grade, grid-independent or acceptance evidence.
+  Small labels are harder to read after GIF quantisation — use the original
+  PNGs and this README for exact values and provenance.
+
+中文说明：第 1、2 帧分别嵌入同一 Re=100 真实圆柱运行的两张已公开图（力历史、
+主双周期窗），只做缩放、圆角与外加说明条；曲线、坐标轴、图例、标注与数值均未
+改动。第 3 帧是纯文字限制说明卡，复述上文已公开的注意事项，不含曲线或求解数据。
+动图不是新仿真，也不是验证级证据；小字号标注经 GIF 量化后较难辨认，精确数值
+与来源以原始 PNG 和本说明为准。
+
+### 5.2 `workbench_public_ui_qa.gif` — public read-only workbench UI
+
+![Animated tour of the public read-only workbench UI: light-theme formula help, then dark-theme limitations help](workbench_public_ui_qa.gif)
+
+- **Source / 来源**: two clean screenshots from the isolated headless-Edge
+  browser QA of the public read-only workbench UI adapter
+  (`integrations/dsh/cfd-workbench-public/`; QA run: 5 screenshots, 0 failures).
+  Only the screenshots showing the hover-help panel were used: light-theme
+  CD/CL formula help and dark-theme verification-archive help.
+- **Frames and timing / 帧与时序** (1280 x 1024, 2 frames, infinite loop):
+  1. `0–4200 ms` — light theme, hover help explains the drag/lift coefficient
+     formulas (C_D, C_L) and dynamic pressure/Reynolds number next to the
+     numbers.
+  2. `4200–8800 ms` — dark theme, hover help explains that the verification
+     archive is read-only and that results must be read together with their
+     limitations and warnings.
+- **What the screenshots show / 截图内容**: **QA sample data, not solver
+  results.** The visible job, run id (`qa_run_1`), sample values, "QA 示例网格"
+  and the in-progress state come from the adapter's public browser QA fixture.
+  The screenshots contain no local paths, raw logs, credentials or internal
+  project records; the adapter has no run, write, approve, cancel or delete
+  controls.
+- **What was changed / 做了哪些处理**: the two screenshots were scaled to a
+  common width and placed on captioned slides; rounded corners and caption bars
+  were added. The UI inside each screenshot was not edited.
+- **Limits / 边界**: the GIF demonstrates read-only UI help, not solver
+  accuracy, convergence or validation. Values shown are fixture data and must
+  not be cited as CFD results.
+
+中文说明：两帧来自公开只读工作台 UI 适配器的隔离无头 Edge 浏览器 QA 截图
+（浅色主题下的 CD/CL 公式帮助；深色主题下的验证归档与限制说明）。画面中的
+任务、数值与“QA 示例网格”均为 QA 示例数据，不是求解器结果，不能当作 CFD
+结果引用；截图中没有本机路径、原始日志、凭据或内部项目记录。GIF 只做缩放、
+圆角与外加说明条，未改动截图内的界面。
+
+---
+
 ## Scope reminder / 范围提醒
 
-These figures illustrate how the workflow preserves residual, force-history and
-windowed-statistic evidence from real runs. They do not imply grid independence,
-time-step independence, iterative convergence, experimental agreement or
-acceptance. For the two-dimensional cylinder, the single-mesh record is
-preliminary and its continuity residual does not meet the stated criterion; for
-the sway study, only offline post-processing diagnostics are shown, with the N
-channel still blocked.
+These figures and GIFs illustrate how the workflow preserves residual,
+force-history and windowed-statistic evidence from real runs, and how the
+read-only UI keeps explanations and limits next to the numbers. They do not
+imply grid independence, time-step independence, iterative convergence,
+experimental agreement or acceptance. For the two-dimensional cylinder, the
+single-mesh record is preliminary and its continuity residual does not meet the
+stated criterion; for the sway study, only offline post-processing diagnostics
+are shown, with the N channel still blocked.
 
-这些图仅说明工作流如何保留真实运行中的残差、力历史与窗口统计证据，不代表
-网格无关、时间步无关、迭代收敛、与实验一致或通过验收。二维圆柱为单网格初步
-记录，连续性残差未达判据；横荡图仅为离线后处理诊断，N 通道仍为阻塞项。
+这些图与动图仅说明工作流如何保留真实运行中的残差、力历史与窗口统计证据，
+以及只读界面如何把解释和限制放在数值旁边；不代表网格无关、时间步无关、迭代
+收敛、与实验一致或通过验收。二维圆柱为单网格初步记录，连续性残差未达判据；
+横荡图仅为离线后处理诊断，N 通道仍为阻塞项。

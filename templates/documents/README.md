@@ -11,7 +11,7 @@
 | 文件 | 用途 | 关键字段 |
 |---|---|---|
 | [metadata.template.yaml](metadata.template.yaml) | 文档头/元数据模板（可贴在报告、论文或参考文档顶部） | `doc_type, title, authors, affiliations, abstract, keywords, version, date, license, citation, doi, attachments, figures, tables` |
-| [case_card.template.yaml](case_card.template.yaml) | 案例卡（上传案例的说明卡，字段对齐 `project.yaml`） | `id, title, status, category, tags, authors, source, license, physics, geometry, mesh, solver, intake, inputs, validation, limitations` |
+| [case_card.template.yaml](case_card.template.yaml) | 案例卡（上传案例的说明卡，字段与 `project.yaml` 保持一致） | `id, title, status, category, tags, authors, source, license, physics, geometry, mesh, solver, intake, inputs, validation, limitations` |
 | [report.template.md](report.template.md) | 计算/分析报告 Markdown 模板（带 YAML front matter） | 标题/作者/单位/摘要/关键词/版本/日期/许可/引用/图表/附件；结果与证据边界 |
 | [paper.template.md](paper.template.md) | 论文/文献笔记 Markdown 模板（带 YAML front matter） | 文献信息/DOI/许可/研究问题/方法/结果定位/局限/复现/引用；版权提醒 |
 

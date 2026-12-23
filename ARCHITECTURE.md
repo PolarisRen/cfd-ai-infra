@@ -2,7 +2,7 @@
 
 [English](ARCHITECTURE.en.md) | [简体中文](ARCHITECTURE.md)
 
-[English README](README.md) | [简体中文 README](README.zh-CN.md)
+[简体中文 README](README.md) | [English README](README.en.md)
 
 > 一句话：**CFDAutoPipe 是一个确定性的本地 CFD 工作流、证据与验证平台。**
 > 它不是一个聊天插件，不是单一 WebUI，也不是 DSH 专用插件。
@@ -55,7 +55,7 @@
 
 | 层 | 主要位置 | 职责 | 不应该做什么 |
 |---|---|---|---|
-| 入口层 | `cfdautopipe/cli.py`、`mcp_server.py`、`webui/`、`integrations/` | 参数解析、展示、只读/门控工具、调用前门 | 不自己拼求解流程、不绕过校验、不伪造批准 |
+| 入口层 | `cfdautopipe/cli.py`、`mcp_server.py`、`webui/`、`integrations/` | 参数解析、展示、只读/受限工具、调用前检查 | 不自己拼求解流程、不绕过校验、不伪造批准 |
 | 契约与规划 | `config.py`、`validation.py`、`physics_rules.py`、`preflight.py`、`planner.py`、`study_plan.py`、`mesh_advisor.py`、`route_a_*`、`geometry_semantics.py` | 把意图固化成可审阅方案/计划 | 不启动重型求解；不确定字段不猜默认 |
 | 受管执行 | `service/execute.py`、`service/solve.py`、`batch_run.py`、`run_approval.py`、`drivers/`、`prime_mesh.py`、`fluent_mesh.py`、`procguard.py`、`runtime_lock.py` | 在批准/预算内调用 PyFluent/Prime 等，失败隔离与清理 | 不被 WebUI/适配器绕过；不静默重试或覆盖旧证据 |
 | 证据与结果 | `run_snapshot.py`、`job_progress.py`、`run_progress.py`、`results.py`、`results_json.py`、`field_watch.py`、`history.py`、`runtime_estimate.py` | 运行快照、事件/进度、结构化结果、场探针、历史统计 | 不编造 ETA、场值或收敛结论 |
@@ -78,7 +78,7 @@
 ### 4.3 MCP server
 
 - 入口：`cfdautopipe-mcp = cfdautopipe.mcp_server:main`。
-- 默认只读/规划工具；重计算工具受 `CFDAUTOPIPE_MCP_DISABLE_HEAVY` 和逐次批准参数门控。
+- 默认只读/规划工具；重计算工具受 `CFDAUTOPIPE_MCP_DISABLE_HEAVY` 和逐次批准参数约束。
 - 不含 LLM 服务，只向外部助手暴露工具/资源/提示词。
 
 ### 4.4 WebUI / 工作台
@@ -143,7 +143,7 @@
 | 新配置字段/校验/物理规则 | `cfdautopipe/config.py` / `validation.py` / `physics_rules.py` + tests |
 | 新求解/网格适配 | `cfdautopipe/drivers/` 或独立模块，经 `service.execute` 接线 |
 | 新 CLI 命令 | `cfdautopipe/cli.py`，复用现有前门 |
-| 新 MCP 工具 | `cfdautopipe/mcp_server.py`，默认只读/门控，并更新工具契约测试 |
+| 新 MCP 工具 | `cfdautopipe/mcp_server.py`，默认只读/受限，并更新工具契约测试 |
 | 新 WebUI 视图 | `webui/` 或公开 UI 资源；不得持有业务状态 |
 | 宿主集成 | `integrations/<host>/`；可选依赖，不影响核心 |
 | 新物理问题/解法 | `knowledge/problems/` / `knowledge/recipes/` + 模板 + 校验 |
@@ -151,8 +151,9 @@
 
 ## 10. 相关文档
 
-- [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md)
+- [README.md](README.md) / [README.en.md](README.en.md)
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [docs/贡献指南_问题与解法.md](docs/贡献指南_问题与解法.md)
 - [docs/文档上传规范.md](docs/文档上传规范.md)
-- [docs/状态更新_2026-12-22_收口.md](docs/状态更新_2026-12-22_收口.md)
+- [docs/UPDATING.md](docs/UPDATING.md) / [English](docs/UPDATING.en.md)
+- [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md) / [English](docs/STARCCM_2306_ADAPTER_PLAN.en.md)

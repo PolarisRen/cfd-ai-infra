@@ -2,7 +2,7 @@
 
 A legitimate "no data" absence stays SILENT; an ERROR absence (data should
 exist but generation failed) must leave a trace: logger + a report-body notice
-in ONE fixed "生成告警" block. Notifications never interrupt generation and are
+in ONE fixed "生成警告" block. Notifications never interrupt generation and are
 deduped per item.
 
 Run: python tests/test_report_skip_notices.py
@@ -118,7 +118,7 @@ def test_report_body_carries_notice_block():
         md = R.build_report(cfg, no_timestamp=True)
     finally:
         R._plot_residuals = o_r
-    assert "生成告警" in md and "figure:residuals" in md, md[-400:]
+    assert "生成警告" in md and "figure:residuals" in md, md[-400:]
 
 
 if __name__ == "__main__":

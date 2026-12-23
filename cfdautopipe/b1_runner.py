@@ -1066,9 +1066,10 @@ class PyFluentBackend:
         }
 
     def _default_launcher(self, scratch_root: Path, processor_count: int) -> Any:
-        import ansys.fluent.core as fl
-        from cfdautopipe import pyfluent_compat
-        return pyfluent_compat.launch_fluent(fl, **self._fluent_launch_kwargs(scratch_root, processor_count))
+        from cfdautopipe import pyfluent_compat, solver_backend as _sb
+        return _sb.launch_session(
+            None, launch_fn=pyfluent_compat.launch_fluent,
+            **self._fluent_launch_kwargs(scratch_root, processor_count))
 
     def launch(self, scratch_root: Path, processor_count: int) -> Dict[str, Any]:
         t = time.perf_counter()

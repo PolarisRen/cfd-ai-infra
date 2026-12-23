@@ -48,6 +48,7 @@ REQUIRED_GENERIC_HELP_IDS = (
     "addedMass", "caseLibrary", "csvOffline", "reportExport", "helpLock", "helpPanel",
     "evidence", "preflight", "knowledgeMap", "archive", "artifacts", "focus",
     "appearance", "tabs", "jobCard", "about", "dataProvenance", "usability",
+    "batchProgress",
 )
 LEGACY_HELP_IDS = ("arlRef", "ansrA")
 
@@ -69,6 +70,7 @@ LEGACY_STRICT_RE = re.compile(
 )
 GENERIC_ENDPOINTS = [
     "/api/artifacts?limit=",
+    "/api/batches?limit=10",
     "/api/examples",
     "/api/jobs/",
     "/api/jobs?status=all&limit=20&order=",
@@ -119,10 +121,23 @@ REQUIRED_BROWSER_CHECKS = (
     "no_non_public_map_requests",
     "artifacts_environment_tab_renders_catalog",
     "overview_artifacts_hide_private_records_and_local_paths",
+    "batch_progress_panel_renders_readonly",
     "job_detail_hides_raw_logs_ops_and_paths",
     "no_legacy_api_requests",
     "english_locale_help_text",
     "english_fallback_copy",
+    "language_control_present_and_follows_host_zh",
+    "host_locale_change_followed_without_manual_choice",
+    "url_lang_overrides_stored_and_host",
+    "toggle_switches_ui_persists_and_syncs_explicit_url_lang",
+    "localstorage_lang_overrides_host_without_url_param",
+    "persisted_language_survives_page_reload",
+    "empty_state_switches_language",
+    "batch_progress_panel_switches_language",
+    "help_switches_language_with_toggle",
+    "formula_help_and_chart_axis_labels_switch_language",
+    "language_toggle_keyboard_and_390_layout",
+    "language_switch_exposes_no_internal_data",
     "api_requests_get_only_loopback",
     "no_page_errors",
 )
@@ -246,6 +261,8 @@ def test_public_client_static_contract():
         "window.addEventListener('keydown', onKeyDown, true);",
         "function FieldWatchPanel({ T, fields, running })", "function FieldHistoryChart(",
         "function fieldHistorySeries(fields)", "function KnowledgeMapPanel(", "function JobsPanel(",
+        "function BatchProgressPanel(", "getJson('/api/batches?limit=10')",
+        "data-help': 'batchProgress'", "T.batchEmpty",
         "function JobDetailViewV2(", "data-help': 'fieldWatch'", "data-cfd-theme",
         "const data = await getJson('/api/knowledge?limit=5&q=' + encodeURIComponent(q));",
         "getJson('/api/jobs?status=all&limit=20&order='", "getJson('/api/artifacts?limit=' + artifactsLimit)",
@@ -254,7 +271,14 @@ def test_public_client_static_contract():
     # Core read-only/theme/start-card contracts survive.
     assert "workspace.startSession(undefined, { prompt: startPrompt, whenDraftExists: 'keep' })" in src
     assert "const APPEARANCE_KEY = 'cfdwb.appearance';" in src
-    assert src.count("localStorage.getItem") == 1 and src.count("localStorage.setItem") == 1
+    assert src.count("localStorage.getItem") == 2 and src.count("localStorage.setItem") == 2
+    for token in (
+        "const LANG_KEY = 'cfdwb.lang';", "function normalizeLang(value)", "function readLangQuery()",
+        "function readStoredLang()", "function storeLang(lang)", "function syncLangQuery(lang)",
+        "function resolveUiLang(locale, hostLang, manualLang)", "function LanguageControl(",
+        "id: 'cfdwb-lang-'", "'data-cfd-lang'", "T.langZh", "T.langEn",
+    ):
+        assert token in src, token
     # No leftover legacy class/id markers in rendered markup.
     for marker in ("data-arl-section", "cfdwb-arl", "cfdwb-a3-card", "data-help': 'ansrA'", "data-help': 'arlRef'"):
         assert marker not in src, marker
@@ -400,8 +424,16 @@ _HARNESS_HTML = r"""<!doctype html>
 <script>
 (function () {
   var params = new URLSearchParams(location.search);
-  var lang = params.get('lang') || 'zh-CN';
-  document.documentElement.lang = lang;
+  var hostLang = params.get('host') || params.get('lang') || 'zh-CN';
+  var QA_FLAGS = { emptyBatches: params.get('emptyBatches') === '1' };
+  document.documentElement.lang = hostLang;
+  var localeSubs = [];
+  var localeState = { active: hostLang };
+  window.__QA_SET_HOST_LANG__ = function (v) {
+    if (v) localeState.active = String(v);
+    document.documentElement.lang = localeState.active;
+    localeSubs.slice().forEach(function (cb) { try { cb(); } catch (e) {} });
+  };
   var NOW = new Date().toISOString();
   var samples = [
     { i: 1, values: { CD: 0.300, CL: 0.100, Fx: 1.10, Fy: 0.30, time_s: 0.1 } },
@@ -459,6 +491,11 @@ _HARNESS_HTML = r"""<!doctype html>
     warnings_count: 0, warnings: []
   };
   function fixture(path) {
+    if (path.indexOf('/api/batches') === 0) return { ok: true, read_only: true, schema_version: 'cfdautopipe.batch_progress.v1', total: QA_FLAGS.emptyBatches ? 0 : 2, batches: QA_FLAGS.emptyBatches ? [] : [
+      { batch_id: 'batch-qa-1', status: 'running', total: 3, completed: 1, failed: 0, skipped: 0, pending_approval: 0, progress_pct: 33.3,
+        current: { case_index: 2, case_id: 'case2', name: '示例工况 2', status: 'running' }, updated_at: NOW, degraded: false },
+      { batch_id: 'batch-qa-2', status: 'planned', total: 2, completed: 0, failed: 0, skipped: 0, pending_approval: 2, progress_pct: 0,
+        current: null, updated_at: NOW, degraded: false }] };
     if (path.indexOf('/api/jobs/') === 0) return { ok: true, job: job };
     if (path.indexOf('/api/jobs') === 0) return { ok: true, jobs: [job], reporting: { enabled: true, live_progress: true }, next_cursor: null };
     if (path.indexOf('/api/overview') === 0) return { ok: true, time: NOW,
@@ -512,7 +549,7 @@ _HARNESS_HTML = r"""<!doctype html>
     var mod = registrations['@local/cfd-workbench'];
     var ctx = {
       get: function (name) {
-        if (name === 'locale') return { getLocale: function () { return { active: lang }; }, subscribe: function () { return function () {}; } };
+        if (name === 'locale') return { getLocale: function () { return localeState; }, subscribe: function (cb) { localeSubs.push(cb); return function () { var i = localeSubs.indexOf(cb); if (i >= 0) localeSubs.splice(i, 1); }; } };
         return undefined;
       },
       slots: {

@@ -37,7 +37,7 @@ EOF
 
 fail() {
     printf '[ERROR] %s\n' "$*" >&2
-    printf 'Hint: see INSTALL.md (Troubleshooting) or INSTALL.zh-CN.md.\n' >&2
+    printf 'Hint: see INSTALL.en.md (English, Troubleshooting) or INSTALL.md (简体中文).\n' >&2
     printf 'No solver was started. Nothing outside the project .venv was changed by this installer.\n' >&2
     exit 1
 }
@@ -183,7 +183,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     info "Next steps after installation:"
     printf '  %s -m cfdautopipe detect\n' "$VENV_DISPLAY"
     printf '  %s -m cfdautopipe dry-run examples/pipe_flow.yaml\n' "$VENV_DISPLAY"
-    printf '  %s -m cfdautopipe gui\n' "$VENV_DISPLAY"
+    printf '  %s -m cfdautopipe --help\n' "$VENV_DISPLAY"
+    printf '  %s -m webui.app\n' "$VENV_DISPLAY"
     printf '  (MCP server entry point: .venv/bin/cfdautopipe-mcp, installed with the mcp extra)\n'
     info "Dry run complete. Nothing was changed."
     exit 0
@@ -211,16 +212,16 @@ fi
 if [ "$NO_UPGRADE_PIP" -eq 1 ]; then
     info "Skipping pip upgrade (--no-upgrade-pip)."
 else
-    run_step "Upgrading pip inside .venv" "Check network/proxy/PyPI access, or re-run with --no-upgrade-pip. See INSTALL.md (Troubleshooting)." "$VENV_PY" -m pip install --upgrade pip
+    run_step "Upgrading pip inside .venv" "Check network/proxy/PyPI access, or re-run with --no-upgrade-pip. See INSTALL.en.md (Troubleshooting)." "$VENV_PY" -m pip install --upgrade pip
 fi
 
 if [ "$WITH_ANSYS" -eq 1 ] || [ "$ALL" -eq 1 ]; then
-    run_step "Installing CFDAutoPipe: $SPEC" "Check network/proxy/PyPI mirror settings. ANSYS extras also need a compatible Python version; if they fail, retry with --core-only or without --with-ansys. See INSTALL.md (Troubleshooting)." "$VENV_PY" -m pip install -e "$SPEC"
+    run_step "Installing CFDAutoPipe: $SPEC" "Check network/proxy/PyPI mirror settings. ANSYS extras also need a compatible Python version; if they fail, retry with --core-only or without --with-ansys. See INSTALL.en.md (Troubleshooting)." "$VENV_PY" -m pip install -e "$SPEC"
 else
-    run_step "Installing CFDAutoPipe: $SPEC" "Check network/proxy/PyPI mirror settings (see INSTALL.md, Troubleshooting)." "$VENV_PY" -m pip install -e "$SPEC"
+    run_step "Installing CFDAutoPipe: $SPEC" "Check network/proxy/PyPI mirror settings (see INSTALL.en.md, Troubleshooting)." "$VENV_PY" -m pip install -e "$SPEC"
 fi
 
-run_step "Checking installed version" "Inspect the output above and see INSTALL.md." "$VENV_PY" -m cfdautopipe --version
+run_step "Checking installed version" "Inspect the output above and see INSTALL.en.md." "$VENV_PY" -m cfdautopipe --version
 
 if [ "$HAS_VALIDATOR" -eq 1 ]; then
     run_step "Validating the offline knowledge library (no solver is started)" "Run '.venv/bin/python scripts/validate_problem_library.py --ci' to inspect." "$VENV_PY" "$VALIDATOR" --ci
@@ -234,11 +235,12 @@ info "Installation complete."
 printf 'Next steps (read-only/offline by default):\n'
 printf '  %s -m cfdautopipe detect\n' "$VENV_DISPLAY"
 printf '  %s -m cfdautopipe dry-run examples/pipe_flow.yaml\n' "$VENV_DISPLAY"
-printf '  %s -m cfdautopipe gui\n' "$VENV_DISPLAY"
+printf '  %s -m cfdautopipe --help\n' "$VENV_DISPLAY"
+printf '  %s -m webui.app\n' "$VENV_DISPLAY"
 printf '  MCP server entry point: .venv/bin/cfdautopipe-mcp (mcp extra installed by default)\n'
 printf '  Optional offline test suite: %s -u scripts/run_all_tests.py\n' "$VENV_DISPLAY"
 printf '\n'
 printf 'No solver was started and no run was approved. Real meshing/solving still requires\n'
 printf 'explicit user approval and a separately licensed local ANSYS installation.\n'
 printf 'The optional DSH host adapter under integrations/ is not installed or configured by this script.\n'
-printf 'Docs: INSTALL.md (English) / INSTALL.zh-CN.md (简体中文)\n'
+printf 'Docs: INSTALL.md (简体中文) / INSTALL.en.md (English)\n'

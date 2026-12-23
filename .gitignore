@@ -73,6 +73,7 @@ id_ed25519.*
 *.cas
 *.dat
 *.mesh
+*.sim
 *.scdoc
 *.scdocx
 *.pmdb

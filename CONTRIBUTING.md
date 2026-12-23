@@ -12,7 +12,7 @@ CFDAutoPipe 是本地 CFD 工作流、证据与验证平台，不是单一宿主
 |---|---|---|
 | 核心库 | `cfdautopipe/` | 校验、规划、求解适配、证据/审批、报告、文档规范化 |
 | CLI / 批处理 | `cfdautopipe/cli.py`、`batch_run.py`、`scripts/` | 命令行工作流、离线校验、批量安全执行 |
-| MCP | `cfdautopipe/mcp_server.py` | 只读/受门控工具、资源、提示词 |
+| MCP | `cfdautopipe/mcp_server.py` | 只读/受限工具、资源、提示词 |
 | WebUI / 工作台 | `webui/`、公开前端资源 | 本地工作台与只读进度/结果/知识/产物查看界面 |
 | 知识库 | `knowledge/problems/`、`knowledge/recipes/`、`docs/` | 物理问题、解法/配方、证据综述、文档 |
 | 宿主适配器（可选） | `integrations/` | DSH 等工作台/UI 集成；不是项目核心，也不要求所有贡献者写插件 |
@@ -26,6 +26,7 @@ CFDAutoPipe 是本地 CFD 工作流、证据与验证平台，不是单一宿主
 - [知识库评审清单](knowledge/REVIEW_CHECKLIST.md)（问题卡/配方卡必查项、状态升级/降级条件、谁可审、双人复核、利益冲突、撤回）
 - [社区问题库](knowledge/problems/README.md)（问题是什么：`knowledge/problems/cards/*.yaml`）
 - [社区配方/解法库](knowledge/recipes/README.md)（怎么求解：`knowledge/recipes/cards/*.yaml`，同一问题可有多张配方）
+- [报告语言规范](docs/REPORT_STYLE_GUIDE.md)（面向用户的报告、README 与界面文字应使用的平实语言、状态用词和禁用项；[English](docs/REPORT_STYLE_GUIDE.en.md)）
 
 ## 最短路径
 

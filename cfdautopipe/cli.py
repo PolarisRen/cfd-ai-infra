@@ -161,6 +161,11 @@ def result_summary(report: dict, cfg) -> dict:
         out["snapshot_error"] = report.get("snapshot_error")
     if report.get("approval") is not None:
         out["approval"] = report.get("approval")
+    if report.get("simulated"):
+        out["simulated"] = True
+        out["backend"] = report.get("backend") or "fake"
+        if report.get("scenario"):
+            out["scenario"] = report.get("scenario")
     return out
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -227,6 +232,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     print("\n=== CFDAutoPipe run report ===")
     print(f"name    : {report.get('name', cfg.name)}")
     print(f"success : {report.get('success')}")
+    if report.get("simulated"):
+        print(f"simulated: true (backend={report.get('backend') or 'fake'}"
+              + (f", scenario={report.get('scenario')}" if report.get("scenario") else "")
+              + "；模拟运行，非真实求解)")
     print(f"message : {report.get('message')}")
     print(f"files   : {report.get('files') or '-'}")
     _approval_info = report.get("approval") if isinstance(report, dict) else None
@@ -659,6 +668,100 @@ def cmd_batch_run(args: argparse.Namespace) -> int:
     return EXIT_RUN
 
 
+def cmd_starccm_probe(args: argparse.Namespace) -> int:
+    """Read-only STAR-CCM+ 2306 probe: detect / dry-run / fake status.
+
+    This command never launches STAR-CCM+, never writes a macro and never
+    starts a real or simulated solve; it only reports offline status.
+    """
+    json_mode = bool(getattr(args, "json", False))
+    prev_log_disable = logging.root.manager.disable
+    if json_mode:
+        # keep stdout a single JSON document (config loading may emit logs)
+        logging.disable(logging.CRITICAL)
+    try:
+        return _cmd_starccm_probe(args)
+    finally:
+        if json_mode:
+            logging.disable(prev_log_disable)
+
+
+def _cmd_starccm_probe(args: argparse.Namespace) -> int:
+    import json as _json
+
+    from cfdautopipe import starccm_adapter as SA
+
+    mode = str(getattr(args, "mode", "all") or "all")
+    cfg = None
+    if getattr(args, "yaml", None):
+        try:
+            cfg = load_sim(args.yaml)
+        except ConfigError as exc:
+            print(f"config error: {exc}", file=sys.stderr)
+            return EXIT_CONFIG
+
+    payload = {}
+    if mode in ("all", "detect"):
+        payload["detect"] = SA.detect_starccm()
+    if mode in ("all", "dry-run"):
+        payload["dry_run"] = SA.build_dry_run_plan(
+            cfg,
+            yaml_path=getattr(args, "yaml", None),
+            output_dir=getattr(args, "output_dir", None),
+            max_iterations=getattr(args, "max_iterations", None),
+            wall_time_s=getattr(args, "wall_time_s", None),
+            max_cores=getattr(args, "max_cores", None),
+        )
+    if mode in ("all", "fake"):
+        payload["fake"] = SA.fake_status()
+
+    if bool(getattr(args, "json", False)):
+        if mode == "all":
+            out = {
+                "schema": "starccm.probe.v1",
+                "baseline_version": SA.BASELINE_VERSION,
+                "read_only": True,
+                "executes_solver": False,
+                **payload,
+            }
+        else:
+            key = "dry_run" if mode == "dry-run" else mode
+            out = payload[key]
+        print(_json.dumps(out, ensure_ascii=False, indent=2))
+        return EXIT_OK
+
+    print("=== CFDAutoPipe STAR-CCM+ 2306 probe (read-only, no solve) ===")
+    if "detect" in payload:
+        det = payload["detect"]
+        print(f"detect.status          : {det.get('status')}")
+        print(f"detect.version         : {det.get('version') or '-'} "
+              f"(baseline_match={det.get('baseline_match')})")
+        print(f"detect.licence         : {det.get('licence', {}).get('status')} "
+              "(unverified, keys not reported)")
+        print(f"detect.real_execution  : ready={det.get('real_execution_ready')} "
+              "(P1 offline skeleton)")
+    if "dry_run" in payload:
+        plan = payload["dry_run"]
+        print(f"dry_run.status         : {plan.get('status')} "
+              f"(executes_solver={plan.get('executes_solver')})")
+        print(f"dry_run.macro          : {plan.get('macro', {}).get('suggested_path')} "
+              "(suggested only, not generated)")
+        print(f"dry_run.output         : {plan.get('output', {}).get('directory')}")
+        budget = plan.get("budget") or {}
+        print(f"dry_run.budget         : max_iterations={budget.get('max_iterations')} "
+              f"wall_time_s={budget.get('wall_time_s')} max_cores={budget.get('max_cores')}")
+        print(f"dry_run.approval       : required={plan.get('approval', {}).get('required')}")
+    if "fake" in payload:
+        fake = payload["fake"]
+        print(f"fake.backend           : {fake.get('backend')} "
+              f"(simulated={fake.get('simulated')}, deterministic={fake.get('deterministic')})")
+        print(f"fake.auto_selectable   : {fake.get('auto_selectable')} "
+              f"(explicit_opt_in_required={fake.get('explicit_opt_in_required')})")
+        print(f"fake.executes_solver   : {fake.get('executes_solver')}")
+    print("no solver was launched; use --json for machine-readable output.")
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cfdautopipe", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -676,9 +779,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("yaml", help="path to simulation YAML")
     p_run.add_argument(
         "--backend",
-        choices=["auto", "pyfluent", "journal"],
+        choices=["auto", "pyfluent", "journal", "fake", "mock"],
         default="auto",
-        help="fluent solve backend (default: auto)",
+        help="fluent solve backend (default: auto). DEV/TEST ONLY: fake/mock runs "
+             "a deterministic simulated session and marks all results simulated; "
+             "auto never resolves to fake",
     )
     p_run.add_argument(
         "--auto-mesh",
@@ -891,6 +996,31 @@ def build_parser() -> argparse.ArgumentParser:
     p_est.add_argument("--json", action="store_true",
                        help="print only the structured JSON result")
     p_est.set_defaults(func=cmd_estimate_runtime)
+
+    p_starccm = sub.add_parser(
+        "starccm-probe",
+        help="read-only STAR-CCM+ 2306 detect / dry-run / fake status (no solver)")
+    p_starccm.add_argument(
+        "--mode", choices=["all", "detect", "dry-run", "fake"], default="all",
+        help="which offline status to report (default: all)")
+    p_starccm.add_argument(
+        "--yaml", default=None,
+        help="optional simulation YAML used only to fill the dry-run plan (read-only)")
+    p_starccm.add_argument(
+        "--output-dir", dest="output_dir", default=None,
+        help="dry-run only: suggested output directory (nothing is written)")
+    p_starccm.add_argument(
+        "--max-iterations", dest="max_iterations", type=int, default=None,
+        help="dry-run only: planned iteration budget (nothing is run)")
+    p_starccm.add_argument(
+        "--wall-time-s", dest="wall_time_s", type=float, default=None,
+        help="dry-run only: planned wall-time budget in seconds")
+    p_starccm.add_argument(
+        "--max-cores", dest="max_cores", type=int, default=None,
+        help="dry-run only: planned core budget")
+    p_starccm.add_argument(
+        "--json", action="store_true", help="print structured JSON only")
+    p_starccm.set_defaults(func=cmd_starccm_probe)
 
     return parser
 

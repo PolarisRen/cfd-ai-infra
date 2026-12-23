@@ -1,45 +1,29 @@
-# Security Policy
+# 安全政策
 
-[English](SECURITY.md) | [简体中文](SECURITY.zh-CN.md)
+[简体中文](SECURITY.md) | [English](SECURITY.en.md)
 
-## Supported versions
+## 支持的版本
 
-CFDAutoPipe is currently pre-1.0. Security fixes are made on the latest `main`
-branch on a best-effort basis; no long-term-support branches are promised yet.
+CFDAutoPipe 目前处于 1.0 之前的阶段。安全修复在最新的 `main` 分支上按尽力而为的原则进行；目前尚未承诺长期支持（LTS）分支。
 
-## Reporting a vulnerability
+## 报告漏洞
 
-Please report security issues **privately**, for example through the repository's
-GitHub **Security → Advisories → Report a vulnerability** form once the
-repository is public. Do not open a public issue containing exploit details,
-credentials, private logs or personal data.
+请**私下**报告安全问题，例如在仓库公开后，通过仓库的 GitHub **Security → Advisories → Report a vulnerability** 表单提交。不要在包含利用细节、凭据、私有日志或个人数据的公开 Issue 中报告。
 
-Include only the information needed to reproduce and assess the issue:
+只包含复现和评估该问题所需的信息：
 
-- affected version/commit and operating system;
-- a minimal description of the impact and reproduction steps;
-- whether the issue involves the core library, the read-only workbench, MCP
-  tools, document normalization, the community problem/recipe validator or
-  packaging.
+- 受影响的版本/提交与操作系统；
+- 影响与复现步骤的简要说明；
+- 该问题是否涉及核心库、只读工作台、MCP 工具、文档规范化、社区问题/配方校验器或打包。
 
-Never send real API keys, tokens, cookies, private keys, customer data, private
-run logs or licensed ANSYS output. Use synthetic values and redact local paths.
+切勿发送真实 API 密钥、令牌、Cookie、私钥、客户数据、私有运行日志或受许可的 ANSYS 输出。请使用合成值并对本机路径脱敏。
 
-We will acknowledge reports on a best-effort basis, coordinate a fix and agree
-on disclosure timing with the reporter. There is no bug-bounty programme.
+我们将按尽力而为的原则确认收到报告、协调修复并与报告者商定披露时间。本项目没有漏洞赏金计划。
 
-## Scope and safe operation
+## 范围与安全运行
 
-- The project is a local CFD workflow toolkit. Real meshing or solving requires
-  a licensed ANSYS installation and explicit user approval; it is not a hosted
-  compute service.
-- The read-only workbench is intended to bind to loopback. If you expose it on
-  a network interface, put authentication and transport security in front of it.
-- Do not run untrusted case files, documents or third-party solver adapters
-  without reviewing them. Document normalization is read-only classification
-  and metadata inspection, not a virus scan, licence check or guarantee of
-  safety; macros/links are not executed.
-- The offline public-file scanner in the problem/recipe validator is a local
-  heuristic and cannot replace GitHub secret scanning or human review.
-- Third-party dependencies and ANSYS software are governed by their own
-  licences and security processes. Report issues in those components upstream.
+- 本项目是本地 CFD 工作流工具包。真实网格划分或求解需要获得许可的 ANSYS 安装以及用户的明确批准；它不是托管式计算服务。
+- 只读工作台设计为绑定到回环地址。如果你要将其暴露在某个网络接口上，请在其前面部署身份认证与传输安全层。
+- 未经审阅，不要运行不可信的算例文件、文档或第三方求解器适配器。文档规范化是只读的分类与元数据检查，不是病毒扫描、许可检查或安全保证；宏/链接不会被执行。
+- 问题/配方校验器中的离线公开文件扫描器是一种本地启发式检查，不能替代 GitHub 密钥扫描或人工审查。
+- 第三方依赖和 ANSYS 软件受其各自的许可与安全流程约束。请向上游报告这些组件中的问题。

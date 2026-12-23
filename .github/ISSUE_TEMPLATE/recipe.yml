@@ -57,7 +57,7 @@ body:
     id: numerical_settings
     attributes:
       label: "关键数值设置（必填）"
-      description: "时间步、内迭代、离散格式、求解器、收敛门控与预算；未运行或未验证写“未运行/待确认”，不要写未经验证的推荐值"
+      description: "时间步、内迭代、离散格式、求解器、收敛检查与预算；未运行或未验证写“未运行/待确认”，不要写未经验证的推荐值"
       placeholder: "例：pressure-based、transient、PISO、dt=...；预算...；仅为试算参数，不是通用推荐值"
     validations:
       required: true

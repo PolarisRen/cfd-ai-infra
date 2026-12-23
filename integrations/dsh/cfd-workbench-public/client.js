@@ -125,6 +125,33 @@ window.__ModuleLoader__.load({
       "tasksSectionActive": "进行中",
       "tasksSectionWaiting": "等待你确认",
       "tasksSectionEnded": "最近结束",
+      "batchPanelTitle": "批量运行进度",
+      "batchPanelSub": "只读查看已有批次的计划与执行状态；本页不能启动、恢复或批准运行。",
+      "batchReadOnlyTag": "只读",
+      "batchEmpty": "还没有批量运行记录",
+      "batchEmptyDesc": "批量计划或运行状态出现后会在这里只读显示；这里不会启动或批准任何运行。",
+      "batchLoading": "正在读取批量状态…",
+      "batchError": "批量状态暂时不可读；不影响任务列表。",
+      "batchRetry": "重试读取",
+      "batchStatusPlanned": "待批准（未执行）",
+      "batchStatusRunning": "运行中",
+      "batchStatusCompleted": "已完成",
+      "batchStatusCompletedWithFailures": "完成 · 有失败",
+      "batchStatusFailed": "失败",
+      "batchStatusCancelled": "已取消",
+      "batchStatusBudgetExhausted": "预算用尽",
+      "batchStatusAbortedEnvError": "环境错误中止",
+      "batchStatusIncomplete": "未完成",
+      "batchStatusUnavailable": "状态文件不可读",
+      "batchStatusUnknown": "状态未知",
+      "batchProgressLabel": "批次进度",
+      "batchDone": "完成",
+      "batchFailed": "失败",
+      "batchSkipped": "跳过",
+      "batchPendingApproval": "待批准",
+      "batchCurrent": "当前项",
+      "batchUpdated": "最后更新",
+      "batchDegraded": "状态文件不可读或已损坏：仅显示计划记录，执行进度暂不可用。",
       "jobGoal": "目标",
       "jobCase": "工况",
       "jobUpdated": "更新于",
@@ -153,26 +180,26 @@ window.__ModuleLoader__.load({
       "stRunning": "正在计算",
       "stRunningDesc": "仍在运行",
       "stCompleted": "计算完成 · 已收敛（仍需人工复核）",
-      "stCompletedDesc": "只有严格收敛且无告警的完成态使用绿色；结论仍需人工复核适用范围。",
-      "stCompletedWithWarnings": "流程完成 · 有告警（结果请先看限制）",
-      "stCompletedWithWarningsDesc": "流程已结束，但存在告警或未严格收敛；可用于理解趋势，不要直接用于定量结论或设计定型。",
+      "stCompletedDesc": "只有严格收敛且无警告的完成态使用绿色；结论仍需人工复核适用范围。",
+      "stCompletedWithWarnings": "流程完成 · 有警告（结果请先看限制）",
+      "stCompletedWithWarningsDesc": "流程已结束，但存在警告或未严格收敛；可用于理解趋势，不要直接用于定量结论或设计定型。",
       "stFailed": "计算失败",
       "stFailedDesc": "在失败阶段中断；保留已生成证据，不显示为成功。",
       "stCancelled": "已取消 / 中断",
       "stCancelledDesc": "保留已生成的部分内容，不计为成功。",
       "stUnknown": "状态未知（心跳超时）",
       "stUnknownDesc": "状态未知 · 最近心跳超时。最后有效状态仍保留；可能是网络或日志延迟，不代表失败。本页不会自动重试。",
-      "stDiagnostic": "流程跑通 · 仅用于初步排查（尚不能作定量结论）",
+      "stDiagnostic": "流程可运行 · 仅用于初步排查（尚不能作定量结论）",
       "stDiagnosticDesc": "流程已完成，但只适合检查流程或观察趋势；尚未收敛，也没有达到验证条件，不能当作定量结论。",
       "stConverged": "计算完成 · 已收敛（仍需人工复核）",
       "stUnconverged": "流程完成 · 未收敛（仅供趋势参考）",
-      "stWarningOutcome": "完成 · 有告警，请看限制",
+      "stWarningOutcome": "完成 · 有警告，请看限制",
       "stNotAssessed": "结论待评估",
       "stNoOutcome": "无可用结果",
       "stNotRun": "未运行",
       "stSkipped": "已跳过",
       "stDone": "完成",
-      "stWarning": "有告警",
+      "stWarning": "有警告",
       "stPending": "等待中",
       "stRunningStage": "进行中",
       "stage_plan": "准备方案",
@@ -230,7 +257,7 @@ window.__ModuleLoader__.load({
       "detailHeartbeatNoAt": "最后有效更新",
       "detailFinalOnlyBanner": "这是较早/仅最终结果重建的任务",
       "detailFinalOnlyNote": "仅根据最终结果与快照重建：没有实时过程记录、心跳、假进度或中间曲线。",
-      "detailDiagnosticBanner": "流程跑通 · 仅用于初步排查（尚不能作定量结论）",
+      "detailDiagnosticBanner": "流程可运行 · 仅用于初步排查（尚不能作定量结论）",
       "detailDiagnosticNote": "只适合检查流程或观察趋势：未收敛、未做网格无关性验证，也不能当作定量结论；请保留限制说明。",
       "detailFailureTitle": "计算失败",
       "detailFailureAt": "在『{stage}』阶段中断",
@@ -251,7 +278,7 @@ window.__ModuleLoader__.load({
       "detailNoStages": "尚无可显示的阶段记录（等进度上报或查看最终结果）。",
       "detailNotRunStage": "未运行",
       "detailStageFailed": "失败",
-      "detailStageWarning": "有告警",
+      "detailStageWarning": "有警告",
       "detailStageRunning": "进行中",
       "detailStageDone": "完成",
       "detailStagePending": "等待中",
@@ -320,7 +347,7 @@ window.__ModuleLoader__.load({
       "detailOutcomeCurrentDesc": "尚未到结果阶段，没有声明收敛，也没有力/力矩结论；不显示绿色成功徽标。",
       "detailOutcomeCanUse": "可用于",
       "detailOutcomeCannotUse": "不可用于",
-      "detailOutcomeNotValidation": "未严格收敛、仅用于初步排查或带告警的结果，不能当作验证通过的结论；不要直接用于定量结论或设计定型。",
+      "detailOutcomeNotValidation": "未严格收敛、仅用于初步排查或带警告的结果，不能当作验证通过的结论；不要直接用于定量结论或设计定型。",
       "detailOutcomeDiagnosticCannot": "不能当作验证通过的结论、收敛证明或网格无关性证明，也不能直接作为设计依据。",
       "detailArtifactsTitle": "已生成的产物",
       "detailArtifactsReady": "已就绪",
@@ -412,7 +439,7 @@ window.__ModuleLoader__.load({
       "footerTitle": "可复现验证工作台",
       "footerReadOnly": "本页只展示运行进度、证据与结果，不能启动、暂停、重试、删除任务或修改方案；这些操作与方案批准都在对话里由你确认后完成。",
       "footerAboutTitle": "数据与边界",
-      "footerAboutText": "页面上的状态、证据与数值都来自真实记录：没有实时上报的任务只按最终结果重建，不显示假心跳或补点曲线；绿色只留给严格收敛、无告警且证据齐全的结果。",
+      "footerAboutText": "页面上的状态、证据与数值都来自真实记录：没有实时上报的任务只按最终结果重建，不显示假心跳或补点曲线；绿色只留给严格收敛、无警告且证据齐全的结果。",
       "tasksGuideTitle": "如何开始与两种路径（点击展开）",
       "tasksOverviewPrefix": "运行概览",
       "jobNotConverged": "未收敛",
@@ -421,8 +448,8 @@ window.__ModuleLoader__.load({
       "jobNoResult": "未生成结果",
       "jobNotPassedCleanup": "未通过 · 收尾清理",
       "jobNotPassedInterrupted": "未通过 · 计算中断",
-      "jobDiagVerdict": "流程跑通了，但还没有收敛；只适合检查流程或观察趋势，不能当作定量结论。",
-      "jobStrictVerdict": "严格收敛且无告警；仍请人工复核证据等级与适用范围。",
+      "jobDiagVerdict": "流程可运行，但还没有收敛；只适合检查流程或观察趋势，不能当作定量结论。",
+      "jobStrictVerdict": "严格收敛且无警告；仍请人工复核证据等级与适用范围。",
       "jobFailedCleanupVerdict": "任务按失败记录，结果暂不可用；已生成的文件仅作证据保留。",
       "jobRouteShortB": "已有网格 · 直接计算",
       "jobRouteShortA": "从几何到网格（规划中）",
@@ -550,7 +577,7 @@ window.__ModuleLoader__.load({
       "kmLegendSolid": "实线：有依据 / 确定（有依据关系或结构关系）",
       "kmLegendDashed": "琥珀虚线：待确认建议（suggested_unverified，不是已验证）",
       "kmLegendStatuses": "节点类型 / 状态图例（形状 + 文字 + 颜色）",
-      "kmLegendNote": "绿色只保留给“严格收敛 + 无阻断告警 + 验证级”；本知识地图没有节点使用绿色验证状态。",
+      "kmLegendNote": "绿色只保留给“严格收敛 + 无阻断警告 + 验证级”；本知识地图没有节点使用绿色验证状态。",
       "kmBoardTitle": "分层分组网络图 · 按 {groups} 分列",
       "kmBoardScroll": "知识地图画布：可横向滚动；用 Tab 聚焦节点，Enter 查看详情。",
       "kmBoardHint": "画布可局部横向滚动；点击节点看详情，点击连线或“关联关系”看依据。",
@@ -632,9 +659,12 @@ window.__ModuleLoader__.load({
       "archiveEntryScope": "可以用于",
       "archiveEntryScopeText": "核对证据归档、产物清单与任务限制说明；所有数值都必须连同限制一起阅读。",
       "archiveEntryLimits": "不能用于",
-      "archiveEntryLimitsText": "把未收敛、带告警或仅初步排查的结果当作验证通过的定量结论或设计依据。",
+      "archiveEntryLimitsText": "把未收敛、带警告或仅初步排查的结果当作验证通过的定量结论或设计依据。",
       "archiveEntryNext": "下一步",
-      "archiveEntryNextText": "本页只读，不追加迭代、不启动求解；如需新计算，请回对话向助手确认方案与授权。"
+      "archiveEntryNextText": "本页只读，不追加迭代、不启动求解；如需新计算，请回对话向助手确认方案与授权。",
+      "langLabel": "界面语言",
+      "langZh": "中文",
+      "langEn": "English"
     };
 
     const EN = {
@@ -753,6 +783,33 @@ window.__ModuleLoader__.load({
       "tasksSectionActive": "Active",
       "tasksSectionWaiting": "Waiting for your confirmation",
       "tasksSectionEnded": "Recently ended",
+      "batchPanelTitle": "Batch run progress",
+      "batchPanelSub": "Read-only view of existing batch plans and run states; this page cannot start, resume or approve a run.",
+      "batchReadOnlyTag": "read-only",
+      "batchEmpty": "No batch runs recorded yet",
+      "batchEmptyDesc": "Batch plans or run progress will appear here read-only once present; nothing is started or approved here.",
+      "batchLoading": "Loading batch status…",
+      "batchError": "Batch status is temporarily unavailable; the task list is unaffected.",
+      "batchRetry": "Retry read",
+      "batchStatusPlanned": "Awaiting approval (not run)",
+      "batchStatusRunning": "Running",
+      "batchStatusCompleted": "Completed",
+      "batchStatusCompletedWithFailures": "Completed · with failures",
+      "batchStatusFailed": "Failed",
+      "batchStatusCancelled": "Cancelled",
+      "batchStatusBudgetExhausted": "Budget exhausted",
+      "batchStatusAbortedEnvError": "Aborted: environment error",
+      "batchStatusIncomplete": "Incomplete",
+      "batchStatusUnavailable": "State file unreadable",
+      "batchStatusUnknown": "Unknown status",
+      "batchProgressLabel": "Batch progress",
+      "batchDone": "Completed",
+      "batchFailed": "Failed",
+      "batchSkipped": "Skipped",
+      "batchPendingApproval": "Awaiting approval",
+      "batchCurrent": "Current item",
+      "batchUpdated": "Last update",
+      "batchDegraded": "State file unreadable or corrupt: showing the plan record only; run progress is unavailable.",
       "jobGoal": "Goal",
       "jobCase": "Case",
       "jobUpdated": "Updated",
@@ -1262,7 +1319,10 @@ window.__ModuleLoader__.load({
       "archiveEntryLimits": "Must not be used for",
       "archiveEntryLimitsText": "Treating unconverged, warned or preliminary-check results as verified quantitative conclusions or a design basis.",
       "archiveEntryNext": "Next step",
-      "archiveEntryNextText": "This page is read-only: no extra iterations and no solver launch; for new compute, confirm a plan and authorization with the assistant in chat."
+      "archiveEntryNextText": "This page is read-only: no extra iterations and no solver launch; for new compute, confirm a plan and authorization with the assistant in chat.",
+      "langLabel": "Language",
+      "langZh": "中文",
+      "langEn": "English"
     };
 
     const dictFor = (lang) => /^zh/i.test(String(lang || '')) ? ZH : EN;
@@ -1275,6 +1335,56 @@ window.__ModuleLoader__.load({
       if (typeof navigator !== 'undefined' && navigator.language) return navigator.language;
       return 'en';
     };
+    // Explicit UI language preference: URL ?lang= > localStorage > host locale.
+    const LANG_KEY = 'cfdwb.lang';
+    const LANG_VALUES = ['zh', 'en'];
+    function normalizeLang(value) {
+      const s = String(value == null ? '' : value).trim().toLowerCase();
+      if (/^zh(?:$|[-_])/.test(s)) return 'zh';
+      if (/^en(?:$|[-_])/.test(s)) return 'en';
+      return '';
+    }
+    function readLangQuery() {
+      try {
+        if (typeof window === 'undefined' || !window.location) return '';
+        const raw = String(window.location.search || '');
+        if (!raw) return '';
+        if (typeof URLSearchParams !== 'undefined') return normalizeLang(new URLSearchParams(raw).get('lang'));
+        const m = raw.match(/[?&]lang=([^&#]*)/);
+        if (!m) return '';
+        try { return normalizeLang(decodeURIComponent(m[1].replace(/\+/g, ' '))); } catch (e) { return ''; }
+      } catch (e) { return ''; }
+    }
+    function readStoredLang() {
+      try {
+        const v = (typeof localStorage !== 'undefined') ? localStorage.getItem(LANG_KEY) : null;
+        return normalizeLang(v);
+      } catch (e) { return ''; }
+    }
+    function storeLang(lang) {
+      const v = normalizeLang(lang);
+      if (LANG_VALUES.indexOf(v) < 0) return;
+      try { if (typeof localStorage !== 'undefined') localStorage.setItem(LANG_KEY, v); } catch (e) { /* storage may be blocked */ }
+    }
+    function syncLangQuery(lang) {
+      const v = normalizeLang(lang);
+      if (LANG_VALUES.indexOf(v) < 0) return;
+      try {
+        if (typeof window === 'undefined' || !window.location || !window.history || typeof window.history.replaceState !== 'function') return;
+        if (typeof URLSearchParams === 'undefined') return;
+        const loc = window.location;
+        const params = new URLSearchParams(loc.search || '');
+        if (!params.has('lang')) return;
+        if (normalizeLang(params.get('lang')) === v) return;
+        params.set('lang', v);
+        const qs = params.toString();
+        window.history.replaceState(window.history.state, '', (loc.pathname || '') + (qs ? '?' + qs : '') + (loc.hash || ''));
+      } catch (e) { /* history may be restricted */ }
+    }
+    function resolveUiLang(locale, hostLang, manualLang) {
+      return normalizeLang(manualLang) || normalizeLang(readLangQuery()) || normalizeLang(readStoredLang()) ||
+        normalizeLang(hostLang) || normalizeLang(activeLocaleId(locale)) || 'en';
+    }
 
     async function getJson(path, options) {
       const res = await fetch(API + path, options);
@@ -1521,6 +1631,11 @@ window.__ModuleLoader__.load({
 .cfdwb-appearance-btn:hover{color:var(--cfd-ink)}
 .cfdwb-appearance-btn[aria-checked="true"]{background:var(--cfd-tab-active);color:var(--cfd-brand);font-weight:700;border-color:var(--cfd-brand-line);box-shadow:0 2px 6px rgba(16,24,64,.08)}
 .cfdwb-appearance-btn svg{flex:0 0 auto}
+.cfdwb-lang{display:inline-flex;align-items:center;gap:3px;padding:3px;border-radius:999px;background:var(--cfd-nav-bg);border:1px solid var(--cfd-line-2);min-width:0}
+.cfdwb-lang-btn{appearance:none;border:1px solid transparent;background:transparent;color:var(--cfd-ink-2);font-size:12.5px;font-weight:650;padding:5px 10px;min-height:32px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;white-space:nowrap;line-height:1.2}
+.cfdwb-lang-btn:hover{color:var(--cfd-ink)}
+.cfdwb-lang-btn[aria-pressed="true"]{background:var(--cfd-brand-solid);color:#fff;border-color:var(--cfd-brand-solid);font-weight:750;box-shadow:0 2px 8px rgba(79,70,229,.28)}
+.cfdwb-lang-btn:focus-visible{outline:2px solid var(--cfd-focus);outline-offset:2px}
 .cfdwb-top-refresh{min-height:38px;padding:7px 13px;border-radius:12px;display:inline-flex;align-items:center;gap:6px}
 .cfdwb-shell{max-width:1180px;margin:0 auto;padding:26px 24px 40px;display:flex;flex-direction:column;gap:16px;min-width:0;color:var(--cfd-ink)}
 .cfdwb-pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;min-width:0}
@@ -1722,6 +1837,23 @@ window.__ModuleLoader__.load({
 .cfdwb-jobs-empty{padding:26px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:9px;color:var(--cfd-ink-3);font-size:13.5px;line-height:1.65}
 .cfdwb-jobs-empty .empty-ico{width:44px;height:44px;border-radius:50%;border:1.5px dashed var(--cfd-line-2);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--cfd-ink-3);background:var(--cfd-surface-2)}
 .cfdwb-jobs-empty strong{color:var(--cfd-ink);font-size:16px;font-weight:700}
+.cfdwb-batch-panel{background:var(--cfd-surface);border:1px solid var(--cfd-line);border-radius:18px;padding:14px 16px;box-shadow:var(--cfd-shadow-card);display:flex;flex-direction:column;gap:9px;min-width:0}
+.cfdwb-batch-head{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;min-width:0}
+.cfdwb-batch-title{margin:0;font-size:14.5px;font-weight:750;color:var(--cfd-ink);line-height:1.4}
+.cfdwb-batch-sub{font-size:12px;color:var(--cfd-ink-3);line-height:1.55;min-width:0}
+.cfdwb-batch-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cfdwb-batch-row{border:1px solid var(--cfd-line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0;background:var(--cfd-surface-2)}
+.cfdwb-batch-row-top{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;min-width:0}
+.cfdwb-batch-id{font-size:12px;color:var(--cfd-ink-2);overflow-wrap:anywhere;min-width:0}
+.cfdwb-batch-pill{display:inline-flex;align-items:center;border:1px solid var(--cfd-line-2);border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:650;color:var(--cfd-ink-2);background:var(--cfd-surface);max-width:100%;overflow-wrap:anywhere}
+.cfdwb-batch-pill.is-running{color:var(--cfd-brand);border-color:var(--cfd-brand-line);background:var(--cfd-brand-soft)}
+.cfdwb-batch-pill.is-ok{color:var(--cfd-green);border-color:var(--cfd-green)}
+.cfdwb-batch-pill.is-bad{color:var(--cfd-red);border-color:var(--cfd-red)}
+.cfdwb-batch-pill.is-warn{color:var(--cfd-amber-ink);border-color:var(--cfd-amber)}
+.cfdwb-batch-bar{height:8px;border-radius:999px;background:var(--cfd-track);overflow:hidden;border:0;width:100%}
+.cfdwb-batch-bar>span{display:block;height:100%;border-radius:999px;background:var(--cfd-brand-solid)}
+.cfdwb-batch-meta{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--cfd-ink-3);line-height:1.55;min-width:0;overflow-wrap:anywhere}
+.cfdwb-batch-meta b{color:var(--cfd-ink-2);font-weight:700}
 .cfdwb-jobs-skel{height:60px;border-radius:14px;background:var(--cfd-surface-2);border:1px solid var(--cfd-line);position:relative;overflow:hidden}
 .cfdwb-jobs-skel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--cfd-surface) 65%,transparent),transparent);opacity:.6}
 .cfdwb-skel-stack{display:flex;flex-direction:column;gap:10px}
@@ -2090,6 +2222,8 @@ window.__ModuleLoader__.load({
   .cfdwb-appearance{flex:1 1 100%;width:100%;justify-content:space-between;order:3}
   .cfdwb-appearance-label{padding-left:7px}
   .cfdwb-appearance-btn{flex:1 1 auto;justify-content:center;min-height:38px;padding:6px 6px}
+  .cfdwb-lang{order:2;margin-left:auto}
+  .cfdwb-lang-btn{min-height:36px;padding:5px 10px}
   .cfdwb-top-refresh{min-height:40px}
   .cfdwb-tab{padding:9px 10px;min-height:42px;font-size:12.5px}
   .cfdwb-tab-extra{display:none}
@@ -2149,6 +2283,7 @@ window.__ModuleLoader__.load({
   .cfdwb-res-grid{grid-template-columns:minmax(0,1fr)}
   .cfdwb-brand-sep,.cfdwb-brand-sub{display:none}
   .cfdwb-appearance-btn{font-size:11.5px;gap:3px;padding:6px 4px}
+  .cfdwb-lang-btn{font-size:11.5px;padding:5px 7px}
   .cfdwb-trend-grid{grid-template-columns:minmax(0,1fr)}
   .cfdwb-h1{font-size:24px}
 }
@@ -2550,6 +2685,18 @@ window.__ModuleLoader__.load({
           "note": "How to read: treat progress separately from the status badge; reaching 100% is not convergence."
         }
       },
+      "batchProgress": {
+        "zh": {
+          "title": "批量运行进度",
+          "body": "批量运行把同一计划里的多个工况按顺序执行，每个工况都有完成、失败、跳过或未运行的计数。这里只读取既有的批量记录与状态文件：显示批次 id、状态、进度条、当前项与最后更新时间；不会启动、恢复或批准任何运行，也不展示本机路径、错误消息或审批人。状态文件损坏时只显示计划记录并标注进度不可读。",
+          "note": "怎么看：进度百分比按已完成工况数 / 总工况数计算；达到 100% 不等于每个工况都成功，还要看失败与跳过计数。"
+        },
+        "en": {
+          "title": "Batch run progress",
+          "body": "A batch runs the cases of one plan sequentially and counts each case as completed, failed, skipped or not run. This panel only reads existing batch records and state files: it shows the batch id, status, progress bar, current item and last update time; it never starts, resumes or approves a run and never shows local paths, error messages or approvers. If a state file is corrupt, only the plan record is shown and progress is marked unreadable.",
+          "note": "How to read: progress is completed cases over total cases; reaching 100% does not mean every case succeeded, so also check the failed and skipped counts."
+        }
+      },
       "residuals": {
         "zh": {
           "title": "残差（Residuals）",
@@ -2735,7 +2882,7 @@ window.__ModuleLoader__.load({
       "helpPanel": {
         "zh": {
           "title": "悬停帮助区",
-          "body": "帮助区固定在桌面端右侧（窄屏移到内容下方，可折叠），在任何标签页和任务详情页都可用。鼠标悬停、键盘 Tab 聚焦都会更新说明；普通元素没有专门词条时，会按元素类型、可见文字和所在区域给出兜底说明。条目里的公式由本地轻量渲染器排版，不加载外部资源。",
+          "body": "帮助区固定在桌面端右侧（窄屏移到内容下方，可折叠），在任何标签页和任务详情页都可用。鼠标悬停、键盘 Tab 聚焦都会更新说明；普通元素没有专门词条时，会按元素类型、可见文字和所在区域给出备用说明。条目里的公式由本地轻量渲染器排版，不加载外部资源。",
           "note": "怎么看：先看标题和正文，再看公式与提示；如果仍不清楚，可把元素文字连同所在标签页发给助手追问。"
         },
         "en": {
@@ -2783,7 +2930,7 @@ window.__ModuleLoader__.load({
       "archive": {
         "zh": {
           "title": "验证归档与限制说明",
-          "body": "验证归档标签页是只读入口：本公开版不展示特定历史项目的专用验收卡片，而是说明如何核对结果可用性、限制与证据。未收敛、带告警或仅初步排查的结果不能当作验证通过的定量结论或设计依据。",
+          "body": "验证归档标签页是只读入口：本公开版不展示特定历史项目的专用验收卡片，而是说明如何核对结果可用性、限制与证据。未收敛、带警告或仅初步排查的结果不能当作验证通过的定量结论或设计依据。",
           "note": "怎么看：先看任务详情里的结果可用性与限制，再到“产物与环境”核对证据；所有数值都必须连同限制一起阅读。"
         },
         "en": {
@@ -2855,7 +3002,7 @@ window.__ModuleLoader__.load({
       "about": {
         "zh": {
           "title": "这个工作台解决什么问题",
-          "body": "它把 CFD 仿真的完整链路——网格与工况、运行进度、验证证据、知识依据和最终产物——放进一个可追溯的界面：让你看懂每一步在做什么、结果从哪里来、现在能不能用。它帮助你提问、核对证据和判断适用范围，但不替代你的工程判断，也不会在本页直接启动求解。",
+          "body": "它把 CFD 仿真的完整流程——网格与工况、运行进度、验证证据、知识依据和最终产物——放进一个可追溯的界面：让你看懂每一步在做什么、结果从哪里来、现在能不能用。它帮助你提问、核对证据和判断适用范围，但不替代你的工程判断，也不会在本页直接启动求解。",
           "note": "定位：CFD 仿真自动化 + 可复现验证 + 证据与知识管理。"
         },
         "en": {
@@ -2879,8 +3026,8 @@ window.__ModuleLoader__.load({
       "usability": {
         "zh": {
           "title": "这个数能不能用",
-          "body": "先看三件事：① 是否收敛——残差与监测量是否满足判据，而不是只看步数；② 是否通过验证与复核——单网格、仅初步排查、带告警或未严格收敛都只能作有限参考；③ 用途是否匹配——趋势判断、初步筛选、工程参考还是可用于定量结论。未满足条件时，请把结果当作线索而不是定论。",
-          "note": "怎么看：绿色只留给严格收敛、无告警且证据齐全的结果；其余结果仍可帮助理解趋势，但请保留限制说明。"
+          "body": "先看三件事：① 是否收敛——残差与监测量是否满足判据，而不是只看步数；② 是否通过验证与复核——单网格、仅初步排查、带警告或未严格收敛都只能作有限参考；③ 用途是否匹配——趋势判断、初步筛选、工程参考还是可用于定量结论。未满足条件时，请把结果当作线索而不是定论。",
+          "note": "怎么看：绿色只留给严格收敛、无警告且证据齐全的结果；其余结果仍可帮助理解趋势，但请保留限制说明。"
         },
         "en": {
           "title": "Is this number usable",
@@ -3363,6 +3510,27 @@ window.__ModuleLoader__.load({
         fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round',
         'aria-hidden': true, focusable: 'false',
       }, parts.map((p, i) => (typeof p === 'string' ? h('path', { key: i, d: p }) : h(p.tag, Object.assign({ key: i }, p.attrs)))));
+    }
+    function LanguageControl({ lang, onChange, T }) {
+      const opts = [{ v: 'zh', label: T.langZh }, { v: 'en', label: T.langEn }];
+      const current = normalizeLang(lang) || 'en';
+      const onKeyDown = (e, idx) => {
+        let next = idx;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % opts.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + opts.length) % opts.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = opts.length - 1;
+        else return;
+        e.preventDefault();
+        onChange(opts[next].v);
+        try { requestAnimationFrame(() => { const el = document.getElementById('cfdwb-lang-' + opts[next].v); if (el) el.focus(); }); } catch (err) { /* ignore */ }
+      };
+      return h('div', { className: 'cfdwb-lang', role: 'group', 'aria-label': T.langLabel, 'data-cfd-lang': current },
+        opts.map((o, idx) => h('button', {
+          key: o.v, id: 'cfdwb-lang-' + o.v, type: 'button', className: 'cfdwb-lang-btn',
+          'aria-pressed': current === o.v, lang: o.v === 'zh' ? 'zh-CN' : 'en',
+          onClick: () => onChange(o.v), onKeyDown: e => onKeyDown(e, idx),
+        }, o.label)));
     }
     function AppearanceControl({ appearance, onChange, T }) {
       const opts = [
@@ -4523,6 +4691,111 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '3px' } }, T.tasksRouteAFuture)));
     }
 
+    function batchStatusLabel(T, status) {
+      const map = {
+        planned: T.batchStatusPlanned, running: T.batchStatusRunning,
+        completed: T.batchStatusCompleted, completed_with_failures: T.batchStatusCompletedWithFailures,
+        failed: T.batchStatusFailed, cancelled: T.batchStatusCancelled,
+        budget_exhausted: T.batchStatusBudgetExhausted, aborted_env_error: T.batchStatusAbortedEnvError,
+        incomplete: T.batchStatusIncomplete, unavailable: T.batchStatusUnavailable
+      };
+      return map[status] || T.batchStatusUnknown;
+    }
+    function batchStatusTone(status) {
+      if (status === 'running') return 'is-running';
+      if (status === 'completed') return 'is-ok';
+      if (status === 'failed' || status === 'aborted_env_error') return 'is-bad';
+      if (status === 'completed_with_failures' || status === 'cancelled' || status === 'budget_exhausted' || status === 'incomplete' || status === 'unavailable') return 'is-warn';
+      return '';
+    }
+    function BatchProgressPanel({ T, active }) {
+      const [payload, setPayload] = React.useState(null);
+      const [loading, setLoading] = React.useState(false);
+      const [error, setError] = React.useState(false);
+      const seq = React.useRef(0);
+      const payloadRef = React.useRef(null);
+      const activeRef = React.useRef(active);
+      React.useEffect(() => { activeRef.current = active; }, [active]);
+      React.useEffect(() => { payloadRef.current = payload; }, [payload]);
+      const fetchBatches = React.useCallback(async (initial) => {
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return true;
+        const s = ++seq.current;
+        if (initial) setLoading(true);
+        try {
+          const data = await getJson('/api/batches?limit=10');
+          if (s !== seq.current) return false;
+          if (!data || data.ok === false) throw new Error('batch progress unavailable');
+          payloadRef.current = data;
+          setPayload(data); setError(false);
+          return true;
+        } catch (e) {
+          if (s === seq.current) setError(true);
+          return false;
+        } finally {
+          if (s === seq.current) setLoading(false);
+        }
+      }, [T]);
+      React.useEffect(() => {
+        if (!active) return undefined;
+        let cancelled = false; let timer = null;
+        const schedule = (fn, ms) => { if (!cancelled) timer = setTimeout(fn, ms); };
+        const run = async (initial) => {
+          if (cancelled) return;
+          const ok = await fetchBatches(initial);
+          if (cancelled) return;
+          const list = payloadRef.current && Array.isArray(payloadRef.current.batches) ? payloadRef.current.batches : [];
+          const hasActive = list.some(b => b && (b.status === 'running' || b.status === 'planned'));
+          if (ok !== false && hasActive) schedule(() => run(false), 5000);
+        };
+        run(true);
+        const onVis = () => {
+          if (typeof document !== 'undefined' && document.visibilityState === 'visible' && activeRef.current) fetchBatches(false);
+        };
+        if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVis);
+        return () => {
+          cancelled = true; if (timer) clearTimeout(timer);
+          if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVis);
+        };
+      }, [active, fetchBatches]);
+      const batches = payload && Array.isArray(payload.batches) ? payload.batches.filter(b => b && typeof b === 'object') : [];
+      const rows = batches.map(b => {
+        const total = Number(b.total) || 0;
+        const done = Number(b.completed) || 0;
+        const rawPct = Number(b.progress_pct);
+        const pct = Math.max(0, Math.min(100, isFinite(rawPct) ? rawPct : (total > 0 ? done / total * 100 : 0)));
+        const cur = b.current && typeof b.current === 'object' ? b.current : null;
+        const curLabel = cur ? [cur.case_index != null ? ('#' + cur.case_index) : '', cur.name || cur.case_id || ''].filter(Boolean).join(' ') : '';
+        return h('div', { key: String(b.batch_id || 'batch'), className: 'cfdwb-batch-row', 'data-batch-id': String(b.batch_id || '') },
+          h('div', { className: 'cfdwb-batch-row-top' },
+            h('span', { className: 'cfdwb-batch-id cfdwb-jobs-mono' }, String(b.batch_id || '—')),
+            h('span', { className: 'cfdwb-batch-pill ' + batchStatusTone(b.status) }, batchStatusLabel(T, b.status))),
+          h('div', { className: 'cfdwb-batch-bar', role: 'progressbar', 'aria-label': T.batchProgressLabel + ' ' + String(b.batch_id || ''), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(pct) },
+            h('span', { style: { width: pct + '%' } })),
+          h('div', { className: 'cfdwb-batch-meta' },
+            h('span', null, T.batchDone + ' ' + done + ' / ' + total + ' (' + Math.round(pct) + '%)'),
+            h('span', null, T.batchFailed + ' ' + (Number(b.failed) || 0)),
+            h('span', null, T.batchSkipped + ' ' + (Number(b.skipped) || 0)),
+            h('span', null, T.batchPendingApproval + ' ' + (Number(b.pending_approval) || 0))),
+          curLabel ? h('div', { className: 'cfdwb-batch-meta' }, h('b', null, T.batchCurrent + (isZhDict(T) ? '：' : ': ')), h('span', null, curLabel)) : null,
+          b.updated_at ? h('div', { className: 'cfdwb-batch-meta' }, h('b', null, T.batchUpdated + (isZhDict(T) ? '：' : ': ')), h('span', null, fmtDateTime(b.updated_at))) : null,
+          b.degraded ? h('div', { className: 'cfdwb-batch-meta' }, T.batchDegraded) : null);
+      });
+      let body;
+      if (!payload && loading) body = h('div', { className: 'cfdwb-jobs-muted', role: 'status', 'aria-live': 'polite' }, T.batchLoading);
+      else if (!payload && error) body = h('div', { className: 'cfdwb-jobs-muted', role: 'status' },
+        T.batchError + ' ',
+        h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small', onClick: () => fetchBatches(false) }, T.batchRetry));
+      else if (payload && batches.length === 0) body = h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, h('strong', null, T.batchEmpty), ' · ' + T.batchEmptyDesc);
+      else body = h('div', { className: 'cfdwb-batch-list' }, rows);
+      return h('section', { className: 'cfdwb-batch-panel', 'data-help': 'batchProgress', 'aria-label': T.batchPanelTitle },
+        h('div', { className: 'cfdwb-batch-head' },
+          h('h3', { className: 'cfdwb-batch-title' }, T.batchPanelTitle),
+          h('span', { className: 'cfdwb-batch-pill' }, T.batchReadOnlyTag),
+          h('span', { className: 'cfdwb-batch-sub' }, T.batchPanelSub)),
+        error && payload ? h('div', { className: 'cfdwb-batch-meta' }, T.batchError) : null,
+        body);
+    }
+
     function JobsPanel({ T, active, onHealth }) {
       const [payload, setPayload] = React.useState(null);
       const [loading, setLoading] = React.useState(false);
@@ -4686,7 +4959,8 @@ window.__ModuleLoader__.load({
             detail: detail, detailError: detailError, detail404: detail404,
             detailLoading: detailLoading, lastDetailAt: lastDetailAt,
             onBack: back, onRefresh: () => { fetchJobs(false); fetchDetail(selectedJobId, false); },
-          }));
+          }),
+          h(BatchProgressPanel, { T, active }));
       }
 
       const allJobs = (payload && Array.isArray(payload.jobs)) ? payload.jobs.filter(j => j && typeof j === 'object') : [];
@@ -4734,7 +5008,7 @@ window.__ModuleLoader__.load({
       const failedCount = allJobs.filter(j => j.status === 'failed').length;
       const warnCount = allJobs.filter(j => { const g = effectiveOutcomeGrade(j); return g === 'unconverged' || g === 'warning'; }).length;
       const overviewText = zhUi
-        ? ('共 ' + allJobs.length + ' 项任务 · 进行中 ' + counts.active + ' · 等待确认 ' + counts.waiting + ' · 已结束 ' + counts.ended + '（仅诊断证据 ' + diagCount + ' · 未收敛/有告警 ' + warnCount + ' · 严格收敛 ' + strictCount + ' · 未通过 ' + failedCount + '）')
+        ? ('共 ' + allJobs.length + ' 项任务 · 进行中 ' + counts.active + ' · 等待确认 ' + counts.waiting + ' · 已结束 ' + counts.ended + '（仅诊断证据 ' + diagCount + ' · 未收敛/有警告 ' + warnCount + ' · 严格收敛 ' + strictCount + ' · 未通过 ' + failedCount + '）')
         : (allJobs.length + ' task(s) · active ' + counts.active + ' · waiting ' + counts.waiting + ' · ended ' + counts.ended + ' (diagnostic only ' + diagCount + ' · unconverged/warned ' + warnCount + ' · strictly converged ' + strictCount + ' · failed ' + failedCount + ')');
       const section = (title, items, opts) => {
         opts = opts || {};
@@ -4821,7 +5095,8 @@ window.__ModuleLoader__.load({
             lastJobsAt ? h('span', { className: 'cfdwb-jobs-muted' }, T.detailPageUpdated + ' ' + fmtClock(lastJobsAt.toISOString())) : null,
             h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small', onClick: refreshAll, disabled: loading }, h(Icon, { name: 'refresh', size: 14 }), loading ? T.loading : T.tasksRefresh))) : null,
         content,
-        guidePanel);
+        guidePanel,
+        h(BatchProgressPanel, { T, active }));
     }
 
     function JobDetailViewV2({ T, jobId, detail, detailError, detail404, detailLoading, lastDetailAt, onBack, onRefresh }) {
@@ -5982,7 +6257,7 @@ window.__ModuleLoader__.load({
           headerCard, subNavCard, body));
     }
 
-    function CfdWorkbench({ lang }) {
+    function CfdWorkbench({ lang, onLangChange }) {
       const T = dictFor(lang);
       const zhUi = isZhDict(T);
       const [appearance, setAppearance] = React.useState(readAppearance);
@@ -6342,6 +6617,7 @@ window.__ModuleLoader__.load({
               h('span', { className: 'cfdwb-status-dot', 'aria-hidden': true }),
               h('span', null, statusText),
               (healthTone === 'ok' && lastOverviewAt) ? h('span', { className: 'cfdwb-status-time' }, '· ' + fmtClock(lastOverviewAt.toISOString())) : null),
+            h(LanguageControl, { lang, onChange: (next) => { if (typeof onLangChange === 'function') onLangChange(next); }, T }),
             h(AppearanceControl, { appearance, onChange: changeAppearance, T }),
             h('button', { type: 'button', className: 'cfdwb-btn cfdwb-top-refresh', onClick: refresh, disabled: loading, 'aria-busy': loading }, h(Icon, { name: 'refresh', size: 14 }), h('span', null, loading ? T.loading : T.refresh)))));
 
@@ -6648,24 +6924,46 @@ window.__ModuleLoader__.load({
           } catch (e) { return null; }
         };
         const locale = (ctx && typeof ctx.get === 'function' && ctx.get('locale')) || (ctx && ctx.locale) || null;
-        const getLang = () => activeLocaleId(locale);
+        const getHostLang = () => activeLocaleId(locale);
+        const readManualLang = () => readLangQuery() || readStoredLang();
         function CfdWorkbenchBound() {
-          const [lang, setLang] = React.useState(getLang);
+          const [hostLang, setHostLang] = React.useState(getHostLang);
+          const [manualLang, setManualLang] = React.useState(readManualLang);
           React.useEffect(() => {
-            if (locale && typeof locale.subscribe === 'function') {
-              return locale.subscribe(() => setLang(getLang()));
-            }
-            if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
-              const obs = new MutationObserver(() => setLang(getLang()));
-              obs.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-              return () => obs.disconnect();
-            }
-            return undefined;
+            let unsubscribe = null;
+            let observer = null;
+            const onHistory = () => { setManualLang(readManualLang()); setHostLang(getHostLang()); };
+            try {
+              if (locale && typeof locale.subscribe === 'function') {
+                unsubscribe = locale.subscribe(() => setHostLang(getHostLang()));
+              }
+            } catch (e) { /* optional locale service */ }
+            try {
+              if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('popstate', onHistory);
+              if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined') {
+                observer = new MutationObserver(() => setHostLang(getHostLang()));
+                observer.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+              }
+            } catch (e2) { /* optional observers */ }
+            return () => {
+              try { if (typeof unsubscribe === 'function') unsubscribe(); } catch (e3) { /* ignore */ }
+              try { if (observer) observer.disconnect(); } catch (e4) { /* ignore */ }
+              try { if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('popstate', onHistory); } catch (e5) { /* ignore */ }
+            };
           }, []);
-          return h(CfdWorkbench, { lang });
+          const lang = resolveUiLang(locale, hostLang, manualLang);
+          const selectLang = (next) => {
+            const v = normalizeLang(next);
+            if (!v) return;
+            storeLang(v);
+            syncLangQuery(v);
+            setManualLang(v);
+          };
+          return h(CfdWorkbench, { lang, onLangChange: selectLang });
         }
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-          name: 'sidebar.panellist', id: PANEL_ID, order: 30, label: () => dictFor(getLang()).title,
+          name: 'sidebar.panellist', id: PANEL_ID, order: 30,
+          label: () => dictFor(resolveUiLang(locale, getHostLang(), readManualLang())).title,
         }, CfdPanelIcon));
         ctx.slots.inject('main', () => ctx.slots.register({
           name: 'main', key: PANEL_ID,

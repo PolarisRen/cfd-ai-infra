@@ -49,6 +49,7 @@ Refresh the workbench page, reopen a new session or have the host reload the plu
 
 ### Appearance and accessibility
 - Auto/light/dark themes (stored locally in the browser, never sent to the backend) share one set of semantic colour tokens; supports Chinese/English, keyboard operation and a 390-wide mobile layout.
+- The top bar provides an independent `中文 / English` switch, not bound to the host language: it prefers URL `?lang=en`/`?lang=zh`, then browser `localStorage` key `cfdwb.lang`, then the host locale; without a manual choice it follows host locale changes, and a manual choice persists across reloads. Switching covers dictionaries, help, formulas, statuses, empty states, labels, chart axes and the batch progress panel. The preference stores only `zh`/`en` and never writes task or internal path data.
 
 ## Read-only and security boundaries
 

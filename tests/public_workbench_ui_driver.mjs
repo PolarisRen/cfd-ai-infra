@@ -159,6 +159,54 @@ async function altUp() {
   return st;
 }
 
+
+async function clickSel(selector) {
+  const c = await centerOf(selector);
+  const x = Math.round(c.x), y = Math.round(c.y);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', pointerType: 'mouse' });
+  await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+  await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  await sleep(220);
+}
+async function snapUi() {
+  return await ev(`(() => {
+    const txt = (el) => ((el && el.textContent) || '').replace(/\\s+/g, ' ').trim();
+    const ctl = document.querySelector('.cfdwb-lang');
+    const zhBtn = document.getElementById('cfdwb-lang-zh');
+    const enBtn = document.getElementById('cfdwb-lang-en');
+    const batch = document.querySelector('.cfdwb-batch-panel');
+    let stored = null;
+    try { stored = localStorage.getItem('cfdwb.lang'); } catch (e) { stored = 'ERR'; }
+    let keys = [];
+    try { keys = Object.keys(localStorage); } catch (e) { keys = ['ERR']; }
+    return {
+      control: !!ctl, label: ctl ? ctl.getAttribute('aria-label') : '',
+      current: ctl ? ctl.getAttribute('data-cfd-lang') : '',
+      zhText: txt(zhBtn), enText: txt(enBtn),
+      zhPressed: zhBtn ? zhBtn.getAttribute('aria-pressed') : '',
+      enPressed: enBtn ? enBtn.getAttribute('aria-pressed') : '',
+      tabs: Array.from(document.querySelectorAll('.cfdwb-tab')).map(txt),
+      status: txt(document.querySelector('.cfdwb-status')),
+      h1: txt(document.querySelector('.cfdwb-h1')),
+      placeholder: (() => { const i = document.querySelector('.cfdwb-jobs-input'); return i ? i.getAttribute('placeholder') : ''; })(),
+      batchTitle: batch ? txt(batch.querySelector('.cfdwb-batch-title')) : '',
+      batchSub: batch ? txt(batch.querySelector('.cfdwb-batch-sub')) : '',
+      batchText: txt(batch),
+      batchAria: batch ? Array.from(batch.querySelectorAll('.cfdwb-batch-bar')).map(b => b.getAttribute('aria-label') || '') : [],
+      batchValues: batch ? Array.from(batch.querySelectorAll('.cfdwb-batch-bar')).map(b => b.getAttribute('aria-valuenow') || '') : [],
+      batchRows: batch ? batch.querySelectorAll('.cfdwb-batch-row').length : 0,
+      storedLang: stored, storageKeys: keys, search: location.search, hash: location.hash,
+      bodyText: txt(document.querySelector('.cfdwb-root'))
+    };
+  })()`);
+}
+async function navFresh(query, hash) {
+  await ev(`(() => { try { sessionStorage.removeItem('cfdwb_selected_job'); } catch (e) {} window.__QA_NAV_GUARD__ = true; return true; })()`);
+  await send('Page.navigate', { url: BASE + '/index.html?' + query + '&r=' + Date.now() + '#tab=' + (hash || 'tasks') });
+  await waitFor("!window.__QA_NAV_GUARD__ && document.readyState==='complete' && !!document.querySelector('.cfdwb-root') && !!document.querySelector('.cfdwb-help') && !!document.querySelector('.cfdwb-lang')");
+  await sleep(280);
+}
+
 async function run() {
   fs.rmSync(PROFILE, { recursive: true, force: true });
   edge = spawn(EDGE, [
@@ -366,6 +414,9 @@ async function run() {
   await ev(`(() => { document.getElementById('cfdwb-tab-tasks').click(); return true; })()`);
   await waitFor("!document.getElementById('cfdwb-panel-tasks').hidden");
   await sleep(150);
+  await waitFor("!!document.querySelector('.cfdwb-batch-panel .cfdwb-batch-row')");
+  const batchInfo = await ev(`(() => { const p = document.querySelector('.cfdwb-batch-panel'); const txt = p ? (p.textContent || '') : ''; const bars = p ? [...p.querySelectorAll('.cfdwb-batch-bar')] : []; return { rows: p ? p.querySelectorAll('.cfdwb-batch-row').length : 0, bars: bars.length, nows: bars.map(b => b.getAttribute('aria-valuenow')), hasId: txt.indexOf('batch-qa-1') >= 0, hasStatus: txt.indexOf('运行中') >= 0, hasPending: txt.indexOf('待批准') >= 0, buttons: p ? p.querySelectorAll('button').length : -1, bad: ['E:/qa_private', 'PRIVATE_'].filter(x => txt.indexOf(x) >= 0) }; })()`);
+  check('batch_progress_panel_renders_readonly', batchInfo.rows === 2 && batchInfo.bars === 2 && batchInfo.nows.indexOf('33') >= 0 && batchInfo.hasId && batchInfo.hasStatus && batchInfo.hasPending && batchInfo.buttons === 0 && batchInfo.bad.length === 0, batchInfo);
   const legacyApi = report.apiRequests.filter((r) => /\/api\/(ansr|arl)/i.test(r.url));
   check('no_legacy_api_requests', legacyApi.length === 0, legacyApi);
 
@@ -381,6 +432,215 @@ async function run() {
   await hover('.cfdwb-brand-name');
   const enFb = await state();
   check('english_fallback_copy', enFb.current === 'fallback:text' && enFb.title.length >= 2 && /CFDAutoPipe/.test(enFb.body), { title: enFb.title, current: enFb.current });
+
+
+  // ===== Independent Chinese / English toggle acceptance =====
+  await ev(`(() => { try { localStorage.removeItem('cfdwb.lang'); } catch (e) {} return true; })()`);
+  await navFresh('host=zh-CN');
+  await waitFor("!!document.querySelector('.cfdwb-batch-panel .cfdwb-batch-row') && document.querySelectorAll('.cfdwb-batch-row').length === 2");
+  await sleep(220);
+  const zhHome = await snapUi();
+  check('language_control_present_and_follows_host_zh',
+    zhHome.control && zhHome.zhText === '中文' && zhHome.enText === 'English' &&
+    zhHome.zhPressed === 'true' && zhHome.enPressed === 'false' && zhHome.current === 'zh' &&
+    zhHome.label === '界面语言' && zhHome.storedLang === null &&
+    zhHome.tabs.join('|').indexOf('运行进度') >= 0 && zhHome.status.indexOf('服务在线') >= 0 &&
+    zhHome.batchTitle === '批量运行进度' && zhHome.batchRows === 2 && zhHome.batchSub.indexOf('只读查看') >= 0,
+    { control: zhHome.control, label: zhHome.label, pressed: [zhHome.zhPressed, zhHome.enPressed], tabs: zhHome.tabs, status: zhHome.status, batchTitle: zhHome.batchTitle, stored: zhHome.storedLang });
+
+  await ev(`window.__QA_SET_HOST_LANG__('en-US')`);
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en' && document.querySelector('.cfdwb-tab').textContent.indexOf('Run progress') >= 0");
+  await sleep(180);
+  const hostEn = await snapUi();
+  check('host_locale_change_followed_without_manual_choice',
+    hostEn.current === 'en' && hostEn.enPressed === 'true' && hostEn.zhPressed === 'false' &&
+    hostEn.storedLang === null && hostEn.label === 'Language' &&
+    hostEn.tabs.join('|').indexOf('Run progress') >= 0 && hostEn.status.indexOf('Service online') >= 0 &&
+    hostEn.placeholder.indexOf('Search study') >= 0 && hostEn.batchTitle === 'Batch run progress',
+    { current: hostEn.current, pressed: [hostEn.zhPressed, hostEn.enPressed], stored: hostEn.storedLang, tabs: hostEn.tabs, status: hostEn.status, placeholder: hostEn.placeholder, batchTitle: hostEn.batchTitle });
+
+  await ev(`(() => { try { localStorage.setItem('cfdwb.lang', 'zh'); } catch (e) {} return true; })()`);
+  await navFresh('lang=en&host=zh-CN');
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en' && !!document.querySelector('.cfdwb-batch-panel .cfdwb-batch-row')");
+  await sleep(220);
+  const urlEn = await snapUi();
+  check('url_lang_overrides_stored_and_host',
+    urlEn.current === 'en' && urlEn.enPressed === 'true' && urlEn.zhPressed === 'false' &&
+    urlEn.storedLang === 'zh' && /[?&]lang=en(&|$)/.test(urlEn.search) && /host=zh-CN/.test(urlEn.search) &&
+    urlEn.tabs.join('|').indexOf('Run progress') >= 0 && urlEn.status.indexOf('Service online') >= 0 &&
+    urlEn.batchTitle === 'Batch run progress',
+    { current: urlEn.current, stored: urlEn.storedLang, search: urlEn.search, tabs: urlEn.tabs, batchTitle: urlEn.batchTitle });
+
+  await clickSel('#cfdwb-lang-zh');
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'zh' && document.querySelector('.cfdwb-tab').textContent.indexOf('运行进度') >= 0");
+  await sleep(200);
+  const toggledZh = await snapUi();
+  check('toggle_switches_ui_persists_and_syncs_explicit_url_lang',
+    toggledZh.current === 'zh' && toggledZh.zhPressed === 'true' && toggledZh.enPressed === 'false' &&
+    toggledZh.storedLang === 'zh' && /[?&]lang=zh(&|$)/.test(toggledZh.search) && /host=zh-CN/.test(toggledZh.search) &&
+    toggledZh.tabs.join('|').indexOf('运行进度') >= 0 && toggledZh.status.indexOf('服务在线') >= 0 &&
+    toggledZh.placeholder.indexOf('搜索研究') >= 0 && toggledZh.batchTitle === '批量运行进度',
+    { current: toggledZh.current, stored: toggledZh.storedLang, search: toggledZh.search, status: toggledZh.status, placeholder: toggledZh.placeholder, batchTitle: toggledZh.batchTitle });
+
+  await ev(`(() => { try { localStorage.setItem('cfdwb.lang', 'en'); } catch (e) {} return true; })()`);
+  await navFresh('host=zh-CN');
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en' && !!document.querySelector('.cfdwb-batch-panel .cfdwb-batch-row')");
+  await sleep(220);
+  const storedEn = await snapUi();
+  check('localstorage_lang_overrides_host_without_url_param',
+    storedEn.current === 'en' && storedEn.enPressed === 'true' && storedEn.storedLang === 'en' &&
+    storedEn.search.indexOf('lang=') < 0 && storedEn.tabs.join('|').indexOf('Run progress') >= 0 &&
+    storedEn.status.indexOf('Service online') >= 0 && storedEn.batchTitle === 'Batch run progress',
+    { current: storedEn.current, stored: storedEn.storedLang, search: storedEn.search, tabs: storedEn.tabs, status: storedEn.status });
+
+  await ev(`(window.__QA_RELOAD_GUARD__ = true, true)`);
+  await send('Page.reload', { ignoreCache: true });
+  await waitFor("!window.__QA_RELOAD_GUARD__ && document.readyState === 'complete' && !!document.querySelector('.cfdwb-root') && !!document.querySelector('.cfdwb-help') && !!document.querySelector('.cfdwb-lang')");
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en' && !!document.querySelector('.cfdwb-batch-panel .cfdwb-batch-row')");
+  await sleep(220);
+  const reloadEn = await snapUi();
+  check('persisted_language_survives_page_reload',
+    reloadEn.current === 'en' && reloadEn.enPressed === 'true' && reloadEn.storedLang === 'en' &&
+    reloadEn.tabs.join('|').indexOf('Run progress') >= 0 && reloadEn.batchTitle === 'Batch run progress' &&
+    reloadEn.status.indexOf('Service online') >= 0 && reloadEn.placeholder.indexOf('Search study') >= 0,
+    { current: reloadEn.current, stored: reloadEn.storedLang, tabs: reloadEn.tabs, batchTitle: reloadEn.batchTitle, placeholder: reloadEn.placeholder });
+
+  await ev(`(() => { try { localStorage.removeItem('cfdwb.lang'); } catch (e) {} return true; })()`);
+  await navFresh('host=zh-CN&emptyBatches=1');
+  await waitFor("!!document.querySelector('.cfdwb-batch-panel') && document.querySelector('.cfdwb-batch-panel').textContent.indexOf('还没有批量运行记录') >= 0");
+  await sleep(200);
+  const zhEmpty = await snapUi();
+  await clickSel('#cfdwb-lang-en');
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en' && document.querySelector('.cfdwb-batch-panel').textContent.indexOf('No batch runs recorded yet') >= 0");
+  await sleep(200);
+  const enEmpty = await snapUi();
+  check('empty_state_switches_language',
+    zhEmpty.batchRows === 0 && zhEmpty.batchTitle === '批量运行进度' &&
+    zhEmpty.batchText.indexOf('还没有批量运行记录') >= 0 && zhEmpty.batchText.indexOf('批量计划或运行状态出现后会在这里只读显示') >= 0 &&
+    enEmpty.current === 'en' && enEmpty.storedLang === 'en' && enEmpty.batchRows === 0 &&
+    enEmpty.batchTitle === 'Batch run progress' &&
+    enEmpty.batchText.indexOf('No batch runs recorded yet') >= 0 &&
+    enEmpty.batchText.indexOf('Batch plans or run progress will appear here read-only once present') >= 0 &&
+    enEmpty.batchText.indexOf('还没有批量运行记录') < 0 && enEmpty.batchText.indexOf('批量计划或运行状态出现后会在这里只读显示') < 0 &&
+    enEmpty.batchSub.indexOf('Read-only view of existing batch plans') >= 0 && enEmpty.status.indexOf('Service online') >= 0,
+    { zh: zhEmpty.batchText.slice(0, 220), en: enEmpty.batchText.slice(0, 260) });
+
+  await ev(`(() => { try { localStorage.removeItem('cfdwb.lang'); } catch (e) {} return true; })()`);
+  await navFresh('host=zh-CN');
+  await waitFor("!!document.querySelector('.cfdwb-batch-panel .cfdwb-batch-row') && document.querySelectorAll('.cfdwb-batch-row').length === 2");
+  await sleep(220);
+  const zhPanel = await snapUi();
+  await hover('#cfdwb-tab-archive');
+  const zhHelp = await state();
+  await clickSel('#cfdwb-lang-en');
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en' && document.querySelector('.cfdwb-batch-title').textContent === 'Batch run progress'");
+  await sleep(220);
+  const enPanel = await snapUi();
+  check('batch_progress_panel_switches_language',
+    zhPanel.batchTitle === '批量运行进度' && zhPanel.batchRows === 2 && zhPanel.batchValues.join(',') === '33,0' &&
+    zhPanel.batchText.indexOf('运行中') >= 0 && zhPanel.batchText.indexOf('待批准（未执行）') >= 0 &&
+    zhPanel.batchText.indexOf('当前项') >= 0 && zhPanel.batchAria.join('|') === '批次进度 batch-qa-1|批次进度 batch-qa-2' &&
+    enPanel.current === 'en' && enPanel.storedLang === 'en' && enPanel.batchRows === 2 && enPanel.batchValues.join(',') === '33,0' &&
+    enPanel.batchTitle === 'Batch run progress' && enPanel.batchSub.indexOf('Read-only view of existing batch plans') >= 0 &&
+    enPanel.batchText.indexOf('Running') >= 0 && enPanel.batchText.indexOf('Awaiting approval (not run)') >= 0 &&
+    enPanel.batchText.indexOf('Completed 1 / 3 (33%)') >= 0 && enPanel.batchText.indexOf('Failed 0') >= 0 &&
+    enPanel.batchText.indexOf('Skipped 0') >= 0 && enPanel.batchText.indexOf('Awaiting approval 2') >= 0 &&
+    enPanel.batchText.indexOf('Current item:') >= 0 && enPanel.batchText.indexOf('Last update:') >= 0 &&
+    enPanel.batchAria.join('|') === 'Batch progress batch-qa-1|Batch progress batch-qa-2' &&
+    ['批量运行进度', '运行中', '待批准（未执行）', '当前项', '最后更新', '完成 1 / 3'].every(x => enPanel.batchText.indexOf(x) < 0) &&
+    enPanel.status.indexOf('Service online') >= 0 && enPanel.tabs.join('|').indexOf('Verification archive') >= 0 &&
+    enPanel.placeholder.indexOf('Search study, case, mesh or job id') >= 0,
+    { zhTitle: zhPanel.batchTitle, zhText: zhPanel.batchText.slice(0, 260), enTitle: enPanel.batchTitle, enText: enPanel.batchText.slice(0, 340), aria: enPanel.batchAria });
+
+  await hover('#cfdwb-tab-archive');
+  const enHelp = await state();
+  check('help_switches_language_with_toggle',
+    zhHelp.current === 'archive' && zhHelp.title.indexOf('验证归档') >= 0 && zhHelp.stateText === '自动跟随' &&
+    enHelp.current === 'archive' && enHelp.title === 'Verification archive and limitations' &&
+    enHelp.body.indexOf('read-only entry') >= 0 && enHelp.stateText === 'Follows pointer' &&
+    enHelp.title.indexOf('验证归档') < 0 && enHelp.body.indexOf('验证归档') < 0,
+    { zhTitle: zhHelp.title, zhState: zhHelp.stateText, enTitle: enHelp.title, enState: enHelp.stateText, enBody: enHelp.body.slice(0, 180) });
+
+  // Open detail in English and verify formula help + chart axis labels, then switch back to Chinese.
+  await ev(`(() => { const b = document.querySelector('.cfdwb-run-card button'); if (b) b.click(); return !!b; })()`);
+  await waitFor("!!document.querySelector('.cfdwb-detail-grid') && !!document.querySelector('.cfdwb-trend-card.t-coef') && !!document.querySelector('.cfdwb-field-chart-box svg text')", 12000);
+  await sleep(280);
+  const axisEn = await ev(`(() => { const box = document.querySelector('.cfdwb-field-chart-box'); if (!box) return null; const texts = Array.from(box.querySelectorAll('svg text')).map(t => (t.textContent || '').trim()); return { present: true, texts, hasTime: texts.indexOf('Physical time t (s)') >= 0, hasZhTime: texts.indexOf('物理时间 t (s)') >= 0, hasLatest: texts.some(t => t.indexOf('Latest:') === 0), polys: box.querySelectorAll('svg polyline').length }; })()`);
+  await hover('.cfdwb-trend-card.t-coef');
+  const enCoef = await state();
+  const detailEnBody = await ev(`((document.querySelector('.cfdwb-root') || {}).textContent || '').replace(/\\s+/g, ' ')`);
+  await clickSel('#cfdwb-lang-zh');
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'zh' && Array.from(document.querySelectorAll('.cfdwb-field-chart-box svg text')).some(t => ((t.textContent || '').trim()) === '物理时间 t (s)')", 6000);
+  await sleep(220);
+  const axisZh = await ev(`(() => { const box = document.querySelector('.cfdwb-field-chart-box'); if (!box) return null; const texts = Array.from(box.querySelectorAll('svg text')).map(t => (t.textContent || '').trim()); return { present: true, texts, hasTime: texts.indexOf('Physical time t (s)') >= 0, hasZhTime: texts.indexOf('物理时间 t (s)') >= 0, hasLatest: texts.some(t => t.indexOf('最新:') === 0) }; })()`);
+  await hover('.cfdwb-trend-card.t-coef');
+  const zhCoef = await state();
+  check('formula_help_and_chart_axis_labels_switch_language',
+    !!axisEn && !!axisZh && axisEn.hasTime && !axisEn.hasZhTime && axisEn.hasLatest && axisEn.polys >= 4 &&
+    axisZh.hasZhTime && !axisZh.hasTime && axisZh.hasLatest &&
+    enCoef.current === 'coefficients' && enCoef.title === 'CD / CL and reference values' &&
+    enCoef.body.indexOf('Drag and lift coefficients') >= 0 && enCoef.frac >= 2 && /CD/.test(enCoef.formulaText) &&
+    enCoef.formulaHtml.indexOf('\\frac') < 0 &&
+    zhCoef.current === 'coefficients' && zhCoef.title === 'CD / CL 与参考值' && zhCoef.frac >= 2 &&
+    zhCoef.body.indexOf('阻力系数与升力系数') >= 0 && /CD/.test(zhCoef.formulaText),
+    { axisEn: axisEn && axisEn.texts.slice(0, 7), axisZh: axisZh && axisZh.texts.slice(0, 7), enTitle: enCoef.title, zhTitle: zhCoef.title, enFrac: enCoef.frac, zhFrac: zhCoef.frac });
+
+  // Keyboard toggle and 390-wide layout.
+  await ev(`(() => { try { localStorage.removeItem('cfdwb.lang'); } catch (e) {} return true; })()`);
+  await navFresh('host=zh-CN');
+  await waitFor("!!document.querySelector('.cfdwb-batch-panel .cfdwb-batch-row')");
+  await sleep(220);
+  await ev(`(() => { const b = document.getElementById('cfdwb-lang-zh'); if (b) b.focus(); return true; })()`);
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: 39 });
+  let keySwitched = false;
+  for (let i = 0; i < 20; i++) {
+    keySwitched = await ev(`document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en'`);
+    if (keySwitched) break;
+    await sleep(60);
+  }
+  if (!keySwitched) {
+    report.notes.push('language ArrowRight CDP key event not handled; using synthetic KeyboardEvent');
+    await ev(`(() => { const b = document.getElementById('cfdwb-lang-zh'); if (b) b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true })); return true; })()`);
+  }
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'en'");
+  await sleep(240);
+  const keyEn = await snapUi();
+  const keyFocus = await ev(`document.activeElement ? document.activeElement.id : ''`);
+  await viewport(390, 844);
+  await ev(`window.scrollTo(0, 0)`);
+  await sleep(260);
+  const mob = await ev(`(() => { const ctl = document.querySelector('.cfdwb-lang'); const bs = ctl ? Array.from(ctl.querySelectorAll('.cfdwb-lang-btn')) : []; const rects = bs.map(b => { const r = b.getBoundingClientRect(); return { id: b.id, left: r.left, right: r.right, w: r.width, h: r.height }; }); const bad = Array.from(document.querySelectorAll('#root *')).filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1); }).map(el => el.className || el.tagName).slice(0, 5); return { vw: window.innerWidth, overflow: document.documentElement.scrollWidth - window.innerWidth, rects, bad }; })()`);
+  await clickSel('#cfdwb-lang-zh');
+  await waitFor("document.querySelector('.cfdwb-lang').getAttribute('data-cfd-lang') === 'zh'");
+  await sleep(240);
+  await ev(`window.scrollTo(0, 0)`);
+  await sleep(180);
+  const mobZh = await snapUi();
+  const mobAfter = await ev(`(() => { const bad = Array.from(document.querySelectorAll('#root *')).filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1); }).map(el => el.className || el.tagName).slice(0, 5); return { vw: window.innerWidth, overflow: document.documentElement.scrollWidth - window.innerWidth, bad }; })()`);
+  check('language_toggle_keyboard_and_390_layout',
+    keyEn.current === 'en' && keyEn.storedLang === 'en' && keyFocus === 'cfdwb-lang-en' &&
+    mob.overflow <= 1 && mob.bad.length === 0 && mob.rects.length === 2 &&
+    mob.rects.every(r => r.left >= -1 && r.right <= mob.vw + 1 && r.w >= 24 && r.h >= 32) &&
+    mobZh.current === 'zh' && mobZh.storedLang === 'zh' && mobZh.tabs.join('|').indexOf('运行进度') >= 0 &&
+    mobAfter.overflow <= 1 && mobAfter.bad.length === 0,
+    { keyCurrent: keyEn.current, keyStored: keyEn.storedLang, keyFocus, mob, mobZh: mobZh.current, mobAfter });
+  await viewport(1360, 900);
+
+  const storage = await ev(`(() => { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); out[k] = localStorage.getItem(k); } } catch (e) { out.__err = String(e); } return out; })()`);
+  const leaks = [];
+  const forbid = ['qa_private', 'PRIVATE_', 'E:/', 'E:\\\\', 'aiagent', 'ansr_sb', '/api/ansr', '/api/arl'];
+  [zhHome, hostEn, urlEn, toggledZh, storedEn, reloadEn, zhEmpty, enEmpty, zhPanel, enPanel, mobZh].forEach((s, i) => {
+    const hay = String(s.bodyText || '');
+    forbid.forEach(m => { if (hay.indexOf(m) >= 0) leaks.push([i, m]); });
+  });
+  const storageJson = JSON.stringify(storage);
+  const storageKeys = Object.keys(storage).sort();
+  const storageSafe = !leaks.length && storage['cfdwb.lang'] === 'zh' &&
+    storageKeys.every(k => k === 'cfdwb.lang' || k === 'cfdwb.appearance') &&
+    forbid.every(m => storageJson.indexOf(m) < 0) && storageJson.indexOf(':/') < 0 &&
+    String(detailEnBody).indexOf('qa_private') < 0 && String(detailEnBody).indexOf('PRIVATE_') < 0;
+  check('language_switch_exposes_no_internal_data', storageSafe, { keys: storageKeys, storage, leaks });
 
   // Every API request from the page must be a local GET.
   const badReq = report.apiRequests.filter((r) => r.method !== 'GET' || r.url.indexOf('127.0.0.1:8765/api/') !== 0);

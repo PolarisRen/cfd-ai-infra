@@ -26,6 +26,7 @@ If you come from a Web, CFD, HPC or AI-assistant background, pick a layer from t
 - [Knowledge-base review checklist](knowledge/REVIEW_CHECKLIST.en.md) (required checks for problem/recipe cards, status upgrade/downgrade conditions, who may review, two-person review, conflicts of interest, retraction)
 - [Community problem library](knowledge/problems/README.md) (Chinese; what the problem is: `knowledge/problems/cards/*.yaml`)
 - [Community recipe/solution library](knowledge/recipes/README.md) (Chinese; how to solve it: `knowledge/recipes/cards/*.yaml`, multiple recipes per problem are allowed)
+- [Report language style guide](docs/REPORT_STYLE_GUIDE.en.md) (plain-language rules, status vocabulary and prohibited wording for reports, README files and UI text; [中文](docs/REPORT_STYLE_GUIDE.md))
 
 ## Shortest path
 

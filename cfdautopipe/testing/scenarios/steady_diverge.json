@@ -1,0 +1,33 @@
+{
+  "scenario": "steady_diverge",
+  "description": "Divergent solve: residuals rebound and the transcript reports divergence.",
+  "seed": 7,
+  "residual_curve": "diverge",
+  "residuals": {
+    "equations": ["continuity", "x-velocity", "y-velocity", "z-velocity"],
+    "start": 0.1,
+    "end": 1e+06
+  },
+  "convergence": {
+    "converged": false,
+    "marker": false,
+    "residual_target": 0.0001
+  },
+  "forces": {
+    "CL": 0.0,
+    "CD": 0.0,
+    "net_total": [0.0, 0.0, 0.0]
+  },
+  "yplus": {
+    "max": 0.0,
+    "avg": 0.0
+  },
+  "transient": null,
+  "timing": {
+    "per_iteration_ms": 0
+  },
+  "events": [
+    {"type": "divergence", "at_iteration_fraction": 0.5, "message": "divergence detected"}
+  ],
+  "result_files": []
+}

@@ -3,7 +3,7 @@
 [English](REVIEW_CHECKLIST.en.md) | [简体中文](REVIEW_CHECKLIST.md)
 
 > 适用对象：领域评审志愿者、证据/许可复核者、仓库维护者，以及准备提 PR 的贡献者（可先自查）。
-> 配套阅读：[5 分钟贡献走查](../docs/快速开始_贡献问题与配方.md)、[贡献指南](../docs/贡献指南_问题与解法.md)、[问题库](problems/README.md)、[配方库](recipes/README.md)、[引用政策](CITATION_POLICY.md)。
+> 配套阅读：[5 分钟贡献走查](../docs/快速开始_贡献问题与配方.md)、[贡献指南](../docs/贡献指南_问题与解法.md)、[问题库](problems/README.md)、[配方库](recipes/README.md)、[引用政策](CITATION_POLICY.md)、[报告语言规范](../docs/REPORT_STYLE_GUIDE.md)（英文版 [Report style guide](../docs/REPORT_STYLE_GUIDE.en.md)）。
 >
 > **边界**：`scripts/validate_problem_library.py --ci` 与 `tests/test_problem_library.py` 只做离线程序一致性/公开卫生检查（schema、状态/日期/证据门槛、目录一致、双向关联、失效链接、本机路径/明显凭据/大二进制等）。**自动通过不等于领域审查通过**；物理正确性、引用是否真的支持该表述、验收口径与利益冲突必须由人核对。
 >
@@ -43,7 +43,7 @@
 |---|---|---|
 | R1 | **solver / 方法 / 实现状态** | `solver` 与 `approach_type` 一致：solver 名称与版本（或“解析/文献方法/后处理”）、是否本库实现、是否只整理外部方法；仅想法写 `proposed`，未运行不得暗示有结果。 |
 | R2 | **方法与模型** | `method_summary`/`model_and_turbulence`/`mesh_and_geometry` 写清控制方程/模型、湍流/转捩/壁面处理、可压缩性、网格/几何处理与域要求；只贴自己的摘要或公开链接，不粘贴私有设置或未授权原文。 |
-| R3 | **数值设置与后处理** | `numerical_settings` 写清时间步、内迭代、离散格式、求解器/收敛门控、预算（或明确未运行/待确认）；`postprocessing` 写清目标量提取、统计窗口、拟合/FFT/平均方式与不确定度；不得把未经验证的数值称为“推荐值/阈值”。 |
+| R3 | **数值设置与后处理** | `numerical_settings` 写清时间步、内迭代、离散格式、求解器/收敛检查、预算（或明确未运行/待确认）；`postprocessing` 写清目标量提取、统计窗口、拟合/FFT/平均方式与不确定度；不得把未经验证的数值称为“推荐值/阈值”。 |
 | R4 | **验证证据真实性** | `validation_evidence` 每项 `kind/ref/note` 真实：`case_record` 指向 `cases/catalog.yaml` 存在的 case（并写出该 case 实际状态）；`literature_evidence` 指向真实 EV-ID；`snapshot`/`result_json`/`report` 指向仓库允许公开目录中实际存在且冻结的文件；`reasoning` 只是推理、不能单独支撑验收。禁止私有运行目录、已忽略路径、本机路径或编造证据。 |
 | R5 | **状态与验收不吹** | `proposed`=只有想法；`draft`=方法已记但未复现/未验收；`diagnostic_only`=跑过但未收敛/未周期饱和/未过预设验收（至少一条非 `none` 证据并写清原因）；`reviewed`=方法/设置已评审（不代表验收）；`verified`=预设 acceptance/tolerance 通过、证据冻结、审查完成。**未满足不得写 `verified`**；文献方法/诊断试算不得冒充验收。 |
 | R6 | **局限与已知坑** | `limitations`/`known_pitfalls` 说明适用范围、不适用场景、网格/域/时间步/预算限制、符号或监测器口径、失败尝试；诊断/未收敛原因不能省略。 |

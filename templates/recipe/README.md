@@ -7,7 +7,7 @@
 3. 在 [knowledge/recipes/catalog.yaml](../../knowledge/recipes/catalog.yaml) 的 `recipes:` 登记同一 `id`、标题、状态、`status_label`、`problem_ids`、`approach_type`、`solver`、摘要、`file`、关联引用与 `updated`；catalog 与卡片一致（校验器核对 `id`/`title`/`status`/`problem_ids`/`approach_type`/`solver`/`summary`/`related_evidence`/`related_cases`/`updated`）。
 4. 字段必查（模板保留 schema 全部必填键；**不要改字段名/删字段**；如确需新增字段，先同步 `schema/recipe.schema.json`、`cfdautopipe/problem_library.py`、`tests/test_problem_library.py` 与评审）：
    - **solver / 方法 / 实现状态**：`approach_type`、`solver`、`title`、`summary`、`method_summary`；写清是否本库实现、仅想法/未运行写 `proposed` 或明确“未运行/待确认”。
-   - **模型、网格与数值设置**：`mesh_and_geometry`、`model_and_turbulence`、`numerical_settings`（时间步/内迭代/离散格式/求解器/收敛门控/预算，不写未经验证的推荐值）。
+   - **模型、网格与数值设置**：`mesh_and_geometry`、`model_and_turbulence`、`numerical_settings`（时间步/内迭代/离散格式/求解器/收敛检查/预算，不写未经验证的推荐值）。
    - **后处理与目标量**：`postprocessing`（时程/统计窗口/拟合/FFT/不确定度，区分 rms 与振幅）。
    - **验证证据与状态**：`status`、`status_reason`、`validation_evidence`（`kind`: `case_record|snapshot|result_json|report|literature_evidence|reasoning|none`；`ref` 必须真实存在，禁止私有运行路径）。**未通过预设验收不得写 `verified`**；跑过但未收敛/未饱和写 `diagnostic_only` 且至少一条非 `none` 的真实证据并写清原因。
    - **局限与复现信息**：`limitations`、`known_pitfalls` 写清适用范围、不适用场景、网格/时间步/预算限制、失败教训；在 `method_summary`/`mesh_and_geometry`/`numerical_settings`/`postprocessing` 中给出复现所需关键设置与公共链接；不能公开的写缺口，不贴私有文件/本机路径。

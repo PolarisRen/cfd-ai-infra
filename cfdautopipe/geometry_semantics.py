@@ -284,6 +284,10 @@ def load_geometry(
             fmt = "points"
         else:
             fmt = "surface"
+    if fmt not in ("h5", "surface", "stl", "mesh", "points", "point", "pointcloud"):
+        raise GeometryInputError(f"unsupported format {fmt!r}")
+    if not path.is_file():
+        raise FileNotFoundError(f"input file not found: {path}")
     if fmt == "h5":
         return read_flight_h5_surface(path, zone_name=h5_zone, units=units)
     if fmt in ("surface", "stl", "mesh"):

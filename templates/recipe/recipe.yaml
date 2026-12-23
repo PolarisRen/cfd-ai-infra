@@ -15,7 +15,7 @@ summary: 一句话说明适用场景与当前验证状态（未验证就直说�
 method_summary: 方法/方程/算法步骤（自己的摘要；不贴未授权原文）。
 mesh_and_geometry: 网格/几何处理/域大小/网格无关性要求；未做/未验证写清楚。
 model_and_turbulence: 物理模型/湍流/转捩/壁面处理/可压缩性/多相；未知写“待确认”。
-numerical_settings: 时间步/内迭代/离散格式/求解器/预算或收敛门控；不要写未验证的推荐值。
+numerical_settings: 时间步/内迭代/离散格式/求解器/预算或收敛检查；不要写未验证的推荐值。
 postprocessing: 如何从结果提取目标量（时程/统计窗口/拟合/不确定度）。
 validation_evidence: []        # [{kind, ref, note}]；kind: case_record|snapshot|result_json|report|literature_evidence|reasoning|none
                                 # verified 需 reviewed_by/at + 已验收 case_record 或 cases/ knowledge/ 下实际存在的冻结证据

@@ -249,6 +249,9 @@ class _CalculatorCase(unittest.TestCase):
 class ArtifactAndApiTests(_CalculatorCase):
     def test_module_artifact_hash_and_bytes(self) -> None:
         raw = MODULE_PATH.read_bytes()
+        # Compare against canonical LF bytes so a Windows CRLF checkout does
+        # not change the hash of the same source file.
+        raw = raw.replace(b"\r\n", b"\n")
         self.assertEqual(len(raw), EXPECTED_MODULE_BYTES)
         self.assertEqual(hashlib.sha256(raw).hexdigest(), EXPECTED_MODULE_SHA256)
         text = raw.decode("utf-8")

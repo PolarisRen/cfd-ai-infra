@@ -15,6 +15,28 @@ from cfdautopipe.service.common import _num  # noqa: F401
 from cfdautopipe.service.artifacts import *  # noqa: F401,F403
 
 
+def _inherit_backend(src: SimulationConfig, dst: SimulationConfig) -> SimulationConfig:
+    """Keep the resolved backend selection on cloned configs."""
+    for attr in ("_cfa_solver_backend", "_cfa_fake_scenario"):
+        if hasattr(src, attr):
+            try:
+                setattr(dst, attr, getattr(src, attr))
+            except Exception:  # noqa: BLE001
+                pass
+    return dst
+
+
+def _import_geometry_for(cfg: SimulationConfig) -> Dict[str, Any]:
+    """Call the geometry importer without breaking 3-arg test doubles."""
+    from cfdautopipe import fluent_mesh
+    from cfdautopipe import solver_backend as _sb
+
+    args = (cfg.geometry.file, cfg.geometry.units, cfg.solve.parallel or 4)
+    if _sb.is_fake_selected(cfg):
+        return fluent_mesh.import_geometry(*args, cfg=cfg)
+    return fluent_mesh.import_geometry(*args)
+
+
 def _tag_engine(rep: Dict[str, Any], engine: str) -> Dict[str, Any]:
     """Copy a meshing report and stamp the engine that actually ran."""
     out = dict(rep)
@@ -50,12 +72,25 @@ def run_prime_mesh(cfg: SimulationConfig, *,
     surface band (fail-closed on timeout).
     """
     from cfdautopipe import prime_mesh
+    from cfdautopipe import solver_backend as _sb
 
     if not cfg.geometry.file:
         return _tag_engine(
             {"success": False, "message": "no geometry file configured",
              "files": []}, "ansys-meshing")
     out_mesh = Path(cfg.output_dir) / f"{cfg.name}.msh"
+    if _sb.is_fake_selected(cfg):
+        from cfdautopipe.testing import fake_mesher
+
+        rep = fake_mesher.mesh_geometry(
+            cfg.geometry.file, str(out_mesh), cfg=cfg,
+            on_progress=on_progress, target_size=cfg.mesh.target_size,
+            boundary_layers=cfg.mesh.inflation_layers,
+            zone_names=list((cfg.boundary.boundaries or {}).keys()),
+            units=cfg.geometry.units)
+        rep["engine_used"] = "ansys-meshing"
+        rep["simulated"] = True
+        return _tag_engine(rep, "ansys-meshing")
     try:
         stage_timeout = float(cfg.mesh.stage_timeout_sec)
     except (TypeError, ValueError):
@@ -89,6 +124,7 @@ def run_fluent_mesh(cfg: SimulationConfig,
     forwarded to the generate step for segmented sizing.
     """
     from cfdautopipe import fluent_mesh
+    from cfdautopipe import solver_backend as _sb
 
     if not cfg.geometry.file:
         return _tag_engine(
@@ -97,6 +133,28 @@ def run_fluent_mesh(cfg: SimulationConfig,
     out_mesh = Path(cfg.output_dir) / f"{cfg.name}.msh"
     out_case = Path(cfg.output_dir) / f"{cfg.name}.cas"
     size = target_size if target_size is not None else cfg.mesh.target_size
+    if _sb.is_fake_selected(cfg):
+        from cfdautopipe.testing import fake_mesher
+
+        rep = _tag_engine(
+            fake_mesher.mesh_geometry(
+                cfg.geometry.file, str(out_mesh), str(out_case), cfg=cfg,
+                on_progress=on_progress, target_size=size,
+                boundary_layers=cfg.mesh.inflation_layers,
+                sizing_plan=sizing_plan,
+                zone_names=list((cfg.boundary.boundaries or {}).keys()),
+                units=cfg.geometry.units),
+            "fluent-meshing")
+        rep["simulated"] = True
+        if sizing_plan:
+            rep["size_source"] = "sizing-plan"
+        elif size:
+            rep["size_source"] = "config-explicit-global"
+            rep.setdefault("warnings", []).append(
+                "尺寸来源：GUI 显式值，作为全域 MaxSize（未走决策链 plan）")
+        else:
+            rep["size_source"] = "default"
+        return rep
     rep = _tag_engine(
         fluent_mesh.mesh_geometry(
             cfg.geometry.file, str(out_mesh), str(out_case),
@@ -181,6 +239,8 @@ def _persist_mesh_record(cfg: SimulationConfig, rep: Dict[str, Any],
         "files": [str(f) for f in (rep.get("files") or [])],
         "workflow_json": wf,
     }
+    if rep.get("simulated"):
+        record["simulated"] = True
     hist = ""
     try:
         hist = history.append_record(record)
@@ -211,6 +271,7 @@ def run_mesh(cfg: SimulationConfig,
     workflow JSON snapshot is written and a JSONL history record is appended.
     """
     from cfdautopipe import fluent_mesh, mesh_advisor, prime_mesh
+    from cfdautopipe import solver_backend as _sb
 
     blocked = _guard_output(cfg)
     if blocked:
@@ -225,13 +286,19 @@ def run_mesh(cfg: SimulationConfig,
     from cfdautopipe.config import SimulationConfig
     from cfdautopipe.service import to_config_dict
 
-    rcfg = SimulationConfig.from_dict(to_config_dict(cfg))
+    rcfg = _inherit_backend(cfg, SimulationConfig.from_dict(to_config_dict(cfg)))
     rcfg.mesh.inflation_layers = bl_layers
     _none = {"success": False, "files": [], "engine_used": None,
              "message": "no meshing engine available: install "
                         "ansys-fluent-core (watertight) or ansys-meshing-prime"}
 
-    if engine == "fluent-meshing":
+    if _sb.is_fake_selected(cfg):
+        if engine == "ansys-meshing":
+            rep = run_prime_mesh(rcfg, on_progress=on_progress)
+        else:
+            rep = run_fluent_mesh(rcfg, on_progress=on_progress)
+        rep["simulated"] = True
+    elif engine == "fluent-meshing":
         rep = run_fluent_mesh(rcfg, on_progress=on_progress)
     elif engine == "ansys-meshing":
         rep = run_prime_mesh(rcfg, on_progress=on_progress)
@@ -290,11 +357,11 @@ def recommend_mesh(cfg: SimulationConfig, *,
     (both call :func:`mesh_advisor.recommend_sizing`).
     """
     from cfdautopipe import fluent_mesh, mesh_advisor
+    from cfdautopipe import solver_backend as _sb
 
     if not cfg.geometry.file:
         return {"success": False, "message": "no geometry file configured"}
-    imp = fluent_mesh.import_geometry(cfg.geometry.file, cfg.geometry.units,
-                                      cfg.solve.parallel or 4)
+    imp = _import_geometry_for(cfg)
     if not imp.get("success"):
         return {"success": False, "message": imp.get("message"), "import": imp}
     if target_y_plus is None:
@@ -332,10 +399,11 @@ def run_mesh_chain(cfg: SimulationConfig, *,
     farfield size is left alone.
 
     ``body_name_expr`` selects the body zones for local sizing; when ``None``
-    the config value (``cfg.mesh.body_name_expr``, default ``"*"``) is used, so
+                       the config value (``cfg.mesh.body_name_expr``, default ``"*"``) is used, so
     callers need not thread it through.
     """
     from cfdautopipe import fluent_mesh, mesh_advisor
+    from cfdautopipe import solver_backend as _sb
 
     blocked = _guard_output(cfg)
     if blocked:
@@ -356,8 +424,7 @@ def run_mesh_chain(cfg: SimulationConfig, *,
     except Exception as exc:  # noqa: BLE001
         logger.info("env snapshot skipped: %s", exc)
 
-    imp = fluent_mesh.import_geometry(cfg.geometry.file, cfg.geometry.units,
-                                      cfg.solve.parallel or 4)
+    imp = _import_geometry_for(cfg)
     if not imp.get("success"):
         # three-part failure: stage + kind + next step (see item P1)
         stage = imp.get("failure_stage") or "import"
@@ -470,7 +537,8 @@ def run_mesh_chain(cfg: SimulationConfig, *,
         fh_m = plan_bl.get("first_height")
         fh_units = (_first_height_in_units(fh_m, rec_units)
                     if fh_m is not None else None)
-        pcfg = SimulationConfig.from_dict(to_config_dict(cfg))
+        pcfg = _inherit_backend(
+            cfg, SimulationConfig.from_dict(to_config_dict(cfg)))
         # (a)+fail-visible: Prime's surface has ONLY a global constant_size
         # (subset/scoped sizes are ignored - probe §16.1m). Feed the GLOBAL
         # domain size, never the (fine) body size - that was the 600s death.
@@ -653,6 +721,8 @@ def run_mesh_chain(cfg: SimulationConfig, *,
             rep["quality_metrics"] = quality_metrics
         if quality_error:
             rep["quality_error"] = quality_error
+    if _sb.is_fake_selected(cfg):
+        rep["simulated"] = True
     return _persist_mesh_record(cfg, rep, "mesh_chain")
 
 

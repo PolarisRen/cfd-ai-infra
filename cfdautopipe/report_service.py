@@ -276,6 +276,9 @@ def export_report_files(
     *,
     plan: Any = None,
     stability_result: Any = None,
+    saturation: Any = None,
+    saturation_stats: Any = None,
+    saturation_evidence: Any = None,
     output: Any = None,
     output_path: Any = None,
     manifest: Any = None,
@@ -328,6 +331,8 @@ def export_report_files(
             manifest = manifest_path
         return _export_report_files_impl(
             snapshots, plan=plan, stability_result=stability_result,
+            saturation=saturation, saturation_stats=saturation_stats,
+            saturation_evidence=saturation_evidence,
             output=output, manifest=manifest, output_dir=output_dir,
             run_dir=run_dir, write_manifest=write_manifest, exporter=exporter,
             lang=requested_language, context_case_id=context_case_id,
@@ -349,6 +354,9 @@ def _export_report_files_impl(
     *,
     plan: Any,
     stability_result: Any,
+    saturation: Any,
+    saturation_stats: Any,
+    saturation_evidence: Any,
     output: Any,
     manifest: Any,
     output_dir: Any,
@@ -393,6 +401,8 @@ def _export_report_files_impl(
     try:
         ctx = _rc.build_report_context(
             entries, plan=plan, stability_result=stability_result,
+            saturation=saturation, saturation_stats=saturation_stats,
+            saturation_evidence=saturation_evidence,
             aggregates=aggregates, snapshot_errors=snapshot_errors,
             generated_at=generated_at, lang=lang,
             context_case_id=context_case_id)

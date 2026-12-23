@@ -52,7 +52,7 @@ recipes:
     status_label: 草稿（方法已记，未验收）
     problem_ids: [suboff-added-mass-3d]
     approach_type: cfd_solver
-    solver: "Simcenter STAR-CCM+（重叠/trimmed 网格 + 规定 PMM 运动；版本与细节待公开确认）"
+    solver: "Simcenter STAR-CCM+ 2306（基线；重叠/trimmed 网格 + 规定 PMM 运动；具体案例/许可细节待确认）"
     summary: "外部求解器思路：重叠网格 + PMM 规定简谐运动，力/力矩时程经谐波拟合提取附加质量；暂无公开数据/结果。"
     file: knowledge/recipes/cards/suboff-added-mass-3d-starccm-pmm.yaml
     related_evidence: []

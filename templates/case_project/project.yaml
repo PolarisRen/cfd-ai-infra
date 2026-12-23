@@ -42,7 +42,7 @@ validation:
     approved_by: ""
     approved_at: null
     note: ""
-  capabilities:                    # 先做 capability gap 评估，再决定是否能走通用链路
+  capabilities:                    # 先做 capability gap 评估，再决定是否能走通用流程
     moving_body: false
     dynamic_mesh: false
     added_mass: false

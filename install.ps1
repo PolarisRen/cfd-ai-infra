@@ -34,7 +34,7 @@
 
 .NOTES
   Compatible with Windows PowerShell 5.1 and PowerShell 7+.
-  See INSTALL.md for prerequisites and troubleshooting.
+  See INSTALL.en.md for prerequisites and troubleshooting.
 #>
 [CmdletBinding()]
 param(
@@ -261,7 +261,8 @@ try {
         Write-Info "Next steps after installation:"
         Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe detect"
         Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe dry-run examples\pipe_flow.yaml"
-        Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe gui"
+        Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe --help"
+        Write-Host "  .\.venv\Scripts\python.exe -m webui.app  (or .\webui\run.cmd)"
         Write-Host "  (MCP server entry point: cfdautopipe-mcp, installed with the mcp extra)"
         Write-Info "Dry run complete. Nothing was changed."
         $exitCode = 0
@@ -279,7 +280,7 @@ try {
             try {
                 Invoke-Native "Upgrading pip inside .venv" $venvPython $pipUpgradeArgs
             } catch {
-                Fail ("pip upgrade failed: {0} Check network/proxy/PyPI access, or re-run with -NoUpgradePip. See INSTALL.md (Troubleshooting)." -f $_.Exception.Message)
+                Fail ("pip upgrade failed: {0} Check network/proxy/PyPI access, or re-run with -NoUpgradePip. See INSTALL.en.md (Troubleshooting)." -f $_.Exception.Message)
             }
         }
 
@@ -290,7 +291,7 @@ try {
             if ($WithAnsys -or $All) {
                 $extraHint = ' ANSYS extras also need a compatible Python version and network access; if they fail, retry with -CoreOnly or without -WithAnsys.'
             }
-            Fail ("Package installation failed: {0} Check network/proxy/PyPI mirror settings.{1} See INSTALL.md (Troubleshooting)." -f $_.Exception.Message, $extraHint)
+            Fail ("Package installation failed: {0} Check network/proxy/PyPI mirror settings.{1} See INSTALL.en.md (Troubleshooting)." -f $_.Exception.Message, $extraHint)
         }
 
         try {
@@ -300,7 +301,7 @@ try {
             Fail ("Could not run 'cfdautopipe --version': {0}" -f $_.Exception.Message)
         }
         if ($versionCode -ne 0) {
-            Fail ("Installed, but 'cfdautopipe --version' failed (exit code {0}). Inspect the output above and see INSTALL.md." -f $versionCode)
+            Fail ("Installed, but 'cfdautopipe --version' failed (exit code {0}). Inspect the output above and see INSTALL.en.md." -f $versionCode)
         }
         Write-Info ("Version check: " + (([string]($versionOutput)) -join ' '))
 
@@ -321,20 +322,21 @@ try {
         Write-Host "Next steps (read-only/offline by default):"
         Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe detect"
         Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe dry-run examples\pipe_flow.yaml"
-        Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe gui"
+        Write-Host "  .\.venv\Scripts\python.exe -m cfdautopipe --help"
+        Write-Host "  .\.venv\Scripts\python.exe -m webui.app  (or .\webui\run.cmd)"
         Write-Host "  MCP server entry point: .\.venv\Scripts\cfdautopipe-mcp.exe (mcp extra installed by default)"
         Write-Host "  Optional offline test suite: .\.venv\Scripts\python.exe -u scripts\run_all_tests.py"
         Write-Host ""
         Write-Host "No solver was started and no run was approved. Real meshing/solving still requires"
         Write-Host "explicit user approval and a separately licensed local ANSYS installation."
         Write-Host "The optional DSH host adapter under integrations\ is not installed or configured by this script."
-        Write-Host "Docs: INSTALL.md (English) / INSTALL.zh-CN.md (简体中文)"
+        Write-Host "Docs: INSTALL.md (简体中文) / INSTALL.en.md (English)"
         $exitCode = 0
     }
 } catch {
     Write-Host ""
     Write-Host ("[ERROR] " + $_.Exception.Message) -ForegroundColor Red
-    Write-Host "Hint: see INSTALL.md (Troubleshooting) or INSTALL.zh-CN.md."
+    Write-Host "Hint: see INSTALL.en.md (English, Troubleshooting) or INSTALL.md (简体中文)."
     Write-Host "No solver was started. Nothing outside the project .venv was changed by this installer."
     $exitCode = 1
 } finally {

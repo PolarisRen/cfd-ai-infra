@@ -296,7 +296,7 @@ def assess_steady(residuals: Mapping[str, Sequence[float]],
                        _reg_evidence(ev))
 
     if ev.get("plateau_candidate"):
-        reasons.append("plateau: 残差平台但未达阈值判据（v1 仅告警，不判定）")
+        reasons.append("plateau: 残差平台但未达阈值判据（v1 仅警告，不判定）")
     ev.update({"state": STATE_CONVERGED, "severity": SEV_OK})
     return Verdict(STATE_CONVERGED, source, SEV_OK, reasons, _reg_evidence(ev))
 

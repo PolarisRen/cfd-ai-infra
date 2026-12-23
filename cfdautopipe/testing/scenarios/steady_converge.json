@@ -1,0 +1,35 @@
+{
+  "scenario": "steady_converge",
+  "description": "Steady convergence: residuals decay monotonically below target, forces/moments/y+ valid.",
+  "seed": 42,
+  "residual_curve": "monotonic_decay",
+  "residuals": {
+    "equations": ["continuity", "x-velocity", "y-velocity", "z-velocity"],
+    "start": 1.0,
+    "end": 1e-05
+  },
+  "convergence": {
+    "converged": true,
+    "marker": true,
+    "residual_target": 0.0001
+  },
+  "forces": {
+    "CL": 0.352,
+    "CD": 0.0412,
+    "net_total": [0.0412, 0.352, 0.0]
+  },
+  "moments": {
+    "net_total_moment": [0.0, 0.0, 0.0123],
+    "net_total_moment_coeff": [0.0, 0.0, -0.05]
+  },
+  "yplus": {
+    "max": 35.2,
+    "avg": 18.7
+  },
+  "transient": null,
+  "timing": {
+    "per_iteration_ms": 0
+  },
+  "events": [],
+  "result_files": ["case.cas.h5", "data.dat.h5"]
+}

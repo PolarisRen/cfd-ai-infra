@@ -4,7 +4,7 @@ title: "二维 Re=100 圆柱：ANSYS Fluent 层流瞬态有限体积（本地诊
 status: diagnostic_only
 status_reason: >-
   本地已有 2D Fluent 试算（600 步、dt=0.05 s）返回 success，但 converged=false、CL 仍起振未达周期饱和；
-  后续饱和续算未收口。按定义只能 diagnostic_only，只可用于设置/起振诊断，不是已验证配方。
+  后续饱和续算尚未完成。按定义只能 diagnostic_only，只可用于设置/起振诊断，不是已验证配方。
 problem_ids: [cylinder-re100-2d]
 approach_type: cfd_solver
 solver: "ANSYS Fluent 2025 R1（pressure-based, laminar, transient, PISO）"
@@ -15,7 +15,7 @@ method_summary: >-
   （约 5 个 St≈0.165 的预期周期），尚未达到可验收的统计稳态。
 mesh_and_geometry: >-
   Fluent Meshing 2D fine mesh：125,356 三角形，最小正交质量约 0.662；圆柱 D=1 m；
-  域尺寸与侧/出口边界以入口 YAML 为准；网格/域/时间步敏感性尚未收口。
+  域尺寸与侧/出口边界以入口 YAML 为准；网格/域/时间步敏感性尚未完成。
 model_and_turbulence: "层流（无湍流模型）、不可压、瞬态；能量关闭。"
 numerical_settings: >-
   pressure-based；transient；PISO；二阶瞬态格式；dt=0.05 s；试算 600 时间步、每步 20 内迭代；

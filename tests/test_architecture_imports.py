@@ -41,6 +41,7 @@ MCP_ALLOWED_TOOLS = {
     "get_platform_capabilities", "estimate_boundary_layer_yplus",
     "describe_yplus_inputs", "get_arl4929_reference",
     "plan_arl4929_validation", "get_cfd_workflow_guide",
+    "get_batch_progress",
 }
 
 
@@ -113,7 +114,7 @@ if __name__ == "__main__":
     test_no_banned_imports_in_runtime_code()
     print("ok  runtime imports clean")
     test_mcp_surface_is_thin()
-    print("ok  MCP surface is the 14-tool thin set")
+    print("ok  MCP surface is the 15-tool thin set")
     test_pyproject_has_no_llm_extra_or_openai_dependency()
     print("ok  no openai/llm extra")
     print("all architecture import guards passed")

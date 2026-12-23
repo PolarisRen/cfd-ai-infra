@@ -411,7 +411,14 @@ def _snapshot_summary(snap: Mapping[str, Any]) -> Dict[str, Any]:
         "direction_source": _json_copy(physics.get("direction_source")),
         "raw": _json_copy(physics),
     }
+    prov = snap.get("provenance") if isinstance(snap.get("provenance"), Mapping) else {}
+    simulated = bool(snap.get("simulated") is True or prov.get("simulated") is True)
+    simulated_backend = "fake" if simulated else None
+    simulated_scenario = (snap.get("scenario") or prov.get("scenario")) if simulated else None
     case = {
+        "simulated": simulated,
+        "backend": simulated_backend,
+        "scenario": _json_copy(simulated_scenario),
         "run": obj("run"),
         "conditions": conditions,
         "planned_conditions": None,
@@ -454,6 +461,17 @@ def _snapshot_status(snap: Mapping[str, Any], case_id: Optional[str], issues: Li
     quality = snap.get("quality") if isinstance(snap.get("quality"), Mapping) else {}
     conv = snap.get("convergence") if isinstance(snap.get("convergence"), Mapping) else {}
     statuses: List[str] = []
+    prov = snap.get("provenance") if isinstance(snap.get("provenance"), Mapping) else {}
+    simulated = bool(snap.get("simulated") is True or prov.get("simulated") is True)
+    simulated_scenario = snap.get("scenario") or prov.get("scenario")
+    if simulated:
+        issues.append(_issue(
+            "simulated_run",
+            "模拟运行（非真实求解）：backend=fake"
+            + (f" scenario={simulated_scenario}" if simulated_scenario else "")
+            + "；结果仅用于开发/测试，不可作为验证结果",
+            severity="warning", source="snapshot", case_id=case_id))
+        statuses.append("WARN")
     raw_status = quality.get("status")
     run_status = run.get("status")
     converged = snap.get("converged")
@@ -696,6 +714,9 @@ def build_report_context(
     *,
     plan: Any = None,
     stability_result: Any = None,
+    saturation: Any = None,
+    saturation_stats: Any = None,
+    saturation_evidence: Any = None,
     aggregates: Any = None,
     snapshot_errors: Any = None,
     generated_at: Optional[str] = None,
@@ -725,6 +746,12 @@ def build_report_context(
                 plan = options.get("plan")
             if stability_result is None:
                 stability_result = options.get("stability_result")
+            if saturation is None:
+                saturation = options.get("saturation")
+            if saturation_stats is None:
+                saturation_stats = options.get("saturation_stats")
+            if saturation_evidence is None:
+                saturation_evidence = options.get("saturation_evidence")
             if aggregates is None:
                 aggregates = options.get("aggregates")
             if snapshot_errors is None:
@@ -844,6 +871,22 @@ def build_report_context(
                                  severity="warning", source="aggregates"))
 
     # ----- plan cases and matching --------------------------------------
+    # ----- inputs: saturation statistics (optional; old contexts unchanged) -
+    saturation_supplied = any(x is not None for x in (saturation, saturation_stats, saturation_evidence))
+    saturation_block: Optional[Dict[str, Any]] = None
+    saturation_sources: List[Dict[str, Any]] = []
+    if saturation_supplied:
+        from cfdautopipe import report_saturation as _rsat
+        _sat_snapshot = None
+        if len(valid_snapshots) == 1:
+            _sat_entry = valid_snapshots[0]
+            _sat_path = (_sat_entry.get("source") or {}).get("path")
+            _sat_snapshot = _sat_path if _sat_path else _sat_entry["snapshot"]
+        saturation_block = _rsat.normalize_saturation(
+            saturation, stats=saturation_stats, evidence=saturation_evidence,
+            snapshot=_sat_snapshot)
+        saturation_sources = [s for s in saturation_block.get("sources", []) if isinstance(s, Mapping)]
+
     plan_cases: List[Dict[str, Any]] = []
     if plan_obj is not None and isinstance(plan_obj.get("cases"), list):
         for pc in plan_obj["cases"]:
@@ -945,6 +988,9 @@ def build_report_context(
             "input": {},
             "solver": {},
             "legacy_flat": False,
+            "simulated": False,
+            "backend": None,
+            "scenario": None,
             "snapshot_schema_version": None,
             "analysis_type": None,
             "issues": [],
@@ -1299,6 +1345,12 @@ def build_report_context(
         return {"id": cid, "status": _status_or(status, "NOT_RUN"), "message": message, "source": "report_context"}
 
     checks: List[Dict[str, Any]] = []
+    if saturation_block is not None:
+        checks.append(_context_check(
+            "saturation", _status_or(saturation_block.get("status"), "NOT_RUN"),
+            f"saturation statistics report status={saturation_block.get('status')}; "
+            f"validation_grade={saturation_block.get('validation_grade')} "
+            f"(report layer only; missing fields: {len(saturation_block.get('missing_fields') or [])})"))
     # per-case snapshot quality checks (from snapshot quality.checks)
     for case in case_entries:
         q = case.get("quality") if isinstance(case.get("quality"), Mapping) else {}
@@ -1360,6 +1412,8 @@ def build_report_context(
     elif not case_entries and derived_overall == "NOT_RUN" and not warning_issues:
         context_status = "NOT_RUN"
     elif warning_issues or any(s in ("WARN", "NOT_RUN") for s in case_statuses) or derived_overall in ("WARN", "NOT_RUN"):
+        context_status = "WARN"
+    elif saturation_block is not None and saturation_block.get("status") != "PASS":
         context_status = "WARN"
     elif case_entries and all(s == "PASS" for s in case_statuses) and derived_overall == "PASS":
         context_status = "PASS"
@@ -1733,7 +1787,8 @@ def build_report_context(
         "generated_at": generated_at or now_iso(),
         "source_files": sorted({str(s.get("path")) for s in sources_snapshots if s.get("path")}
                                | ({str(plan_source.get("path"))} if isinstance(plan_source, Mapping) and plan_source.get("path") else set())
-                               | ({str(stab_source.get("path"))} if isinstance(stab_source, Mapping) and stab_source.get("path") else set())),
+                               | ({str(stab_source.get("path"))} if isinstance(stab_source, Mapping) and stab_source.get("path") else set())
+                               | {str(s.get("path")) for s in saturation_sources if s.get("path")}),
         "case_yaml": "; ".join(
             str(x) for x in (
                 (plan_obj.get("artifacts") or {}).get("case_yaml") if isinstance(plan_obj, Mapping)
@@ -1756,6 +1811,8 @@ def build_report_context(
         "stability_result": _json_copy(stab_source),
         "context_builder": {"module": "cfdautopipe.report_context", "version": REPORT_CONTEXT_MODULE_VERSION},
     }
+    if saturation_block is not None:
+        sources_out["saturation"] = _json_copy(saturation_sources)
     provenance = {
         "context_builder": "cfdautopipe.report_context",
         "context_builder_version": REPORT_CONTEXT_MODULE_VERSION,
@@ -1846,6 +1903,9 @@ def build_report_context(
                             "plan": plan_obj is not None, "stability_result": stab_obj is not None},
         },
     }
+    if saturation_block is not None:
+        context["context_meta"]["input_count"]["saturation"] = True
+        context["saturation"] = saturation_block
     context["context_hash"] = compute_context_hash(context)
     return context
 

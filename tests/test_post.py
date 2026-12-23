@@ -8,9 +8,15 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import numpy as np
-import pyvista as pv
+from _harness import skip as _skip  # noqa: E402
+
+try:
+    import numpy as np
+    import pyvista as pv
+except ImportError as exc:  # optional viz extra
+    _skip(f"optional dependency pyvista/numpy not installed: {exc}")
 
 from cfdautopipe import post
 

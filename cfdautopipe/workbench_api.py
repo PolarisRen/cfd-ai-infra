@@ -125,7 +125,8 @@ def _recent_runs(limit: int = 5) -> Dict[str, Any]:
         rows = list_runs()
         out = []
         keys = ("time", "name", "success", "message", "CL", "CD", "converged",
-                "iterations", "max_iterations", "net_total")
+                "iterations", "max_iterations", "net_total", "simulated",
+                "backend", "scenario")
         for r in list(reversed(rows))[:max(1, min(20, int(limit)))]:
             item = {k: r.get(k) for k in keys if r.get(k) is not None}
             if isinstance(item.get("message"), str):
@@ -2405,6 +2406,36 @@ def jobs_detail(job_id: Any, *, now: Any = None,
     return result
 
 
+def batches_list(limit: Any = 20) -> Dict[str, Any]:
+    """Read-only batch progress list over existing local batch records/states.
+
+    Missing store -> empty list.  Corrupt files degrade to a generic warning;
+    never exposes local paths, exception text, approval identities or messages.
+    This endpoint cannot start, resume or approve a batch.
+    """
+    try:
+        from cfdautopipe import batch_progress as BP
+
+        return BP.list_batches(limit, data_root=_central_data_root())
+    except Exception:  # noqa: BLE001 - never leak host paths/tracebacks
+        return {"ok": False, "read_only": True, "total": 0, "batches": [],
+                "limit": 20, "has_more": False, "warnings": ["batch_progress_unavailable"],
+                "error_code": "batch_progress_unavailable",
+                "message": "batch progress is temporarily unavailable"}
+
+
+def batches_detail(batch_id: Any) -> Dict[str, Any]:
+    """Read-only single batch progress; invalid/unknown ids are 404 markers."""
+    try:
+        from cfdautopipe import batch_progress as BP
+
+        return BP.batch_detail(batch_id, data_root=_central_data_root())
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "read_only": True,
+                "error_code": "batch_progress_unavailable",
+                "message": "batch progress is temporarily unavailable"}
+
+
 ARL_RUNS_SCHEMA = "cfdautopipe.arl_runs.v1"
 ARL_RUN_PREFIX = "arl4929_alpha2_"
 ARL_RUN_LIMIT_MAX = 20
@@ -3051,6 +3082,23 @@ class Handler(BaseHTTPRequestHandler):
                     self._send({"ok": False, "message": "not found"}, 404)
                 else:
                     self._send(result)
+            elif path == "/api/batches":
+                result = batches_list((qs.get("limit") or ["20"])[0])
+                self._send(result, 200 if result.get("ok") is True else 503)
+            elif path.startswith("/api/batches/"):
+                try:
+                    batch_id = unquote(path[len("/api/batches/"):], errors="strict")
+                except Exception:  # noqa: BLE001
+                    batch_id = ""
+                result = batches_detail(batch_id)
+                if result.get("ok") is True:
+                    self._send(result)
+                elif result.get("not_found"):
+                    self._send({"ok": False, "message": "not found"}, 404)
+                else:
+                    self._send({"ok": False, "read_only": True,
+                                "error_code": result.get("error_code") or "batch_progress_unavailable",
+                                "message": "batch progress is temporarily unavailable"}, 503)
             else:
                 self._send({"ok": False, "message": "not found"}, 404)
         except Exception as exc:  # noqa: BLE001

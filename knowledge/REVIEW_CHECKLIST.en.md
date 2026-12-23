@@ -3,7 +3,7 @@
 [English](REVIEW_CHECKLIST.en.md) | [简体中文](REVIEW_CHECKLIST.md)
 
 > For: domain review volunteers, evidence/licence reviewers, repository maintainers, and contributors preparing a PR (self-check first).
-> Companion reading: [5-minute contribution walkthrough](../docs/QUICKSTART_CONTRIBUTING.en.md), [contributing guide](../docs/CONTRIBUTING_GUIDE.en.md), [problem library](problems/README.md) (Chinese), [recipe library](recipes/README.md) (Chinese), [citation policy](CITATION_POLICY.en.md).
+> Companion reading: [5-minute contribution walkthrough](../docs/QUICKSTART_CONTRIBUTING.en.md), [contributing guide](../docs/CONTRIBUTING_GUIDE.en.md), [problem library](problems/README.md) (Chinese), [recipe library](recipes/README.md) (Chinese), [citation policy](CITATION_POLICY.en.md), [report language style guide](../docs/REPORT_STYLE_GUIDE.en.md) (Chinese: [报告语言规范](../docs/REPORT_STYLE_GUIDE.md)).
 >
 > **Boundary**: `scripts/validate_problem_library.py --ci` and `tests/test_problem_library.py` only perform offline programmatic consistency/public-hygiene checks (schema, status/date/evidence thresholds, catalog consistency, bidirectional links, broken links, local paths/obvious credentials/large binaries, etc.). **Automated passing is not domain review passing**; physical correctness, whether citations really support the statement, acceptance criteria and conflicts of interest must be checked by humans.
 >

@@ -1,268 +1,209 @@
 # CFDAutoPipe
 
-[English](README.md) | [简体中文](README.zh-CN.md)
+[简体中文](README.md) | [English](README.en.md)
 
-**CFDAutoPipe is a deterministic local CFD workflow, evidence and verification platform: validation, planning, approvals, run records, structured results, report export, community problem/recipe libraries, and local WebUI/workbench entry points.**
+**CFDAutoPipe 是一个确定性的本地 CFD 工作流、证据与验证平台：配置校验、方案规划、审批记录、运行记录、结构化结果、报告导出、社区问题/配方库，以及本地 WebUI/工作台入口。**
 
-CFDAutoPipe keeps the numerical workflow explicit: validate inputs, prepare a
-reviewable plan, run heavy work only after the user explicitly approves it,
-record what happened, and export traceable results. An external assistant can
-coordinate the workflow through the MCP surface, while the core does not embed
-an LLM or chat service.
+CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审阅的方案；重计算只在用户明确批准后执行；记录实际发生了什么；再导出可追溯的结果。外部助手可以通过 MCP 接口协调工作流，而核心本身不内嵌 LLM 或聊天服务。
 
-## Project shape: what CFDAutoPipe is (and is not)
+## 30 秒了解
 
-CFDAutoPipe is a **platform/toolkit with several entry points**, not a single
-plugin for one host:
+![真实 Re=100 圆柱绕流运行记录动图：力历史、主双周期窗与限制说明](docs/images/cylinder_re100_evidence.gif)
 
-- **Python library** (`cfdautopipe/`): the deterministic core.
-- **CLI** (`python -m cfdautopipe ...`): scripting, batch planning/execution,
-  approvals, offline validation and reports.
-- **MCP server** (`cfdautopipe-mcp`): the assistant-facing integration; read-only
-  by default and heavy operations are gated.
-- **Local WebUI/workbench** (`webui/`): human inspection and guarded local run
-  control through the CLI subprocess; state comes from files/events/API.
-- **Read-only workbench API/UI** (`cfdautopipe/workbench_api.py`; optional host
-  adapter under `integrations/`): progress, evidence, knowledge and artifacts
-  inspection without starting a solver.
-- **Optional host adapters** (`integrations/...`): for example
-  `integrations/dsh/cfd-workbench-public/` is a DSH-host UI adapter only. It is
-  not the whole project and does not define the core architecture.
+*真实运行记录（二维层流圆柱，Re=100；单网格、单时间步）。动图只在两张未改动的结果图之间切换并加一帧限制说明，不是新的仿真。来源、哈希与完整注意事项见 [docs/images/README.md](docs/images/README.md)。*
 
-It is not a chatbot, not a single WebUI, and not a DSH-only plugin. The core
-does not embed an LLM or chat service; external assistants use the MCP/CLI/API
-surfaces.
+该记录算到 `t = 90 s`，但连续性残差始终没有低于 `1e-5` 判据（末值 `7.8362e-4`；记录状态 `not_converged`，质量状态为警告）。它是**初步证据，不是验证级结果**——请结合这一点阅读[力时程图](docs/images/cylinder_re100_force_history.png)、[主双周期窗图](docs/images/cylinder_re100_primary_window.png)和[残差历史图](docs/images/cylinder_re100_residual_history.png)。两张曲线图是真实运行记录的原始图，限制说明卡复述了已公开的注意事项（单网格、单时间步、无网格/时间步/计算域无关性研究）。
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the layer boundaries, dependency
-direction, execution/approval/evidence chain and extension rules.
+| 30 秒能做什么 | 从这里开始 |
+|---|---|
+| **走一遍离线流程** | [离线快速上手教程](docs/tutorials/quickstart_offline_workflow.md)（[English](docs/tutorials/quickstart_offline_workflow.en.md)）：安装、`detect`、`dry-run`、知识库校验、审批记录、耗时估算、离线批量规划，以及如何阅读 Re=100 结果。所有命令在干净检出上即可运行，**全程不会启动 Fluent**。 |
+| **核对证据与边界** | [图源、统计量、哈希与限制](docs/images/README.md)——包括为什么这次单网格运行不是验证级结果。 |
+| **看看只读界面** | [公开工作台 UI 动图](docs/images/workbench_public_ui_qa.gif)——带公式排版的悬停帮助、限制说明与深色主题（浏览器 QA 示例数据，不是求解器结果）。另见[教程索引](docs/tutorials/README.md)与[公开 UI README](integrations/dsh/cfd-workbench-public/README.md)（独立的 `中文 / English` 切换与只读脱敏边界）。 |
+| **更新或规划 STAR-CCM+** | [安全更新指南](docs/UPDATING.md)（[English](docs/UPDATING.en.md)）与 [STAR-CCM+ 2306 离线适配计划](docs/STARCCM_2306_ADAPTER_PLAN.md)（[English](docs/STARCCM_2306_ADAPTER_PLAN.en.md)）。 |
 
-## What is included
+> **想转发这个演示？** 图片与 GIF 采用 CC-BY-4.0（署名：*CFDAutoPipe contributors，维护者 PolarisRen*），请连同限制说明一起转发。[推广素材包](docs/PROMOTION.md)（[English](docs/PROMOTION.en.md)）提供素材链接、短帖/长帖草稿与安全措辞。
 
-- **Deterministic execution helpers** for configuration validation, planning,
-  mesh/solver adapters, run snapshots, structured results and report export.
-- **Safe batch planning/execution** (`cfdautopipe/batch_run.py`): immutable
-  batch records with SHA-256 bindings for plans/YAML/meshes/inputs, explicit
-  approval checks, strictly sequential execution, resumable state and budget
-  limits. Planning/validation is offline; real execution needs explicit
-  approval and a licensed solver.
-- **Per-run consent records** (`cfdautopipe/run_approval.py`,
-  `approve-run`): integrity-bound, caller-declared approval records tied to a
-  specific YAML, effective config and budget. They are not an SSO login,
-  certificate or cryptographic signature, and never replace user consent.
-- **Offline runtime estimation** (`cfdautopipe/runtime_estimate.py`,
-  `estimate-runtime`): descriptive timing statistics from real local run
-  records, explicitly labelled uncalibrated historical analogues. It never
-  launches a solver, fabricates an ETA or predicts convergence.
-- **Route-A PyAnsys planning-only adapter** (`cfdautopipe/route_a_pyansys.py`,
-  `scripts/route_a_pyansys_poc.py`): read-only backend probing and
-  JSON-serialisable geometry/mesh plans marked `executable=False`; it never
-  starts SpaceClaim/Discovery/Prime/Fluent/MPI or checks out a licence.
-- **Read-only workbench API/UI** for inspecting runs and evidence, including
-  the optional DSH workbench UI adapter under `integrations/dsh/cfd-workbench-public/`
-  (hover help, formula explanations, run progress, knowledge/preflight and
-  field-watch visualisation).
-- **Offline engineering helpers**, including boundary-layer first-cell height
-  estimation, capability discovery, workflow guidance and field-watch helpers.
-- **MCP integration points** so an external assistant can call read-only tools
-  by default and request explicit approval before heavy operations.
-- **Community problem and recipe libraries** (`knowledge/problems/`,
-  `knowledge/recipes/`) with JSON schemas, contribution templates, GitHub issue
-  forms and an offline validator. Seed cards are drafts/proposals; read each
-  card's status and notes. The example geometry STL binaries are not shipped;
-  their procedural-generation problem and recipe cards are included.
-- **Document normalization and templates** (`cfdautopipe/case_documents.py`,
-  `templates/documents/`) for read-only classification, safe naming, metadata
-  extraction and manifest validation. No Office/browser/solver is started.
-- **Offline tests and small examples** that do not require a running Fluent
-  session.
+## 项目形态：CFDAutoPipe 是什么（以及不是什么）
 
-## Status (2026-12-23)
+CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主的单一插件：
 
-The current worktree's offline regression suite passes **178/178** tests
-(2026-12-23 08:43:21, 335.3 s). This public staging retains **151/151**
-public-safe tests, including the isolated public UI tests with headless Edge
-(42 checks, 0 failures). No real Fluent/Ansys solver is started by the tests
-or by the planning/approval/runtime-estimate helpers. The latest public status
-summary is [docs/状态更新_2026-12-22_收口.md](docs/状态更新_2026-12-22_收口.md).
+- **Python 库**（`cfdautopipe/`）：确定性核心。
+- **CLI**（`python -m cfdautopipe ...`）：脚本化、批量规划/执行、审批、离线校验与报告。
+- **MCP server**（`cfdautopipe-mcp`）：面向 AI 助手的集成入口；默认只读，重计算需经检查确认。
+- **本地 WebUI/工作台**（`webui/`）：查看进度/证据/知识/产物，并通过 CLI 子进程在明确操作下运行；状态来自文件/事件/API。
+- **只读工作台 API/UI**（`cfdautopipe/workbench_api.py`；`integrations/` 下的可选宿主适配器）：查看进度、证据、知识和产物，不启动求解器。
+- **可选宿主适配器**（`integrations/...`）：例如 `integrations/dsh/cfd-workbench-public/` 只是 DSH 宿主的 UI 适配器，不是项目全部，也不定义核心架构。
 
-## Important boundaries
+它不是聊天机器人，不是单一 WebUI，也不是只给 DSH 用的插件。核心不内嵌 LLM 或聊天服务；外部助手通过 MCP/CLI/API 使用平台。
 
-- Real meshing or solving requires a local, licensed ANSYS installation and
-  explicit user approval. This repository does not redistribute ANSYS software,
-  licence files or commercial solver output.
-- Offline estimates, adjacent CFD references and community cards are not
-  experimental validation. Always read convergence, uncertainty and
-  applicability notes in the results; unverified contributions must not be
-  labelled `verified`.
-- Do not upload restricted, private, personal or third-party copyrighted
-  material to issues, pull requests or the repository. See
-  [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
-- The project is under active development; interfaces may change before a
-  versioned release.
+分层边界、依赖方向、执行/审批/证据链和扩展规则见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 
-## Example results (real runs; not validation-grade)
+## 包含什么
 
-The figures below are original, unmodified copies (renamed only) of plots from
-actual recorded runs; see [docs/images/README.md](docs/images/README.md) for
-provenance, hashes, the residual-history figure and the offline sway
-diagnostic. They illustrate the evidence retained by the workflow and are not
-validation, grid-independence or acceptance evidence.
+- **确定性执行辅助**：配置校验、规划、网格/求解器适配、运行快照、结构化结果和报告导出。
+- **安全批量运行**（`cfdautopipe/batch_run.py`）：不可变 batch record（计划/YAML/网格/输入 SHA-256、预算与审批要求）与可变 state 分离；默认仅离线规划/预检，执行需显式批准（`approve=True` + `approved_by` 或绑定记录的审批文件）；严格单并发、执行/恢复前哈希校验、不覆盖已有产物、支持每案/总墙钟预算与失败隔离。
+- **逐次运行同意记录**（`cfdautopipe/run_approval.py`、`approve-run`）：绑定 YAML 字节、规范化有效配置、案例名、输出目录与预算的完整性记录；`approved_by` 是调用方声明身份，不是 SSO/证书/密码学签名，也不会替用户创造同意。
+- **离线耗时估算**（`cfdautopipe/runtime_estimate.py`、`estimate-runtime`）：只从本地真实运行记录读取显式计时字段，返回描述统计；样本不足时返回 `insufficient_data` 而不编造 ETA。结果明确标为未标定的历史同类运行参考，不是排期承诺或收敛预测。
+- **Route-A PyAnsys 规划适配器**（`cfdautopipe/route_a_pyansys.py`、`scripts/route_a_pyansys_poc.py`）：只构造 JSON 计划并标记 `executable=False`，不启动 SpaceClaim/Discovery/Prime/Fluent/MPI，不签出许可；可选探测已安装的 PyAnsys 包，模块导入不强制依赖。
+- **只读工作台 API/UI**：用于查看运行记录与证据，包括 `integrations/dsh/cfd-workbench-public/` 下的可选 DSH 工作台 UI 适配器（悬停帮助、公式解释、运行进度、知识/预检和实时流场观察）。
+- **离线工程辅助**：边界层第一层网格高度估算、能力探测、工作流指南和 field-watch 辅助。
+- **MCP 集成入口**：外部助手默认调用只读工具，重计算前必须请求用户明确批准。
+- **社区问题与配方库**（`knowledge/problems/`、`knowledge/recipes/`）：带 JSON Schema、贡献模板、GitHub Issue 表单和离线校验器。种子卡目前是草案/提案，请以每张卡的状态和说明为准。示例几何 STL 二进制文件不随仓库分发，只包含它们的程序化生成问题与配方卡。
+- **文档规范化与模板**（`cfdautopipe/case_documents.py`、`templates/documents/`）：只读分类、安全命名、元数据抽取和清单校验；不会启动 Office、浏览器或求解器。
+- **只读批量进度**（`cfdautopipe/batch_progress.py`、`/api/batches`、MCP `get_batch_progress`）：只投影已有批量记录/状态，不包含本机路径、错误消息或审批身份，也不会启动、恢复或批准批量运行。
+- **安全更新器**（`update.ps1` / `update.cmd` / `update.sh`、`scripts/update_cfdautopipe.py`）：读取已发布版本，仅在用户确认后更新干净的克隆；见 [docs/UPDATING.md](docs/UPDATING.md)。
+- **STAR-CCM+ 2306 离线骨架**（`cfdautopipe/starccm_adapter.py`、`starccm-probe`）：只读检测、dry-run 计划与显式 fake 后端；尚未实现真实 STAR-CCM+ 求解或 `.sim` 解析。见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
+- **报告中的可选饱和统计**（`cfdautopipe/report_saturation.py`）：仅转录已有的瞬态饱和统计/证据，缺失值保留为 `NOT_RUN`，不重算统计量，也不认定验证级通过。
+- **离线测试与小示例**：不需要运行中的 Fluent 会话即可执行。
 
-![Lift and drag coefficient histories for 2D laminar flow past a cylinder at Re = 100, with the primary two-cycle window shaded](docs/images/cylinder_re100_force_history.png)
+## 当前状态（2026-12-23）
 
-*Lift and drag histories (0.05–90.0 s) from a single-mesh 2D cylinder run at
-Re = 100. The shaded primary window is 75.352–87.303 s: lift approaches a
-quasi-periodic plateau while the mean drag still drifts upward.*
+- 本公开 v1.4.0 工作树离线回归：共收集 165 项，**164 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-23 15:24，63.4 s）；公开只读 UI 的隔离无头 Edge 场景 **59 checks passed、0 failures**，5 张截图。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解。
+- 安全更新流程见 [docs/UPDATING.md](docs/UPDATING.md)，STAR-CCM+ 2306 离线适配计划见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 
-![Enlarged lift and drag samples in the primary two-cycle window](docs/images/cylinder_re100_primary_window.png)
+## 重要边界
 
-*Primary two-cycle window (239 samples): mean drag coefficient 1.36891, lift
-RMS 0.23516 and lift half peak-to-peak amplitude 0.33304.*
+- 真实网格划分或求解需要本机已授权安装的 ANSYS，并且必须得到用户明确批准。本仓库不再分发 ANSYS 软件、许可证文件或商业求解器输出。
+- 离线估算、相邻 CFD 参考和社区卡片都不是实验验证。请始终阅读结果中的收敛性、不确定性和适用性说明；未经验证的贡献不得标记为 `verified`。
+- 不要把涉密、私有、个人或第三方受版权保护的材料上传到 Issue、Pull Request 或仓库。详见 [CONTRIBUTING.md](CONTRIBUTING.md) 和 [SECURITY.md](SECURITY.md)。
+- 项目仍在积极开发中；在正式版本发布前接口可能变化。
 
-The separate residual-history figure shows the continuity residual remaining
-above the 1e-5 criterion (final 7.8362e-4; recorded `not_converged`) on a single
-mesh without boundary-layer prism layers. The image index also documents an
-offline sway diagnostic; it is post-processing only, not independent validation,
-and its N channel remains unresolved.
+## 运行结果示例（真实运行；非验证级）
 
-## Requirements
+以下图片是已有真实运行记录所生成图表的原图副本（仅重命名）；来源、哈希、
+残差历史图与离线横荡诊断图见 [docs/images/README.md](docs/images/README.md)。
+它们用于展示工作流保留的证据，不是验证级结果，也不能证明网格无关或通过验收。
 
-- Python 3.10 or newer (Windows is the primary tested platform).
-- Core dependencies: PyYAML, NumPy and NiceGUI (see `pyproject.toml`).
-- Optional extras: `.[ansys]`, `.[prime]`, `.[mechanical]`, `.[mcp]`,
-  `.[report]`, `.[viz]`. ANSYS packages require a separately licensed local
-  installation and are not bundled here.
-- Document metadata extraction can optionally use `python-docx`, `pypdf` or
-  `PyPDF2` when already installed; the normalizer degrades gracefully when they
-  are absent.
-- Optional PyAnsys backend probing in `route_a_pyansys.py` inspects installed
-  `ansys-geometry-core` / `ansys-meshing-prime` packages only when asked; they
-  are not bundled and never required for offline tests.
-- **Dependency version note (as of 2026-12-22):** PyFluent's latest release is
-  `ansys-fluent-core` 0.45.1 (Python ≥3.12). This project pins 0.42.1, verified
-  against Fluent 2025 R1; 0.43.1 is the highest release compatible with the
-  current Python 3.11 environment. PyWorkbench (`ansys-workbench-core`) latest
-  is 0.15.0 (Python ≥3.12) and is not a current runtime dependency. Upgrade
-  only after a separate compatibility regression.
-- The public UI plugin is a browser module for its host runtime; no build step
-  or extra JavaScript package is required. Its isolated browser QA uses a local
-  Node.js, Microsoft Edge and React runtime (not bundled in this source tree).
+![二维圆柱 Re=100 升力与阻力系数时程，阴影为主双周期统计窗](docs/images/cylinder_re100_force_history.png)
 
-## Quick start
+*单网格二维圆柱 Re=100 层流算例的升力/阻力时程（0.05–90.0 s）。阴影主统计窗
+为 75.352–87.303 s：升力幅值趋于准周期平台，而平均阻力仍在缓慢上漂。*
 
-### One-command install (recommended)
+![主双周期窗内放大的升力与阻力样本](docs/images/cylinder_re100_primary_window.png)
 
-Windows: double-click `install.cmd`, or run from PowerShell in the repository root:
+*主双周期窗（239 个样本）：平均阻力系数 1.36891、升力 RMS 0.23516、升力
+半峰峰值 0.33304。*
+
+单独的残差历史图显示：单套无边界层棱柱层网格上，重启段连续性残差始终高于
+1e-5 判据（末值 7.8362e-4，记录为 `not_converged`）。图片索引另含一张离线
+横荡诊断图；它只做离线后处理诊断，不是独立验证，N 通道仍未闭合。
+
+## 环境要求
+
+- Python 3.10 或更高版本（主要测试平台为 Windows）。
+- 核心依赖：PyYAML、NumPy、NiceGUI（见 `pyproject.toml`）。
+- 可选 extras：`.[ansys]`、`.[prime]`、`.[mechanical]`、`.[mcp]`、`.[report]`、`.[viz]`、`.[dev]`（仅 pytest/ruff 等开发工具，不含 ANSYS 包）。ANSYS 相关包需要单独授权的本机安装，不随仓库分发。
+- 文档元数据抽取可选使用 `python-docx`、`pypdf` 或 `PyPDF2`（如果已安装）；缺少这些包时会优雅降级。
+- `route_a_pyansys.py` 仅在显式请求时探测可选的 `ansys-geometry-core` / `ansys-meshing-prime`；不随仓库分发，离线测试不要求安装。
+- 公开 UI 插件是其宿主运行时使用的浏览器模块，不需要额外构建步骤或 JavaScript 包。其隔离浏览器 QA 使用本机 Node.js、Microsoft Edge 和 React 运行时（不随源码树分发）。
+- **依赖版本说明（截至 2026-12-22）**：PyFluent 最新版本是 `ansys-fluent-core` **0.45.1**，要求 Python ≥3.12。本项目当前锁定 **0.42.1**（已针对 Fluent 2025 R1 验证）；在当前 Python 3.11 环境下，可安装的最高版本是 **0.43.1**。PyWorkbench（`ansys-workbench-core`）最新为 **0.15.0**（要求 Python ≥3.12），目前不是本项目的运行依赖。升级前应单独做兼容性回归。
+
+## 快速开始
+
+### 一键安装（推荐）
+
+Windows：双击 `install.cmd`，或在仓库根目录的 PowerShell 中运行：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-macOS/Linux:
+macOS/Linux：
 
 ```bash
 bash install.sh
 ```
 
-The installer creates a project-local `.venv` (or reuses an existing valid one),
-upgrades pip, installs CFDAutoPipe in editable mode with the recommended extras
-`mcp,report,viz` by default, then runs `cfdautopipe --version` and the offline
-knowledge-library check. Options: `-CoreOnly` (core only: `-e .`), `-WithAnsys`
-(adds the `ansys,prime` extras; requires a separately licensed local ANSYS
-installation), `-All` (all extras, including `mechanical`), `-DryRun` (print
-commands only), `-NoUpgradePip`. On macOS/Linux use `--core-only`,
-`--with-ansys`, `--all`, `--dry-run`, `--no-upgrade-pip`. The installer does not
-start Fluent/ANSYS, configure licences, approve runs or install the optional DSH
-host adapter. See [INSTALL.md](INSTALL.md) ([简体中文](INSTALL.zh-CN.md)) for
-prerequisites and troubleshooting.
+安装脚本会在项目内创建 `.venv`（若已有可用环境则复用）、升级 pip、以可编辑
+模式安装 CFDAutoPipe（默认附带推荐 extras `mcp,report,viz`），随后运行
+`cfdautopipe --version` 与离线知识库校验。选项：`-CoreOnly`（仅核心：`-e .`）、
+`-WithAnsys`（追加 `ansys,prime` extras，需本机已授权安装 ANSYS）、`-All`
+（全部 extras，含 `mechanical`）、`-DryRun`（只打印命令）、`-NoUpgradePip`；
+macOS/Linux 对应 `--core-only`、`--with-ansys`、`--all`、`--dry-run`、
+`--no-upgrade-pip`。脚本不会启动 Fluent/ANSYS、配置许可、批准运行，也不会安装
+可选的 DSH 宿主适配器。前置条件与排错见 [INSTALL.md](INSTALL.md)
+（[English](INSTALL.en.md)）。
 
-### Manual install (alternative)
+### 手动安装（备选）
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e .
 ```
 
-### Use it
+### 开始使用
 
 ```powershell
-# Read-only environment detection and dry-run plan
+# 只读环境探测与 dry-run 方案
 .\.venv\Scripts\python.exe -m cfdautopipe detect
 .\.venv\Scripts\python.exe -m cfdautopipe dry-run examples/pipe_flow.yaml
 
-# Validate the community problem/recipe library offline
+# 离线校验社区问题/配方库
 .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
 
-# Create a per-run approval record and inspect an offline runtime estimate
+# 生成单次运行审批记录并查看离线耗时估算
 .\.venv\Scripts\python.exe -m cfdautopipe approve-run case.yaml --approved-by NAME --out approval.json
 .\.venv\Scripts\python.exe -m cfdautopipe estimate-runtime --yaml case.yaml --json
 
-# Plan a batch offline (execution requires explicit approval and a real solver)
+# 离线规划批量运行（真实执行需显式批准与授权求解环境）
 .\.venv\Scripts\python.exe -m cfdautopipe batch-run STUDY_BUNDLE --out batch.json
 
-# Print a route-A PyAnsys dry-run plan (no service, no licence checkout)
+# 打印 Route-A PyAnsys dry-run 计划（不启动服务、不签出许可）
 .\.venv\Scripts\python.exe scripts\route_a_pyansys_poc.py --dry-run --pretty
 
-# Optional: run a case only after reviewing the plan and giving explicit approval
+# 可选：审阅方案并明确批准后，才运行算例
 .\.venv\Scripts\python.exe -m cfdautopipe run examples/pipe_flow.yaml
 ```
 
-The MCP server entry point is `cfdautopipe-mcp` (install the `mcp` extra first).
-`examples/pipe_flow.yaml` expects a user-supplied CAD file; see the comments in
-the example and the configuration reference in the package.
+MCP 服务器入口为 `cfdautopipe-mcp`（先安装 `mcp` extra）。`examples/pipe_flow.yaml` 需要用户自行提供 CAD 文件；详见示例注释和包内配置参考。
 
-## Repository layout
+### 无 ANSYS 开发（显式 fake 后端）
 
-| Path | Purpose |
+在没有 ANSYS 的机器上做缺陷修复、UI/CLI/MCP 调试与 CI，可只安装核心依赖与 `dev` extra（`pip install -e ".[dev]"`），并显式选择确定性的 fake 后端：
+
+```powershell
+python -m cfdautopipe run case.yaml --backend mock   # 或 --backend fake
+$env:CFDAUTOPIPE_SOLVER_BACKEND = "fake"              # WebUI/MCP 子进程同样适用
+python scripts/dev_env.py --print                     # 集中设置 .tmp/ 隔离开发路径
+python scripts/dev_env.py --webui                     # 以 fake 后端启动工作台
+python scripts/dev_env.py --run-yaml case.yaml --auto-mesh
+python -u scripts/run_all_tests.py --jobs 4           # unit + fake-integration 层
+```
+
+`auto` 永远不会解析到 fake；无 ANSYS 时仍返回 `need_install`。模拟运行在快照、结果、报告、运行历史、工作台与任务进度中统一标记 `simulated` / `backend=fake`，并默认写入 `.tmp/` 隔离路径。fake 只验证编排与数据契约，不保证物理数值精度。完整指南（场景矩阵、覆盖范围、真实 Fluent 发版冒烟清单与 CI 分层）见 [docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md)。
+
+## 仓库结构
+
+| 路径 | 用途 |
 |---|---|
-| `cfdautopipe/` | Core library, adapters, validation, snapshots, reporting, document helpers and MCP surface |
-| `webui/` | Read-only workbench UI and API |
-| `integrations/dsh/cfd-workbench-public/` | Public read-only workbench UI plugin variant |
-| `examples/` | Small example configurations (example STL geometry binaries are not shipped) |
-| `cases/`, `templates/` | Generic case index/schema and project, problem, recipe and document templates |
-| `knowledge/problems/`, `knowledge/recipes/` | Community problem and recipe cards with schemas and catalogs |
-| `docs/` | Public technical references and contribution/upload guides |
-| `tests/` | Offline unit and integration tests (local solver fixtures are not shipped) |
-| `scripts/` | Curated utility and offline validation scripts |
-| `.github/` | Issue/PR templates and the active offline validation workflow |
+| `cfdautopipe/` | 核心库、适配器、校验、快照、报告、文档辅助与 MCP 接口 |
+| `webui/` | 只读工作台 UI 与 API |
+| `integrations/dsh/cfd-workbench-public/` | 公开只读工作台 UI 插件变体 |
+| `examples/` | 小示例配置（示例 STL 几何二进制文件不随仓库分发） |
+| `cases/`、`templates/` | 通用算例索引/Schema，以及项目、问题、配方和文档模板 |
+| `knowledge/problems/`、`knowledge/recipes/` | 社区问题与配方卡、Schema 和目录 |
+| `docs/` | 公开技术参考、贡献与上传指南 |
+| `tests/` | 离线单元与集成测试（本地求解器夹具不随仓库分发） |
+| `scripts/` | 精选工具和离线校验脚本 |
+| `.github/` | Issue/PR 模板，以及已启用的离线校验工作流 |
 
-## Development checks
+## 开发检查
 
 ```powershell
 .\.venv\Scripts\python.exe -u scripts\run_all_tests.py
 .\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
 ```
 
-The offline test runner executes the bundled `tests/test_*.py` scripts and
-writes a machine-readable record under `output/` (ignored by Git). Some tests
-are opt-in slow tests or need optional packages/local solver fixtures; they
-skip when those prerequisites are absent. No test in this repository starts a
-solver without an explicit opt-in.
+离线测试运行器会并发执行随仓库提供的 `tests/test_*.py`，并在 `output/` 下写出机器可读记录（该目录被 Git 忽略）。测试文件用 `# layer: unit|fake-integration|real-solver` 声明层级，默认只运行 `unit + fake-integration`；脚本可用退出码 77 显式记录跳过（缺少可选依赖或真实求解器包）。部分测试是需显式开启的慢测，或需要可选依赖/本地求解器夹具；前置条件不满足时会跳过。本仓库没有测试会在未显式选择的情况下启动求解器。详见 [docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md)。
 
-## Security
+## 安全
 
-Do not commit real API keys, tokens, cookies, private keys, personal absolute
-paths, hostnames or private run logs. Report vulnerabilities privately as
-described in [SECURITY.md](SECURITY.md).
+不要提交真实的 API key、token、cookie、私钥、个人绝对路径、主机名或私有运行日志。漏洞请按 [SECURITY.md](SECURITY.md) 中的方式私下报告。
 
-## Licence
+## 许可证
 
-Copyright (C) 2026 PolarisRen.
+Copyright (C) 2026 PolarisRen。
 
-**Code and scripts** are free software: you can redistribute them and/or modify
-them under the terms of the **GNU General Public License as published by the
-Free Software Foundation, either version 3 of the License, or (at your option)
-any later version** (SPDX: `GPL-3.0-or-later`). They are distributed WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full licence text.
+**代码与脚本**是自由软件：你可以依据 **GNU General Public License**（由 Free Software Foundation 发布，版本 3，或你选择的任何更高版本）的条款重新分发和/或修改它（SPDX：`GPL-3.0-or-later`）。它按“现状”提供，不附带任何担保；也不保证 MERCHANTABILITY 或 FITNESS FOR A PARTICULAR PURPOSE。完整许可证正文见 [LICENSE](LICENSE)。
 
-**Community problem/recipe cards, documentation and report/paper templates**
-are licensed under the **Creative Commons Attribution 4.0 International
-License** (SPDX: `CC-BY-4.0`), unless a file or card states otherwise for
-third-party material. Attribution: *CFDAutoPipe contributors (maintainer:
-PolarisRen)*. See [CONTENT_LICENSE.md](CONTENT_LICENSE.md). Code and content
-licences are separate. Third-party literature evidence retains its original
-rights; third-party dependencies remain under their own licences (see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). ANSYS, Fluent and related
-names are trademarks of Ansys, Inc. or its subsidiaries; this project is not
-affiliated with or endorsed by Ansys.
+**社区问题/配方卡、文档以及报告/论文模板**采用 **Creative Commons Attribution 4.0 International License**（SPDX：`CC-BY-4.0`），除非文件或卡片针对第三方材料另有说明。署名：*CFDAutoPipe contributors（维护者：PolarisRen）*。详见 [CONTENT_LICENSE.md](CONTENT_LICENSE.md)。代码许可证与内容许可证相互独立。第三方文献证据保留其原始权利；第三方依赖遵循各自的许可证（见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)）。ANSYS、Fluent 及相关名称是 Ansys, Inc. 或其子公司的商标；本项目与 Ansys 没有关联，也不受其背书。

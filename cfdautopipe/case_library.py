@@ -93,7 +93,7 @@ DEFAULT_NEXT_STEP = (
     "capability gap 评估；任何真实 meshing/solve 前必须取得用户明确批准。"
 )
 DEFAULT_GAP_NOTE = (
-    "先做 capability gap 评估；不得写一次性求解脚本绕过通用链路；"
+    "先做 capability gap 评估；不得写一次性求解脚本绕过通用流程；"
     "真实运行前需用户批准。"
 )
 

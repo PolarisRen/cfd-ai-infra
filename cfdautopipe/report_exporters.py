@@ -15,6 +15,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import tempfile
@@ -452,8 +453,231 @@ def _render_stability(ctx: Mapping[str, Any]) -> List[str]:
     return lines
 
 
+def _sat_num(value: Any) -> str:
+    if isinstance(value, bool) or value is None:
+        return "NOT_RUN" if value is None else str(value).lower()
+    if isinstance(value, (int, float)) and math.isfinite(float(value)):
+        return format(float(value), ".6g")
+    return str(value)
+
+
+def _sat_missing(value: Any, en: bool) -> str:
+    if value is None:
+        return "NOT_RUN (not supplied by source)" if en else "NOT_RUN（源未提供）"
+    return _sat_num(value)
+
+
+def _sat_range(values: Any) -> str:
+    if not isinstance(values, (list, tuple)) or len(values) != 2:
+        return "NOT_RUN"
+    return f"{_sat_num(values[0])}–{_sat_num(values[1])}"
+
+
+def _render_saturation(ctx: Mapping[str, Any], *, en: bool = False) -> List[str]:
+    """Render the optional saturation statistics / verification status block.
+
+    Only present when the context carries a ``saturation`` block (supplied by
+    the caller); legacy contexts render exactly as before.  Numbers are
+    transcribed from the normalized block and never recomputed here.
+    """
+    sat = ctx.get("saturation")
+    if not isinstance(sat, Mapping):
+        return []
+    status = sat.get("status") if sat.get("status") in VALID_STATUSES else "NOT_RUN"
+    grade = sat.get("grade") or ("not_validation_grade" if sat.get("present") else "NOT_RUN")
+    present = bool(sat.get("present"))
+    lines: List[str] = [
+        "## Saturation statistics and verification status" if en
+        else "## 饱和统计与验证状态", "",
+    ]
+    if en:
+        lines.append(f"- Section status: {status}; validation grade: not validation-grade ({grade})")
+        lines.append("- Scope: the report layer only transcribes existing saturation statistics/evidence; "
+                     "it does not recompute physical quantities or certify a validation-grade result.")
+    else:
+        lines.append(f"- 区块状态: {status}；验证等级: 非验证级（{grade}）")
+        lines.append("- 口径: 报告层仅转录已有饱和统计/证据；不重算物理量，不认定验证级 PASS。")
+    if not present:
+        lines.append("- Data status: NOT_RUN (no usable saturation statistics/evidence); missing values are not filled with 0."
+                     if en else "- 数据状态: NOT_RUN（未找到可用的饱和统计/验证证据；缺失值不填 0）。")
+    lines.append("")
+
+    # convergence / residual / quality status
+    res = sat.get("residuals") if isinstance(sat.get("residuals"), Mapping) else {}
+    has_res = any(res.get(k) is not None for k in (
+        "converged", "convergence_state", "threshold", "residual_max_last",
+        "quality_status", "mass_flow_status", "forces_complete")) or bool(res.get("equations"))
+    if en:
+        lines.append("### Convergence, residuals, and quality")
+        lines.append("")
+        if has_res:
+            conv = "NOT_RUN" if res.get("converged") is None else str(bool(res.get("converged"))).lower()
+            fc = "true" if res.get("forces_complete") is True else (
+                "false" if res.get("forces_complete") is False else "NOT_RUN")
+            lines.append(f"- converged={conv}; state={_sat_num(res.get('convergence_state'))}; "
+                         f"residual_max_last={_sat_num(res.get('residual_max_last'))}; "
+                         f"threshold={_sat_num(res.get('threshold'))}; quality_status={_sat_num(res.get('quality_status'))}; "
+                         f"mass_flow/conservation={_sat_num(res.get('mass_flow_status'))}; forces_complete={fc}")
+        else:
+            lines.append("- Residual/convergence/quality evidence: NOT_RUN (not supplied by source).")
+    else:
+        lines.append("### 残差、收敛与质量状态")
+        lines.append("")
+        if has_res:
+            conv = "NOT_RUN" if res.get("converged") is None else str(bool(res.get("converged"))).lower()
+            fc = "true" if res.get("forces_complete") is True else (
+                "false" if res.get("forces_complete") is False else "NOT_RUN")
+            lines.append(f"- converged={conv}；state={_sat_num(res.get('convergence_state'))}；"
+                         f"residual_max_last={_sat_num(res.get('residual_max_last'))}；"
+                         f"threshold={_sat_num(res.get('threshold'))}；quality_status={_sat_num(res.get('quality_status'))}；"
+                         f"mass_flow/质量守恒={_sat_num(res.get('mass_flow_status'))}；forces_complete={fc}")
+        else:
+            lines.append("- 残差/收敛/质量证据: NOT_RUN（源未提供）。")
+    lines.append("")
+    equations = res.get("equations") if isinstance(res.get("equations"), Mapping) else {}
+    if equations:
+        lines.append("#### Residual equation summary (source values; N = samples)" if en
+                     else "#### 残差方程摘要（来源数值；N 为样本数）")
+        lines.append("")
+        eq_rows = []
+        for eq in sorted(equations):
+            rec = equations.get(eq) if isinstance(equations.get(eq), Mapping) else {}
+            eq_rows.append([eq, _sat_num(rec.get("n")), _sat_num(rec.get("first")),
+                            _sat_num(rec.get("last")), _sat_num(rec.get("min")), _sat_num(rec.get("max"))])
+        lines.extend(_md_table(["equation", "N", "first", "last", "min", "max"], eq_rows))
+        lines.append("")
+
+    # primary window and force statistics
+    pw = sat.get("primary_window") if isinstance(sat.get("primary_window"), Mapping) else {}
+    lines.append("### Primary statistics window" if en else "### 主统计窗")
+    lines.append("")
+    if any(pw.get(k) is not None for k in ("t_from_s", "t_to_s", "n_samples", "n_cycles",
+                                           "sample_t_first_s", "sample_t_last_s")):
+        if en:
+            lines.append(f"- Window t={_sat_num(pw.get('t_from_s'))}–{_sat_num(pw.get('t_to_s'))} s; "
+                         f"sample times {_sat_num(pw.get('sample_t_first_s'))}–{_sat_num(pw.get('sample_t_last_s'))} s; "
+                         f"samples={_sat_num(pw.get('n_samples'))}; cycles={_sat_num(pw.get('n_cycles'))}")
+        else:
+            lines.append(f"- 窗口 t={_sat_num(pw.get('t_from_s'))}–{_sat_num(pw.get('t_to_s'))} s；"
+                         f"样本时刻 {_sat_num(pw.get('sample_t_first_s'))}–{_sat_num(pw.get('sample_t_last_s'))} s；"
+                         f"样本数={_sat_num(pw.get('n_samples'))}；周期数={_sat_num(pw.get('n_cycles'))}")
+    else:
+        lines.append("- Primary statistics window: NOT_RUN (not supplied by source)." if en
+                     else "- 主统计窗: NOT_RUN（源未提供）。")
+    lines.append("")
+    fs = sat.get("force_stats") if isinstance(sat.get("force_stats"), Mapping) else {}
+    cd = fs.get("CD") if isinstance(fs.get("CD"), Mapping) else {}
+    cl = fs.get("CL") if isinstance(fs.get("CL"), Mapping) else {}
+    rows = []
+    if en:
+        entry_labels = [("Mean", "mean"), ("RMS (about mean)", "rms"),
+                        ("Half peak-to-peak amplitude", "amplitude"),
+                        ("Minimum", "min"), ("Maximum", "max")]
+        lines.append("#### Force statistics in the primary window")
+    else:
+        entry_labels = [("均值 mean", "mean"), ("RMS（相对均值）", "rms"),
+                        ("半峰峰值幅值 half peak-to-peak", "amplitude"),
+                        ("最小值 min", "min"), ("最大值 max", "max")]
+        lines.append("#### 主统计窗力系数统计")
+    lines.append("")
+    for label, key in entry_labels:
+        rows.append([label, _sat_missing(cd.get(key), en), _sat_missing(cl.get(key), en)])
+    rows.append(["CD pressure mean" if en else "CD 压力分量均值",
+                 _sat_missing(fs.get("CD_pressure_mean"), en), "—"])
+    rows.append(["CD viscous mean" if en else "CD 黏性分量均值",
+                 _sat_missing(fs.get("CD_viscous_mean"), en), "—"])
+    lines.extend(_md_table(["Metric", "CD", "CL"] if en else ["指标", "CD", "CL"], rows))
+    lines.append("")
+    if en:
+        lines.append(f"- St = {_sat_missing(fs.get('St'), en)}; T_mean = {_sat_missing(fs.get('T_mean_s'), en)} s")
+    else:
+        lines.append(f"- St = {_sat_missing(fs.get('St'), en)}；T_mean = {_sat_missing(fs.get('T_mean_s'), en)} s")
+    lines.append("")
+
+    # saturation assessment and descriptive growth-window observations
+    lines.append("### Saturation assessment" if en else "### 饱和判断")
+    lines.append("")
+    assess = sat.get("assessment") if isinstance(sat.get("assessment"), Mapping) else {}
+    if assess.get("provided") and (assess.get("verdict") or assess.get("text")):
+        val = " — ".join(str(x) for x in (assess.get("verdict"), assess.get("text")) if x)
+        lines.append(f"- Source assessment (verbatim): {val}" if en
+                     else f"- 来源饱和判定（原文转录）: {val}")
+    else:
+        lines.append("- Saturation assessment: NOT_RUN (the source evidence supplies no structured verdict; "
+                     "the report layer lists evidence only and does not substitute a verdict)." if en
+                     else "- 饱和判定: NOT_RUN（源证据未提供结构化判定；报告层仅列统计证据，不代替判定）。")
+    obs = sat.get("observations") if isinstance(sat.get("observations"), Mapping) else None
+    if obs:
+        first = obs.get("first_window") if isinstance(obs.get("first_window"), Mapping) else {}
+        last = obs.get("last_window") if isinstance(obs.get("last_window"), Mapping) else {}
+        tail = obs.get("tail") if isinstance(obs.get("tail"), Mapping) else {}
+        if en:
+            lines.append(f"- Growth-window overview (descriptive summary of supplied windows only; not a saturation criterion): "
+                         f"{_sat_num(obs.get('n_windows'))} windows; CL half peak-to-peak amplitude "
+                         f"{_sat_num(first.get('CL_amplitude'))} (first) → {_sat_num(last.get('CL_amplitude'))} (last); "
+                         f"tail {_sat_num(tail.get('n_windows'))} windows ({_sat_num(tail.get('t_from_s'))}–{_sat_num(tail.get('t_to_s'))} s) "
+                         f"range: CL amplitude {_sat_range(tail.get('CL_amplitude_range'))}, "
+                         f"CD mean {_sat_range(tail.get('CD_mean_range'))}.")
+        else:
+            lines.append(f"- 增长窗概览（仅对来源窗口做描述性概括，不是饱和判据）: {_sat_num(obs.get('n_windows'))} 个窗口；"
+                         f"CL 半峰峰值幅值 {_sat_num(first.get('CL_amplitude'))}（首窗）→ {_sat_num(last.get('CL_amplitude'))}（末窗）；"
+                         f"尾部 {_sat_num(tail.get('n_windows'))} 窗（{_sat_num(tail.get('t_from_s'))}–{_sat_num(tail.get('t_to_s'))} s）范围: "
+                         f"CL 幅值 {_sat_range(tail.get('CL_amplitude_range'))}，CD 均值 {_sat_range(tail.get('CD_mean_range'))}。")
+    lines.append("")
+
+    # window-choice sensitivity
+    lines.append("### Window-choice sensitivity" if en else "### 窗口选择敏感度")
+    lines.append("")
+    sens = sat.get("window_sensitivity") if isinstance(sat.get("window_sensitivity"), list) else []
+    if sens:
+        srows = []
+        for w in sens:
+            if not isinstance(w, Mapping):
+                continue
+            label = w.get("label")
+            if not label:
+                label = f"{_sat_num(w.get('t_from_s'))}-{_sat_num(w.get('t_to_s'))} s"
+            srows.append([label, _sat_num(w.get("n_samples")), _sat_missing(w.get("CD_mean"), en),
+                          _sat_missing(w.get("CL_mean"), en), _sat_missing(w.get("CL_rms"), en),
+                          _sat_missing(w.get("CL_amplitude"), en)])
+        headers = (["Window", "Samples", "CD mean", "CL mean", "CL RMS", "CL half peak-to-peak amplitude"] if en
+                   else ["窗口", "样本数", "CD 均值", "CL 均值", "CL RMS", "CL 半峰峰值幅值"])
+        lines.extend(_md_table(headers, srows))
+    else:
+        lines.append("- Window-sensitivity rows: NOT_RUN (not supplied by source)." if en
+                     else "- 窗口敏感度: NOT_RUN（源未提供）。")
+    lines.append("")
+
+    # missing fields / warnings / sources
+    missing = [str(x) for x in (sat.get("missing_fields") or []) if x]
+    if en:
+        lines.append("- Missing fields (kept empty; not filled with 0 or extrapolated): "
+                     + (", ".join(missing) if missing else "none"))
+    else:
+        lines.append("- 缺失字段（保持空态，未填 0、未外推）: "
+                     + (", ".join(missing) if missing else "无"))
+    warn_codes = [str(x) for x in (sat.get("warnings") or []) if x]
+    if warn_codes:
+        lines.append("- Section warning codes: " + ", ".join(warn_codes) if en
+                     else "- 区块警告码: " + ", ".join(warn_codes))
+    lines.append("")
+    lines.append("### Data sources" if en else "### 数据来源")
+    lines.append("")
+    src_rows = []
+    for src_item in sat.get("sources") or []:
+        if isinstance(src_item, Mapping):
+            src_rows.append([_cell(src_item.get("kind")), _cell(src_item.get("format")),
+                             _cell(src_item.get("path") or "inline"), _cell(src_item.get("sha256") or "—")])
+    if src_rows:
+        lines.extend(_md_table(["kind", "format", "path", "sha256"], src_rows))
+    else:
+        lines.append("- No source record (NOT_RUN)." if en else "- 无来源记录（NOT_RUN）。")
+    lines.append("")
+    return lines
+
+
 def _render_quality(ctx: Mapping[str, Any]) -> List[str]:
-    lines: List[str] = ["## 质量、告警与关键 Caveat", ""]
+    lines: List[str] = ["## 质量、警告与关键 Caveat", ""]
     status = ctx.get("status") if ctx.get("status") in VALID_STATUSES else "NOT_RUN"
     lines.append(f"- Context overall status: {_line_value(status)}")
     errors = ctx.get("errors") if isinstance(ctx.get("errors"), list) else []
@@ -1048,20 +1272,41 @@ def _render_legacy_sections_en(ctx: Mapping[str, Any]) -> List[str]:
     return lines
 
 
+def _simulated_cases(ctx: Mapping[str, Any]) -> List[Mapping[str, Any]]:
+    cases = ctx.get("cases") if isinstance(ctx.get("cases"), list) else []
+    return [c for c in cases
+            if isinstance(c, Mapping)
+            and (c.get("simulated") is True
+                 or str(c.get("backend") or "") == "fake")]
+
+
 def _render_markdown_en(ctx: Mapping[str, Any], language: str) -> str:
     meta = ctx.get("meta") if isinstance(ctx.get("meta"), Mapping) else {}
     lines: List[str] = []
     title_id = ctx.get("case_id") or "report-context"
     lines.append(f"# CFD Research Report Summary: {title_id}")
     lines.append("")
+    simulated = _simulated_cases(ctx)
+    if simulated:
+        scenario = simulated[0].get("scenario")
+        lines.append("> **SIMULATED RUN (not a real CFD solve)** — backend=fake"
+                     + (f", scenario={scenario}" if scenario else "")
+                     + ". Results are for development/testing only and must NOT be used as verification results.")
+        lines.append("")
     lines.append(f"- Generated at (context meta.generated_at): {_line_value(meta.get('generated_at'))}")
     lines.append(f"- Context schema version: {_line_value(ctx.get('schema_version'))}")
     lines.append(f"- Domain / analysis_type: {_line_value(ctx.get('domain'))} / {_line_value(ctx.get('analysis_type'))}")
     lines.append(f"- Overall context status: {_line_value(ctx.get('status'))}")
     lines.append(f"- Language: {language}")
     if _is_transient_context(ctx):
-        lines.append("- Reading note: transient/unsteady analysis; the force coefficient table gives "
-                     "final-step single-time instantaneous values and includes no cycle statistics.")
+        sat_block = ctx.get("saturation")
+        if isinstance(sat_block, Mapping):
+            lines.append("- Reading note: transient/unsteady analysis; the force coefficient table gives "
+                         "final-step single-time instantaneous values. Cycle/saturation statistics are "
+                         "reported separately in the saturation statistics and verification status section.")
+        else:
+            lines.append("- Reading note: transient/unsteady analysis; the force coefficient table gives "
+                         "final-step single-time instantaneous values and includes no cycle statistics.")
     lines.append("")
     lines.extend(_render_study_en(ctx))
     lines.extend(["## Sources and hashes", ""])
@@ -1074,6 +1319,7 @@ def _render_markdown_en(ctx: Mapping[str, Any], language: str) -> str:
     lines.extend(_render_reference_and_conditions_en(ctx))
     lines.extend(_render_forces_en(ctx))
     lines.extend(_render_stability_en(ctx))
+    lines.extend(_render_saturation(ctx, en=True))
     lines.extend(_render_quality_en(ctx))
     lines.extend(_render_artifacts_and_figures_en(ctx))
     if ctx.get("schema_version") == "1.0" and (ctx.get("sections") or {}):
@@ -1108,6 +1354,13 @@ def render_markdown(context: Mapping[str, Any], language: Optional[str] = None) 
     title_id = ctx.get("case_id") or "report-context"
     lines.append(f"# CFD 研究报告摘要：{title_id}")
     lines.append("")
+    simulated = _simulated_cases(ctx)
+    if simulated:
+        scenario = simulated[0].get("scenario")
+        lines.append("> **模拟运行（非真实求解）** — backend=fake"
+                     + (f"，场景 scenario={scenario}" if scenario else "")
+                     + "。结果仅用于开发/测试，不可作为验证结果或正式交付依据。")
+        lines.append("")
     lines.append(f"- 生成日期（context meta.generated_at）: {_line_value(meta.get('generated_at'))}")
     lines.append(f"- Context schema version: {_line_value(ctx.get('schema_version'))}")
     lines.append(f"- Domain / analysis_type: {_line_value(ctx.get('domain'))} / {_line_value(ctx.get('analysis_type'))}")
@@ -1115,7 +1368,11 @@ def render_markdown(context: Mapping[str, Any], language: Optional[str] = None) 
     display_language = _line_value(meta.get('lang')) if language is None else selected
     lines.append(f"- Language: {display_language}")
     if _is_transient_context(ctx):
-        lines.append("- 读数提示: 瞬态/非定常分析；力系数表为末步单时刻瞬时值，未附周期统计。")
+        sat_block = ctx.get("saturation")
+        if isinstance(sat_block, Mapping):
+            lines.append("- 读数提示: 瞬态/非定常分析；力系数表为末步单时刻瞬时值；周期/饱和统计另见“饱和统计与验证状态”区块。")
+        else:
+            lines.append("- 读数提示: 瞬态/非定常分析；力系数表为末步单时刻瞬时值，未附周期统计。")
     lines.append("")
     lines.extend(_render_study(ctx))
     lines.extend(["## 来源与哈希", ""])
@@ -1129,6 +1386,7 @@ def render_markdown(context: Mapping[str, Any], language: Optional[str] = None) 
     lines.extend(_render_reference_and_conditions(ctx))
     lines.extend(_render_forces(ctx))
     lines.extend(_render_stability(ctx))
+    lines.extend(_render_saturation(ctx, en=False))
     lines.extend(_render_quality(ctx))
     lines.extend(_render_artifacts_and_figures(ctx))
     if ctx.get("schema_version") == "1.0" and (ctx.get("sections") or {}):
@@ -1943,6 +2201,14 @@ def export_report(
     manifest["context_hash_declared"] = declared_hash
     manifest["context_hash_matches"] = bool(declared_hash == computed_hash) if declared_hash is not None else (ctx.get("schema_version") == "1.0")
     manifest["quality_status"] = ctx.get("status")
+    _sim_cases = [c for c in (ctx.get("cases") or [])
+                  if isinstance(c, Mapping)
+                  and (c.get("simulated") is True or str(c.get("backend") or "") == "fake")]
+    manifest["simulated"] = bool(_sim_cases)
+    if _sim_cases:
+        manifest["simulated_cases"] = [
+            {"case_id": c.get("case_id"), "scenario": c.get("scenario")}
+            for c in _sim_cases]
     manifest["snapshot_hashes"] = _snapshot_hash_entries(ctx)
     manifest["plan_hash"] = (ctx.get("provenance") or {}).get("plan_hash") if isinstance(ctx.get("provenance"), Mapping) else None
     if declared_hash is not None and not manifest["context_hash_matches"]:

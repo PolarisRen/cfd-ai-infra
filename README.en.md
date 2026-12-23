@@ -1,0 +1,332 @@
+# CFDAutoPipe
+
+[English](README.en.md) | [简体中文](README.md)
+
+**CFDAutoPipe is a deterministic local CFD workflow, evidence and verification platform: validation, planning, approvals, run records, structured results, report export, community problem/recipe libraries, and local WebUI/workbench entry points.**
+
+CFDAutoPipe keeps the numerical workflow explicit: validate inputs, prepare a
+reviewable plan, run heavy work only after the user explicitly approves it,
+record what happened, and export traceable results. An external assistant can
+coordinate the workflow through the MCP surface, while the core does not embed
+an LLM or chat service.
+
+## Demo in 30 seconds
+
+![Animated tour of a real Re = 100 cylinder run: force history, primary two-cycle window, and its limits](docs/images/cylinder_re100_evidence.gif)
+
+*Real recorded run (2D laminar cylinder at Re = 100, single mesh, single time step). The GIF only switches between two unmodified result figures and adds a limits card; it is not a new simulation. Provenance, hashes and full caveats: [docs/images/README.md](docs/images/README.md).*
+
+The run completed to `t = 90 s`, but its continuity residual never fell below the `1e-5` criterion (final `7.8362e-4`; recorded state `not_converged`, quality status warning). It is **preliminary evidence, not validation-grade** — read the [force history](docs/images/cylinder_re100_force_history.png), [primary window](docs/images/cylinder_re100_primary_window.png) and [residual history](docs/images/cylinder_re100_residual_history.png) with that in mind. The two plots are the original figures from the recorded run; the limits card restates published caveats (one mesh, one time step, no grid-, time-step- or domain-independence study).
+
+| In 30 seconds | Start here |
+|---|---|
+| **Try the offline workflow** | [Quickstart: offline workflow](docs/tutorials/quickstart_offline_workflow.en.md) ([简体中文](docs/tutorials/quickstart_offline_workflow.md)): install, `detect`, `dry-run`, knowledge-library validation, approval record, runtime estimate, offline batch planning and reading the Re = 100 results. Every command runs on a clean checkout and **never starts Fluent**. |
+| **Check the evidence and limits** | [Figure provenance, statistics and SHA-256 values](docs/images/README.md) — including why this single-mesh run is not validation-grade. |
+| **See the read-only UI** | [Public workbench UI animation](docs/images/workbench_public_ui_qa.gif) — hover help with typeset formulas, limitations and a dark theme (browser QA sample data, not solver results). See also the [tutorials index](docs/tutorials/README.md) and the [public UI README](integrations/dsh/cfd-workbench-public/README.en.md) for the independent Chinese/English switch and read-only display boundaries. |
+| **Update or plan STAR-CCM+** | [Safe updating guide](docs/UPDATING.en.md) ([简体中文](docs/UPDATING.md)) and the [STAR-CCM+ 2306 offline adapter plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) ([简体中文](docs/STARCCM_2306_ADAPTER_PLAN.md)). |
+
+> **Sharing the demo?** The figures and GIFs are CC-BY-4.0 (*CFDAutoPipe contributors, maintainer: PolarisRen*); keep the limits with them. The [promotion kit](docs/PROMOTION.en.md) ([简体中文](docs/PROMOTION.md)) has asset links, short/long post drafts and safe wording.
+
+## Project shape: what CFDAutoPipe is (and is not)
+
+CFDAutoPipe is a **platform/toolkit with several entry points**, not a single
+plugin for one host:
+
+- **Python library** (`cfdautopipe/`): the deterministic core.
+- **CLI** (`python -m cfdautopipe ...`): scripting, batch planning/execution,
+  approvals, offline validation and reports.
+- **MCP server** (`cfdautopipe-mcp`): the assistant-facing integration; read-only
+  by default and heavy operations are gated.
+- **Local WebUI/workbench** (`webui/`): human inspection and guarded local run
+  control through the CLI subprocess; state comes from files/events/API.
+- **Read-only workbench API/UI** (`cfdautopipe/workbench_api.py`; optional host
+  adapter under `integrations/`): progress, evidence, knowledge and artifacts
+  inspection without starting a solver.
+- **Optional host adapters** (`integrations/...`): for example
+  `integrations/dsh/cfd-workbench-public/` is a DSH-host UI adapter only. It is
+  not the whole project and does not define the core architecture.
+
+It is not a chatbot, not a single WebUI, and not a DSH-only plugin. The core
+does not embed an LLM or chat service; external assistants use the MCP/CLI/API
+surfaces.
+
+See [ARCHITECTURE.en.md](ARCHITECTURE.en.md) for the layer boundaries, dependency
+direction, execution/approval/evidence chain and extension rules.
+
+## What is included
+
+- **Deterministic execution helpers** for configuration validation, planning,
+  mesh/solver adapters, run snapshots, structured results and report export.
+- **Safe batch planning/execution** (`cfdautopipe/batch_run.py`): immutable
+  batch records with SHA-256 bindings for plans/YAML/meshes/inputs, explicit
+  approval checks, strictly sequential execution, resumable state and budget
+  limits. Planning/validation is offline; real execution needs explicit
+  approval and a licensed solver.
+- **Per-run consent records** (`cfdautopipe/run_approval.py`,
+  `approve-run`): integrity-bound, caller-declared approval records tied to a
+  specific YAML, effective config and budget. They are not an SSO login,
+  certificate or cryptographic signature, and never replace user consent.
+- **Offline runtime estimation** (`cfdautopipe/runtime_estimate.py`,
+  `estimate-runtime`): descriptive timing statistics from real local run
+  records, explicitly labelled uncalibrated historical analogues. It never
+  launches a solver, fabricates an ETA or predicts convergence.
+- **Route-A PyAnsys planning-only adapter** (`cfdautopipe/route_a_pyansys.py`,
+  `scripts/route_a_pyansys_poc.py`): read-only backend probing and
+  JSON-serialisable geometry/mesh plans marked `executable=False`; it never
+  starts SpaceClaim/Discovery/Prime/Fluent/MPI or checks out a licence.
+- **Read-only workbench API/UI** for inspecting runs and evidence, including
+  the optional DSH workbench UI adapter under `integrations/dsh/cfd-workbench-public/`
+  (hover help, formula explanations, run progress, knowledge/preflight and
+  field-watch visualisation).
+- **Offline engineering helpers**, including boundary-layer first-cell height
+  estimation, capability discovery, workflow guidance and field-watch helpers.
+- **MCP integration points** so an external assistant can call read-only tools
+  by default and request explicit approval before heavy operations.
+- **Community problem and recipe libraries** (`knowledge/problems/`,
+  `knowledge/recipes/`) with JSON schemas, contribution templates, GitHub issue
+  forms and an offline validator. Seed cards are drafts/proposals; read each
+  card's status and notes. The example geometry STL binaries are not shipped;
+  their procedural-generation problem and recipe cards are included.
+- **Document normalization and templates** (`cfdautopipe/case_documents.py`,
+  `templates/documents/`) for read-only classification, safe naming, metadata
+  extraction and manifest validation. No Office/browser/solver is started.
+- **Read-only batch progress** (`cfdautopipe/batch_progress.py`, `/api/batches`,
+  MCP `get_batch_progress`): projects existing batch records/states without
+  local paths, messages or approval identities; it never starts, resumes or
+  approves a batch.
+- **Safe updater** (`update.ps1` / `update.cmd` / `update.sh`,
+  `scripts/update_cfdautopipe.py`): checks published versions and updates a
+  clean clone only after explicit confirmation; see
+  [docs/UPDATING.en.md](docs/UPDATING.en.md).
+- **STAR-CCM+ 2306 offline skeleton** (`cfdautopipe/starccm_adapter.py`,
+  `starccm-probe`): read-only detection, dry-run plan and explicit fake
+  backend; no real STAR-CCM+ solve or `.sim` parsing yet. See
+  [docs/STARCCM_2306_ADAPTER_PLAN.en.md](docs/STARCCM_2306_ADAPTER_PLAN.en.md).
+- **Optional saturation statistics in reports** (`cfdautopipe/report_saturation.py`):
+  transcribes existing transient saturation statistics/evidence into reports,
+  leaves missing values as `NOT_RUN`, and does not recompute statistics or
+  certify validation.
+- **Offline tests and small examples** that do not require a running Fluent
+  session.
+
+## Status (2026-12-23)
+
+This public v1.4.0 tree passes the offline regression suite: **164 passed,
+1 explicit skip (real-solver layer not selected), 0 failed, 0 timed out**
+(2026-12-23 15:24, 63.4 s, 165 collected). The isolated public UI tests with
+headless Edge pass **59 checks, 0 failures** and capture 5 screenshots. No real
+Fluent/Ansys solver is started by the tests or by the planning/approval/
+runtime-estimate helpers. See [docs/UPDATING.en.md](docs/UPDATING.en.md) for the safe
+update flow and the [STAR-CCM+ 2306 offline plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md)
+for the current adapter scope.
+
+## Important boundaries
+
+- Real meshing or solving requires a local, licensed ANSYS installation and
+  explicit user approval. This repository does not redistribute ANSYS software,
+  licence files or commercial solver output.
+- Offline estimates, adjacent CFD references and community cards are not
+  experimental validation. Always read convergence, uncertainty and
+  applicability notes in the results; unverified contributions must not be
+  labelled `verified`.
+- Do not upload restricted, private, personal or third-party copyrighted
+  material to issues, pull requests or the repository. See
+  [CONTRIBUTING.en.md](CONTRIBUTING.en.md) and [SECURITY.en.md](SECURITY.en.md).
+- The project is under active development; interfaces may change before a
+  versioned release.
+
+## Example results (real runs; not validation-grade)
+
+The figures below are original, unmodified copies (renamed only) of plots from
+actual recorded runs; see [docs/images/README.md](docs/images/README.md) for
+provenance, hashes, the residual-history figure and the offline sway
+diagnostic. They illustrate the evidence retained by the workflow and are not
+validation, grid-independence or acceptance evidence.
+
+![Lift and drag coefficient histories for 2D laminar flow past a cylinder at Re = 100, with the primary two-cycle window shaded](docs/images/cylinder_re100_force_history.png)
+
+*Lift and drag histories (0.05–90.0 s) from a single-mesh 2D cylinder run at
+Re = 100. The shaded primary window is 75.352–87.303 s: lift approaches a
+quasi-periodic plateau while the mean drag still drifts upward.*
+
+![Enlarged lift and drag samples in the primary two-cycle window](docs/images/cylinder_re100_primary_window.png)
+
+*Primary two-cycle window (239 samples): mean drag coefficient 1.36891, lift
+RMS 0.23516 and lift half peak-to-peak amplitude 0.33304.*
+
+The separate residual-history figure shows the continuity residual remaining
+above the 1e-5 criterion (final 7.8362e-4; recorded `not_converged`) on a single
+mesh without boundary-layer prism layers. The image index also documents an
+offline sway diagnostic; it is post-processing only, not independent validation,
+and its N channel remains unresolved.
+
+## Requirements
+
+- Python 3.10 or newer (Windows is the primary tested platform).
+- Core dependencies: PyYAML, NumPy and NiceGUI (see `pyproject.toml`).
+- Optional extras: `.[ansys]`, `.[prime]`, `.[mechanical]`, `.[mcp]`,
+  `.[report]`, `.[viz]`, `.[dev]` (pytest/ruff only; no ANSYS packages). ANSYS
+  packages require a separately licensed local installation and are not
+  bundled here.
+- Document metadata extraction can optionally use `python-docx`, `pypdf` or
+  `PyPDF2` when already installed; the normalizer degrades gracefully when they
+  are absent.
+- Optional PyAnsys backend probing in `route_a_pyansys.py` inspects installed
+  `ansys-geometry-core` / `ansys-meshing-prime` packages only when asked; they
+  are not bundled and never required for offline tests.
+- **Dependency version note (as of 2026-12-22):** PyFluent's latest release is
+  `ansys-fluent-core` 0.45.1 (Python ≥3.12). This project pins 0.42.1, verified
+  against Fluent 2025 R1; 0.43.1 is the highest release compatible with the
+  current Python 3.11 environment. PyWorkbench (`ansys-workbench-core`) latest
+  is 0.15.0 (Python ≥3.12) and is not a current runtime dependency. Upgrade
+  only after a separate compatibility regression.
+- The public UI plugin is a browser module for its host runtime; no build step
+  or extra JavaScript package is required. Its isolated browser QA uses a local
+  Node.js, Microsoft Edge and React runtime (not bundled in this source tree).
+
+## Quick start
+
+### One-command install (recommended)
+
+Windows: double-click `install.cmd`, or run from PowerShell in the repository root:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+macOS/Linux:
+
+```bash
+bash install.sh
+```
+
+The installer creates a project-local `.venv` (or reuses an existing valid one),
+upgrades pip, installs CFDAutoPipe in editable mode with the recommended extras
+`mcp,report,viz` by default, then runs `cfdautopipe --version` and the offline
+knowledge-library check. Options: `-CoreOnly` (core only: `-e .`), `-WithAnsys`
+(adds the `ansys,prime` extras; requires a separately licensed local ANSYS
+installation), `-All` (all extras, including `mechanical`), `-DryRun` (print
+commands only), `-NoUpgradePip`. On macOS/Linux use `--core-only`,
+`--with-ansys`, `--all`, `--dry-run`, `--no-upgrade-pip`. The installer does not
+start Fluent/ANSYS, configure licences, approve runs or install the optional DSH
+host adapter. See [INSTALL.en.md](INSTALL.en.md) ([简体中文](INSTALL.md)) for
+prerequisites and troubleshooting.
+
+### Manual install (alternative)
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+```
+
+### Use it
+
+```powershell
+# Read-only environment detection and dry-run plan
+.\.venv\Scripts\python.exe -m cfdautopipe detect
+.\.venv\Scripts\python.exe -m cfdautopipe dry-run examples/pipe_flow.yaml
+
+# Validate the community problem/recipe library offline
+.\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
+
+# Create a per-run approval record and inspect an offline runtime estimate
+.\.venv\Scripts\python.exe -m cfdautopipe approve-run case.yaml --approved-by NAME --out approval.json
+.\.venv\Scripts\python.exe -m cfdautopipe estimate-runtime --yaml case.yaml --json
+
+# Plan a batch offline (execution requires explicit approval and a real solver)
+.\.venv\Scripts\python.exe -m cfdautopipe batch-run STUDY_BUNDLE --out batch.json
+
+# Print a route-A PyAnsys dry-run plan (no service, no licence checkout)
+.\.venv\Scripts\python.exe scripts\route_a_pyansys_poc.py --dry-run --pretty
+
+# Optional: run a case only after reviewing the plan and giving explicit approval
+.\.venv\Scripts\python.exe -m cfdautopipe run examples/pipe_flow.yaml
+```
+
+The MCP server entry point is `cfdautopipe-mcp` (install the `mcp` extra first).
+`examples/pipe_flow.yaml` expects a user-supplied CAD file; see the comments in
+the example and the configuration reference in the package.
+
+### Development without ANSYS (explicit fake backend)
+
+For bug fixes, UI/CLI/MCP debugging and CI on machines without ANSYS, install
+core + dev extras only (`pip install -e ".[dev]"`) and explicitly select the
+deterministic fake backend:
+
+```powershell
+python -m cfdautopipe run case.yaml --backend mock   # or --backend fake
+$env:CFDAUTOPIPE_SOLVER_BACKEND = "fake"              # also for WebUI/MCP subprocesses
+python scripts/dev_env.py --print                     # isolated .tmp/ dev paths
+python scripts/dev_env.py --webui                     # workbench with fake backend
+python scripts/dev_env.py --run-yaml case.yaml --auto-mesh
+python -u scripts/run_all_tests.py --jobs 4           # unit + fake-integration layers
+```
+
+`auto` never resolves to fake; without ANSYS it still returns `need_install`.
+Simulated runs are marked `simulated` / `backend=fake` in snapshots, results,
+reports, run history, workbench and job-progress records, and use isolated
+`.tmp/` data paths by default. The fake backend verifies orchestration and
+data contracts only, not numerical accuracy. See
+[docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md) for the full guide, scenario
+matrix, real-Fluent release smoke checklist and CI layers.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `cfdautopipe/` | Core library, adapters, validation, snapshots, reporting, document helpers and MCP surface |
+| `webui/` | Read-only workbench UI and API |
+| `integrations/dsh/cfd-workbench-public/` | Public read-only workbench UI plugin variant |
+| `examples/` | Small example configurations (example STL geometry binaries are not shipped) |
+| `cases/`, `templates/` | Generic case index/schema and project, problem, recipe and document templates |
+| `knowledge/problems/`, `knowledge/recipes/` | Community problem and recipe cards with schemas and catalogs |
+| `docs/` | Public technical references and contribution/upload guides |
+| `tests/` | Offline unit and integration tests (local solver fixtures are not shipped) |
+| `scripts/` | Curated utility and offline validation scripts |
+| `.github/` | Issue/PR templates and the active offline validation workflow |
+
+## Development checks
+
+```powershell
+.\.venv\Scripts\python.exe -u scripts\run_all_tests.py
+.\.venv\Scripts\python.exe scripts\validate_problem_library.py --ci
+```
+
+The offline test runner executes the bundled `tests/test_*.py` scripts in
+parallel and writes a machine-readable record under `output/` (ignored by Git).
+Tests declare `# layer: unit|fake-integration|real-solver`; the default run
+executes `unit + fake-integration`, and scripts may exit with code 77 to record
+an explicit skip (missing optional dependency or real solver package). Some
+tests are opt-in slow tests or need optional packages/local solver fixtures;
+they skip when those prerequisites are absent. No test in this repository starts
+a solver without an explicit opt-in. See
+[docs/开发环境_无ANSYS.md](docs/开发环境_无ANSYS.md) for fake-backend development
+and real-solver contract checks.
+
+## Security
+
+Do not commit real API keys, tokens, cookies, private keys, personal absolute
+paths, hostnames or private run logs. Report vulnerabilities privately as
+described in [SECURITY.en.md](SECURITY.en.md).
+
+## Licence
+
+Copyright (C) 2026 PolarisRen.
+
+**Code and scripts** are free software: you can redistribute them and/or modify
+them under the terms of the **GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your option)
+any later version** (SPDX: `GPL-3.0-or-later`). They are distributed WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full licence text.
+
+**Community problem/recipe cards, documentation and report/paper templates**
+are licensed under the **Creative Commons Attribution 4.0 International
+License** (SPDX: `CC-BY-4.0`), unless a file or card states otherwise for
+third-party material. Attribution: *CFDAutoPipe contributors (maintainer:
+PolarisRen)*. See [CONTENT_LICENSE.en.md](CONTENT_LICENSE.en.md). Code and content
+licences are separate. Third-party literature evidence retains its original
+rights; third-party dependencies remain under their own licences (see
+[THIRD_PARTY_NOTICES.en.md](THIRD_PARTY_NOTICES.en.md)). ANSYS, Fluent and related
+names are trademarks of Ansys, Inc. or its subsidiaries; this project is not
+affiliated with or endorsed by Ansys.

@@ -1,6 +1,6 @@
 [project]
 name = "cfdautopipe"
-version = "1.3.0"
+version = "1.4.0"
 description = "Deterministic local CFD workflow toolkit: validation, planning, run snapshots, reporting, read-only workbench and community problem/recipe library"
 readme = "README.md"
 authors = [{ name = "PolarisRen", email = "renpolaris30@gmail.com" }]
@@ -56,6 +56,9 @@ mcp = ["mcp==2.2.0"]
 # (the report degrades to text-only when it is absent)
 report = ["python-docx==1.2.0", "matplotlib>=3.7"]
 viz = ["pyvista>=0.44"]
+# development / test tooling (no ANSYS packages; tests are standalone scripts
+# executed by scripts/run_all_tests.py, pytest/ruff are optional helpers)
+dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
 cfdautopipe = "cfdautopipe.cli:main"
@@ -67,3 +70,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["cfdautopipe*"]
+
+[tool.setuptools.package-data]
+"cfdautopipe.testing" = ["scenarios/*.json"]

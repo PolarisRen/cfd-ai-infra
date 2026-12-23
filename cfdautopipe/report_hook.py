@@ -36,6 +36,9 @@ def _summary_error_text(summary: Dict[str, Any]) -> str:
 def _attach_report_context_report(cfg: Any, result: Dict[str, Any], info: Dict[str, Any],
                                   *, plan: Any = None,
                                   stability_result: Any = None,
+                                  saturation: Any = None,
+                                  saturation_stats: Any = None,
+                                  saturation_evidence: Any = None,
                                   language: str = "zh") -> Dict[str, Any]:
     """Explicit opt-in branch: built-in Markdown exporter over ReportContext.
 
@@ -55,6 +58,9 @@ def _attach_report_context_report(cfg: Any, result: Dict[str, Any], info: Dict[s
             [str(snapshot_path)],
             plan=plan,
             stability_result=stability_result,
+            saturation=saturation,
+            saturation_stats=saturation_stats,
+            saturation_evidence=saturation_evidence,
             output=None,
             manifest=None,
             output_dir=str(getattr(cfg, "output_dir", "") or "output"),
@@ -99,6 +105,9 @@ def attach_optional_report(cfg: Any, result: Dict[str, Any],
                            engine: Optional[str] = None,
                            plan: Any = None,
                            stability_result: Any = None,
+                           saturation: Any = None,
+                           saturation_stats: Any = None,
+                           saturation_evidence: Any = None,
                            language: Optional[str] = None) -> Dict[str, Any]:
     """Optionally write the configured report after a completed solver call.
 
@@ -150,8 +159,16 @@ def attach_optional_report(cfg: Any, result: Dict[str, Any],
     engine_name = str(engine if engine is not None
                       else getattr(rc, "engine", "legacy") or "legacy").strip().lower()
     if engine_name in _REPORT_CONTEXT_ENGINES:
+        if saturation is None:
+            saturation = result.get("saturation")
+        if saturation_stats is None:
+            saturation_stats = result.get("saturation_stats")
+        if saturation_evidence is None:
+            saturation_evidence = result.get("saturation_evidence")
         return _attach_report_context_report(
             cfg, result, info, plan=plan, stability_result=stability_result,
+            saturation=saturation, saturation_stats=saturation_stats,
+            saturation_evidence=saturation_evidence,
             language=report_language)
     if engine_name not in _LEGACY_ENGINES:
         info.update({

@@ -84,6 +84,13 @@ def _mesh_topo_faces_with_timeout(prime: Any, model: Any, part: Any,
 
 def available() -> bool:
     try:
+        from cfdautopipe import solver_backend as _sb
+
+        if _sb.is_fake_selected():
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    try:
         import ansys.meshing.prime as _p  # noqa: F401
         return True
     except Exception:  # noqa: BLE001
@@ -239,15 +246,31 @@ def mesh_geometry(geometry_file: str, out_case: str, *,
         return {"success": False, "files": [], "failure_stage": stage,
                 "message": msg, "engine_used": "ansys-meshing", **extra}
 
+    from cfdautopipe import solver_backend as _sb
+
+    src = Path(geometry_file)
+    if not src.is_file():
+        return _fail(f"geometry not found: {src}", "input")
+    if _sb.is_fake_selected():
+        from cfdautopipe.testing import fake_mesher
+
+        out_fake = Path(out_case)
+        msh_fake = out_fake.with_suffix(".msh")
+        rep = fake_mesher.mesh_geometry(
+            str(src), str(msh_fake), None, on_progress=on_progress,
+            target_size=target_size, boundary_layers=boundary_layers,
+            bl_first_height=bl_first_height, bl_growth=bl_growth,
+            bl_walls=bl_walls, units=units)
+        rep.setdefault("engine_used", "ansys-meshing")
+        rep["simulated"] = True
+        return rep
+
     try:
         import ansys.meshing.prime as prime
         from ansys.meshing.prime.internals.config import ConnectionType
     except Exception as exc:  # noqa: BLE001
         return _fail(f"ansys-meshing-prime not installed: {exc}", "env")
 
-    src = Path(geometry_file)
-    if not src.is_file():
-        return _fail(f"geometry not found: {src}", "input")
     out = Path(out_case)
     out.parent.mkdir(parents=True, exist_ok=True)
     msh = out.with_suffix(".msh")
