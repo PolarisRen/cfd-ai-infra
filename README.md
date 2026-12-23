@@ -54,6 +54,7 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 - **安全更新器**（`update.ps1` / `update.cmd` / `update.sh`、`scripts/update_cfdautopipe.py`）：读取已发布版本，仅在用户确认后更新干净的克隆；见 [docs/UPDATING.md](docs/UPDATING.md)。
 - **STAR-CCM+ 2306 离线适配**（`cfdautopipe/starccm_adapter.py`、`starccm_macro.py`、`starccm_output.py`，`starccm-probe`）：只读检测、dry-run 计划与显式 fake 后端；P2 离线部分提供 Java macro 仅预览生成器与离线日志解析器。真实 STAR-CCM+ 2306 执行、Java 编译/API 校验与 `.sim` 解析尚未实现。见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 - **报告中的可选饱和统计**（`cfdautopipe/report_saturation.py`）：仅转录已有的瞬态饱和统计/证据，缺失值保留为 `NOT_RUN`，不重算统计量，也不认定验证级通过。
+- **网格画法 skill**（[skills/mesh_generation/SKILL.md](skills/mesh_generation/SKILL.md)，[English](skills/mesh_generation/SKILL.en.md)）：外流/内流流体域选择、曲率捕捉、边界层、BOI 与质量门；配合 [网格专家规则](docs/网格专家规则.md)、`mesh_advisor`/`prime_mesh` 使用。
 - **离线测试与小示例**：不需要运行中的 Fluent 会话即可执行。
 
 ## 当前状态（2026-12-23）

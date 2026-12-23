@@ -109,6 +109,7 @@ direction, execution/approval/evidence chain and extension rules.
   transcribes existing transient saturation statistics/evidence into reports,
   leaves missing values as `NOT_RUN`, and does not recompute statistics or
   certify validation.
+- **Mesh-generation skill** ([skills/mesh_generation/SKILL.en.md](skills/mesh_generation/SKILL.en.md), [简体中文](skills/mesh_generation/SKILL.md)): external/internal fluid-domain choice, curvature capture, boundary layers, BOI and quality gates; pairs with the mesh-expert rules and `mesh_advisor`/`prime_mesh`.
 - **Offline tests and small examples** that do not require a running Fluent
   session.
 
