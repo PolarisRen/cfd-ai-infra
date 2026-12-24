@@ -36,6 +36,31 @@ def _make_install(root: Path, version_text: str | None = "STAR-CCM+ 2306.0",
     return root
 
 
+def _make_standard_install(root: Path, presentation_version: str = "2306",
+                           *, include_bin: bool = True) -> Path:
+    """Build the normal STAR-CCM+ layout: star/bin + star/lib/win64/... + RELEASE_NOTES."""
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "star").mkdir(exist_ok=True)
+    (root / "star" / "RELEASE_NOTES").write_text(
+        'release_number="18.04.008"\n'
+        'release_date="Wed Jun 7 18:10:12 UTC 2023"\n'
+        f'presentation_version="{presentation_version}"\n',
+        encoding="utf-8",
+    )
+    if include_bin:
+        bin_dir = root / "star" / "bin"
+        bin_dir.mkdir(parents=True, exist_ok=True)
+        (bin_dir / "starccm+.bat").write_text("stub wrapper; never run\n", encoding="utf-8")
+        (bin_dir / "starccmw.bat").write_text("stub wrapper; never run\n", encoding="utf-8")
+        # Unix launcher script is present on Windows installs too; it must not
+        # win over the Windows batch wrapper.
+        (bin_dir / "starccm+").write_text("#!/bin/bash\nexit 0\n", encoding="utf-8")
+    lib_dir = (root / "star" / "lib" / "win64" / "clang11.1vc14.2-r8" / "lib")
+    lib_dir.mkdir(parents=True, exist_ok=True)
+    (lib_dir / "starccm+.exe").write_text("stub binary; never run\n", encoding="utf-8")
+    return root
+
+
 def _detect(root: Path | None = None, *, env: dict | None = None) -> dict:
     """Detect against a synthetic STARCCM_HOME with common dirs disabled."""
     env_map = dict(env or {})
@@ -190,6 +215,77 @@ def test_detect_executable_variants_and_out_of_baseline(tmp_root: Path):
     assert det_unknown["status"] == "out_of_baseline"
     assert det_unknown["version"] is None
     assert det_unknown["baseline_match"] is False
+
+
+def test_detect_standard_install_layout_and_release_notes(tmp_root: Path):
+    root = _make_standard_install(tmp_root / "STAR-CCM+18.04.008-R8")
+    with _forbid_external_process():
+        without_licence = _detect(root, env={})
+        with_licence = _detect(root, env={"CDLMD_LICENSE_FILE": "configured"})
+    for det in (without_licence, with_licence):
+        assert det["installed"] is True
+        assert det["version"] == "2306"
+        assert det["version_known"] is True
+        assert det["version_source"] == "release_notes"
+        assert det["baseline_match"] is True
+        assert det["source"] == "env"
+        assert det["candidate_count"] == 1
+        assert det["executable"] == {
+            "found": True, "name": "starccm+.bat", "kind": "batch_wrapper"}
+        assert det["read_only"] is True
+        assert det["solver_started"] is False
+        assert det["real_execution_ready"] is False
+        text = json.dumps(det, ensure_ascii=False)
+        assert str(root) not in text
+        assert str(root.parent) not in text
+        assert root.name not in text
+        assert "executable_path" not in det
+    assert without_licence["status"] == "licence_unavailable"
+    assert with_licence["status"] == "detected"
+    assert with_licence["licence"]["status"] == "configured_unverified"
+    assert with_licence["licence"]["verified"] is False
+
+    # The nested lib executable alone is also recognized.
+    lib_only = tmp_root / "STAR-CCM+18.04.008-R8-libonly"
+    _make_standard_install(lib_only, include_bin=False)
+    det_lib = _detect(lib_only, env={"CDLMD_LICENSE_FILE": "configured"})
+    assert det_lib["status"] == "detected"
+    assert det_lib["version"] == "2306"
+    assert det_lib["executable"] == {
+        "found": True, "name": "starccm+.exe", "kind": "windows_executable"}
+
+    # Another presentation version is reported as out of baseline rather than
+    # being confused with the legacy 18.04 release number.
+    other = tmp_root / "STAR-CCM+18.04.008-R8-other"
+    _make_standard_install(other, presentation_version="2404")
+    det_other = _detect(other, env={"CDLMD_LICENSE_FILE": "configured"})
+    assert det_other["status"] == "out_of_baseline"
+    assert det_other["version"] == "2404"
+    assert det_other["version_source"] == "release_notes"
+    assert det_other["baseline_match"] is False
+
+
+def test_detect_standard_install_found_via_path_is_normalized(tmp_root: Path):
+    root = _make_standard_install(tmp_root / "STAR-CCM+18.04.008-R8")
+    bat = root / "star" / "bin" / "starccm+.bat"
+    seen_calls = []
+
+    def fake_which(name: str, path: str | None = None):
+        seen_calls.append(name)
+        return str(bat) if name in ("starccm+.bat", "starccm+") else None
+
+    env = {"PATH": str(bat.parent), "CDLMD_LICENSE_FILE": "configured"}
+    with _forbid_external_process():
+        det = SA.detect_starccm(
+            env=env, candidate_roots=[], which_func=fake_which)
+    assert det["status"] == "detected"
+    assert det["source"] == "path"
+    assert det["version"] == "2306"
+    assert det["version_source"] == "release_notes"
+    assert det["executable"] == {
+        "found": True, "name": "starccm+.bat", "kind": "batch_wrapper"}
+    assert seen_calls  # PATH lookup itself is mocked; no process is started.
+    assert str(root) not in json.dumps(det, ensure_ascii=False)
 
 
 def test_detection_runs_no_subprocess_and_never_starts_solver(tmp_root: Path):
@@ -506,7 +602,7 @@ def test_recipe_stays_draft_and_docs_describe_offline_skeleton():
     assert re.search(r"^status: draft\s*$", recipe, re.M)
     assert "validation_evidence: []" in recipe
     for doc_name in ("STARCCM_2306_ADAPTER_PLAN.md",
-                     "STARCCM_2306_ADAPTER_PLAN.md"):
+                     "STARCCM_2306_ADAPTER_PLAN.en.md"):
         text = (ROOT / "docs" / doc_name).read_text(encoding="utf-8")
         assert "starccm-probe" in text
         assert "2306" in text

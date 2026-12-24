@@ -5,9 +5,10 @@ and of the optional shared :mod:`cfdautopipe.solver_backend` module (which may
 land on a separate branch).  It provides three offline-only pieces:
 
 * read-only detection of a local STAR-CCM+ installation (``STARCCM_HOME``,
-  common install roots, ``starccm+``/``starccm+.bat``/``starccm+.exe`` and a
-  version string taken from layout metadata).  Detection never executes the
-  solver or any subprocess, never reads licence files, and never returns
+  common install roots, top-level or standard ``star/bin`` /
+  ``star/lib/win64/.../lib`` executables and a version string taken from
+  layout metadata such as ``star/RELEASE_NOTES``).  Detection never executes
+  the solver or any subprocess, never reads licence files, and never returns
   absolute paths or licence values.
 * a deterministic dry-run plan: inputs, suggested Java macro path/preview,
   output directory, bounded budget and approval requirements.
@@ -39,7 +40,7 @@ SCHEMA_RUN_RESULT = "starccm.run_result.v1"
 SOLVER_NAME = "Simcenter STAR-CCM+"
 BASELINE_VERSION = "2306"
 SUPPORTED_VERSIONS = (BASELINE_VERSION,)
-EXECUTABLE_NAMES = ("starccm+", "starccm+.bat", "starccm+.exe")
+EXECUTABLE_NAMES = ("starccm+", "starccm+.bat", "starccm+.exe", "starccmw.bat")
 ENV_HOME = "STARCCM_HOME"
 
 #: Licence environment variables are only checked for presence.  Values are
@@ -60,6 +61,10 @@ ENV_FAKE_SEED_FALLBACK = "CFDAUTOPIPE_FAKE_SEED"
 
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
 _VERSION_SIDECARS = ("version.txt", "VERSION", "version", "starccm.version")
+_RELEASE_NOTES_RELPATHS = (
+    ("star", "RELEASE_NOTES"),
+    ("RELEASE_NOTES",),
+)
 
 FAKE_SCENARIOS = ("steady_converge", "steady_diverge")
 DEFAULT_FAKE_SCENARIO = "steady_converge"
@@ -189,6 +194,26 @@ def _infer_version(text: Any) -> Optional[str]:
     return None
 
 
+def _release_notes_version(text: Any) -> Optional[str]:
+    """Read the explicit presentation version from STAR-CCM+ RELEASE_NOTES.
+
+    Standard installations record both a legacy release number (for example
+    ``18.04.008``) and the product baseline (``presentation_version="2306"``).
+    Only the explicit presentation version is trusted here so the legacy
+    number is not misreported as a 1804 baseline.
+    """
+    if text is None:
+        return None
+    value = str(text)
+    m = re.search(
+        r"(?im)^\s*presentation_version\s*=\s*[\"']?([0-9]{4})(?![0-9])",
+        value,
+    )
+    if m:
+        return _infer_version(m.group(1))
+    return None
+
+
 def _common_install_bases(env: Mapping[str, Any]) -> List[Path]:
     bases: List[Path] = []
     for key in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"):
@@ -230,20 +255,61 @@ def _candidate_roots(env: Mapping[str, Any]) -> List[Tuple[Path, str]]:
     return unique
 
 
+def _executable_search_paths(directory: Path) -> Iterable[Path]:
+    """Yield standard STAR-CCM+ launcher locations below ``directory``."""
+    if os.name == "nt":
+        names = ("starccm+.bat", "starccmw.bat", "starccm+.exe", "starccm+")
+    else:
+        names = EXECUTABLE_NAMES
+    search_dirs = (directory, directory / "bin", directory / "star" / "bin")
+    for sub in search_dirs:
+        for name in names:
+            yield sub / name
+    win64 = directory / "star" / "lib" / "win64"
+    try:
+        env_dirs = sorted(os.listdir(win64)) if win64.is_dir() else []
+    except OSError:
+        env_dirs = []
+    lib_dirs = [win64 / name / "lib" for name in env_dirs]
+    lib_dirs.append(win64 / "lib")
+    for lib_dir in lib_dirs:
+        for name in ("starccm+.exe", "starccmw.bat"):
+            yield lib_dir / name
+
+
 def _find_executable_in_dir(directory: Path) -> Optional[Path]:
     try:
         if not directory.is_dir():
             return None
     except OSError:
         return None
-    for sub in (directory, directory / "bin"):
-        for name in EXECUTABLE_NAMES:
-            candidate = sub / name
-            try:
-                if candidate.is_file():
-                    return candidate
-            except OSError:
-                continue
+    for candidate in _executable_search_paths(directory):
+        try:
+            if candidate.is_file():
+                return candidate
+        except OSError:
+            continue
+    return None
+
+
+def _install_root_from_executable(executable: Path) -> Optional[Path]:
+    """Map a standard launcher path back to the STAR-CCM+ install root."""
+    parent = executable.parent
+    if parent.name.lower() == "bin" and parent.parent.name.lower() == "star":
+        return parent.parent.parent
+    # star/lib/win64/<environment>/lib/starccm+.exe
+    try:
+        names = [p.name.lower() for p in executable.parents[:6]]
+    except OSError:
+        names = []
+    if (
+        len(names) >= 6
+        and names[0] == "lib"
+        and names[2] == "win64"
+        and names[3] == "lib"
+        and names[4] == "star"
+    ):
+        return executable.parents[5]
     return None
 
 
@@ -272,6 +338,9 @@ def _version_for_candidate(install_dir: Path, executable: Path) -> Tuple[Optiona
     search_dirs = [install_dir]
     if executable.parent.name.lower() == "bin":
         search_dirs.append(executable.parent)
+    if not any(os.path.normcase(str(d)) == os.path.normcase(str(install_dir / "star"))
+               for d in search_dirs):
+        search_dirs.append(install_dir / "star")
     for directory in search_dirs:
         for name in _VERSION_SIDECARS:
             sidecar = directory / name
@@ -284,9 +353,23 @@ def _version_for_candidate(install_dir: Path, executable: Path) -> Tuple[Optiona
             version = _infer_version(text)
             if version:
                 return version, "sidecar"
+    for install_root in (install_dir, executable.parent):
+        for relpath in _RELEASE_NOTES_RELPATHS:
+            notes = install_root.joinpath(*relpath)
+            try:
+                if not notes.is_file() or notes.stat().st_size > 65536:
+                    continue
+                text = notes.read_text(encoding="utf-8", errors="replace")[:4096]
+            except OSError:
+                continue
+            version = _release_notes_version(text)
+            if version:
+                return version, "release_notes"
     labels = [install_dir.name]
     if install_dir.name.lower() == "bin":
         labels.append(install_dir.parent.name)
+    if install_dir.name.lower() == "star":
+        labels.extend((install_dir.parent.name,))
     labels.append(executable.name)
     for label in labels:
         version = _infer_version(label)
@@ -321,6 +404,9 @@ def _collect_installs(
         if key in seen_exe:
             return
         seen_exe.add(key)
+        normalized = _install_root_from_executable(executable)
+        if normalized is not None:
+            install_dir = normalized
         raw.append((install_dir, executable, source))
 
     for item in roots:
@@ -346,7 +432,11 @@ def _collect_installs(
 
     path_var = _env_get(env, "PATH")
     if path_var:
-        for name in EXECUTABLE_NAMES:
+        path_names = (
+            ("starccm+.bat", "starccmw.bat", "starccm+.exe", "starccm+")
+            if os.name == "nt" else EXECUTABLE_NAMES
+        )
+        for name in path_names:
             found = _which(which_func, name, path_var)
             if found:
                 exe = Path(found)
