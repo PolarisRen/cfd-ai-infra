@@ -1,4 +1,4 @@
-﻿"""Review slice 2: projection completeness + P0-3 hole + config_warnings wiring.
+"""Review slice 2: projection completeness + P0-3 hole + config_warnings wiring.
 
   * facet-with-a-case is NOT exempt from validation (real hole fix);
   * unverified/skip paths surface via config_warnings (residual1 + refinement);
@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT))
 
 import cfdautopipe.service.solve as S              # noqa: E402
 import cfdautopipe.tools as T                       # noqa: E402
+from cfdautopipe import run_approval as RA          # noqa: E402
 from cfdautopipe.config import SimulationConfig     # noqa: E402
 
 
@@ -29,7 +30,9 @@ def test_hole_facet_with_case_still_validates():
             "geometry": {"file": str(Path(td) / "p.stl")},
             "case_file": str(Path(td) / "c.cas.h5"),
             "boundary": {"boundaries": {"b": {"type": "velocity-inlet"}}}})
-        rep = S.execute(cfg)          # invalid inlet -> validation, not facet route
+        rep = S.execute(cfg, approval=RA.create_approval(
+            cfg, approved_by="test", source="user_conversation"))
+        # invalid inlet -> validation, not facet route
     assert rep.get("status") == "bad_config", rep
 
 
@@ -58,7 +61,9 @@ def test_run_logfile_reachable():
         cfg = SimulationConfig.from_dict({
             "name": "lg", "output_dir": td, "geometry": {"file": ""},
             "boundary": {"boundaries": {"in1": {"type": "velocity-inlet"}}}})
-        rep = S.execute(cfg)          # bad_config, but logfile created first
+        rep = S.execute(cfg, approval=RA.create_approval(
+            cfg, approved_by="test", source="user_conversation"))
+        # bad_config, but logfile created first
         exists = (Path(td) / "lg.log").is_file()
     assert rep.get("status") == "bad_config", rep
     assert exists, "run logfile must be created (日志可达)"

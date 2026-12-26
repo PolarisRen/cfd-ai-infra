@@ -106,6 +106,10 @@ SECONDARY_CONSUMER_MODULES: Dict[str, str] = {
         "瞬态 driver 的实时流场探针模块：读取 results.watch（启用/步数/变量/探针）"
         "驱动点探针采样与 *_field_history.json 写入；只读流场，不改变求解方程"
     ),
+    "cfdautopipe/field_slices.py": (
+        "运行终态默认场切片模块：读取 results.field_slices（enabled/变量/网格上限/"
+        "中心/切面覆盖）驱动 Fluent 面采样、PNG/JSON 落盘；只读流场，不改变求解方程"
+    ),
 }
 
 #: 判例⑩ fact layer: contexts that are NOT application (reference-only). Names

@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from cfdautopipe.config import SimulationConfig               # noqa: E402
+from cfdautopipe import run_approval as RA                     # noqa: E402
 from cfdautopipe.service.solve import execute                # noqa: E402
 from cfdautopipe.service import common                       # noqa: E402
 
@@ -23,7 +24,8 @@ def test_1_bad_config_three_fields_and_no_report(tmp_path):
     cfg = SimulationConfig.from_dict({
         "name": "bad", "output_dir": str(tmp_path),
         "case_file": "c.cas.h5", "boundary": {"boundaries": {}}})
-    res = execute(cfg)
+    approval = RA.create_approval(cfg, approved_by="test", source="user_conversation")
+    res = execute(cfg, approval=approval)
     assert res["success"] is False            # field 1
     assert res["status"] == "bad_config"      # field 2
     assert res["files"] == []                 # field 3

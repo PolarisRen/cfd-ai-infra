@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
       "evidence": "已核验证据",
       "topics": "主题",
       "policyTitle": "计算授权（必须遵守）",
-      "policy": "本面板只读，不直接启动 Fluent。助手必须先给出配置/工况/依据/风险/耗时估算，经用户同意后才能调用 run_case 或 CLI run。耗时未实测时标“未标定”，不编造。",
+      "policy": "本面板数据只读，不直接启动 Fluent；唯一例外是在未确认关注指标区由你亲自确认并保存本机关注指标（不启动计算、不改方案）。助手必须先给出配置/工况/依据/风险/耗时估算，经用户同意后才能调用 run_case 或 CLI run。耗时未实测时标“未标定”，不编造。",
       "askTitle": "智能检索已核验证据",
       "askPlaceholder": "例如：far field 50 cal / 远场 / 攻角 / 网格无关性",
       "ask": "检索",
@@ -105,6 +105,10 @@ window.__ModuleLoader__.load({
       "tasksFilterActive": "进行中",
       "tasksFilterWaiting": "等待确认",
       "tasksFilterEnded": "已结束",
+      "tasksSolverFilterLabel": "按求解器筛选",
+      "tasksSolverAll": "全部",
+      "tasksSolverFluent": "Fluent",
+      "tasksSolverStarccm": "STAR-CCM+",
       "tasksRouteAll": "开始方式：全部",
       "tasksRouteB": "已有网格",
       "tasksRouteA": "从几何到网格（规划中）",
@@ -437,7 +441,7 @@ window.__ModuleLoader__.load({
       "knowledgeSubtitle": "先查已经核验过的证据，再决定下一步。检索只读、不修改知识库；YAML 预检只检查配置结构，不启动求解。",
       "assetsSubtitle": "查看生成的产物目录、ANSYS 环境与知识库概览。仅展示公开白名单内的只读元数据，不提供文件下载或计算操作。",
       "footerTitle": "可复现验证工作台",
-      "footerReadOnly": "本页只展示运行进度、证据与结果，不能启动、暂停、重试、删除任务或修改方案；这些操作与方案批准都在对话里由你确认后完成。",
+      "footerReadOnly": "本页只展示运行进度、证据与结果，不能启动、暂停、重试、删除任务或修改方案；唯一例外是你在“选择关注指标”面板亲自确认并保存本机关注指标（不启动计算）。这些操作与方案批准都在对话里由你确认后完成。",
       "footerAboutTitle": "数据与边界",
       "footerAboutText": "页面上的状态、证据与数值都来自真实记录：没有实时上报的任务只按最终结果重建，不显示假心跳或补点曲线；绿色只留给严格收敛、无警告且证据齐全的结果。",
       "tasksGuideTitle": "如何开始与两种路径（点击展开）",
@@ -499,6 +503,8 @@ window.__ModuleLoader__.load({
       "resYvel": "Y 向速度",
       "resZvel": "Z 向速度",
       "resNut": "湍流黏性",
+      "resTke": "湍动能 Tke",
+      "resSdr": "比耗散率 Sdr",
       "kbTrustExternal": "外部一手文献",
       "kbTrustVendor": "厂商一手文档",
       "kbTrustInternal": "项目规则/说明",
@@ -520,18 +526,65 @@ window.__ModuleLoader__.load({
       "detailLiveStatus": "实时状态",
       "detailRunStateOk": "严格收敛",
       "focusSummaryTitle": "当前关注",
-      "focusSummaryEmpty": "尚未配置用户关注指标：下方任务卡中标注的仅是系统默认占位，不代表项目目标或用户选择；请让助手询问/确认后再设置。",
+      "focusSummaryEmpty": "尚未配置用户关注指标：下方任务卡中标注的仅是系统默认占位，不代表项目目标或用户选择；可在未确认任务处点击“选择关注指标”亲自确认，或让助手协助。",
       "focusSummaryNote": "按任务展示各自关注的关键参数；运行中的任务优先。数值只来自真实上报记录，不代表已收敛或验证通过。",
       "focusSummaryMore": "另有 {n} 个任务未在此摘要展开，可直接看下方卡片。",
       "focusTitleConfigured": "关注指标（按设定顺序）",
       "focusTitleDefault": "系统占位指标（尚未由用户确认）",
-      "focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；请让助手询问/确认后再设置。",
-      "focusSummaryDefaultNote": "含尚未由用户确认的系统占位指标：这些不是项目目标或用户选择，请让助手询问/确认后再设置；数值仍只来自真实上报记录。",
+      "focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；可在下方点击“选择关注指标”亲自确认，或让助手协助，不会自动提交默认项。",
+      "focusSummaryDefaultNote": "含尚未由用户确认的系统占位指标：这些不是项目目标或用户选择，可在任务卡处亲自确认关注指标，或让助手协助；数值仍只来自真实上报记录。",
       "focusNotePrefix": "备注：",
       "focusUnreported": "未上报",
       "focusAwaitFinal": "等待最终结果",
       "focusNotApplicable": "不适用（缺失）",
-      "focusReadOnlyHint": "关注指标由助手/CLI 在你确认后设置；本页只读。",
+      "focusReadOnlyHint": "本页除“选择关注指标”由你亲自确认保存外只读；不会启动计算或改写其他数据。",
+      "focusChoose": "选择关注指标",
+      "focusChooseHint": "仅在你点击“确认”后保存到此任务；不会启动计算或设置项目默认目标。",
+      "focusPanelTitle": "选择此任务的关注指标",
+      "focusPanelDesc": "最多选 4 项，按勾选顺序显示。尚未勾选任何指标，系统占位默认值不会自动提交。",
+      "focusOptionsLabel": "可用关注指标",
+      "focusOptionsLoading": "正在读取可用指标…",
+      "focusOptionsError": "可用指标读取失败",
+      "focusMaxHint": "最多选择 {n} 项；不选不会提交。",
+      "focusSelected": "已选择 {n} / {max} 项",
+      "focusPickAtLeastOne": "请至少勾选 1 个指标后再确认。",
+      "focusNoteLabel": "备注（可选，最多 500 字符）",
+      "focusNotePlaceholder": "例如：本次只关注再附着长度与升阻比。",
+      "focusCancel": "取消",
+      "focusConfirm": "确认关注指标",
+      "focusConfirmSaving": "正在保存…",
+      "focusSaveFailed": "保存失败，关注指标未更改。",
+      "focusSaved": "已保存关注指标；正在刷新当前任务。",
+      "focusPanelFoot": "确认只原子更新本机关注指标记录；不会启动/停止计算，也不会修改其他任务或方案。",
+      "fieldSlicesTitle": "默认速度 / 压力场",
+      "fieldSlicesNotSampledShort": "未采样",
+      "fieldSlicesDisabledShort": "已关闭",
+      "fieldSlicesUnavailableShort": "不可用",
+      "fieldSlicesPartialShort": "部分可用",
+      "fieldSlicesPlanesUnit": "个面",
+      "fieldSlicesVarsUnit": "个变量",
+      "fieldSlicesVarsSep": "：",
+      "fieldSlicesVarVelocity": "速度幅值",
+      "fieldSlicesVarPressure": "压力",
+      "fieldSlicesPlane": "切片面",
+      "fieldSlicesPlaneXY": "XY 面",
+      "fieldSlicesPlaneYZ": "YZ 面",
+      "fieldSlicesPlaneZX": "ZX 面",
+      "fieldSlicesNormal": "法向",
+      "fieldSlicesShow": "展开查看",
+      "fieldSlicesHide": "收起",
+      "fieldSlicesNotSampled": "该运行未采样默认速度/压力场（旧任务或运行未接入切片采样）；不显示占位图。",
+      "fieldSlicesStarNotWired": "该 STAR-CCM+ 运行未采样默认场切片（STAR 侧尚未接入）；不显示占位图。",
+      "fieldSlicesDisabled": "默认场切片已在配置中关闭（results.field_slices.enabled=false）。",
+      "fieldSlicesUnavailable": "默认场切片采样不可用",
+      "fieldSlicesMin": "最小",
+      "fieldSlicesMax": "最大",
+      "fieldSlicesMean": "均值",
+      "fieldSlicesVarUnavailable": "该变量在此切片不可用",
+      "fieldSlicesPngFailed": "切片图加载失败；请确认本地工作台 API 在线后重试。",
+      "fieldSlicesPngRejected": "该变量图片未通过受控后端 URL 校验，已拒绝加载。",
+      "fieldSlicesNoPng": "后端未提供该变量的 PNG 图。",
+      "fieldSlicesNote": "仅展示本地工作台 API 返回的真实终态采样 PNG（运行结束时采样一次），不补点、不伪造；缺失项标明原因。",
       "tabMaps": "知识地图",
       "mapsSubtitle": "在只读工作台里浏览已保存的知识地图快照：分层网络、节点依据、阅读路线、时间线与复盘教训。离线快照，不是实时系统，也不提供编辑。",
       "kmMapGeneric": "公开知识地图快照",
@@ -686,7 +739,7 @@ window.__ModuleLoader__.load({
       "evidence": "Verified evidence",
       "topics": "Topics",
       "policyTitle": "Compute consent (required)",
-      "policy": "This panel is read-only and never launches Fluent. The assistant must present config, cases, evidence, risks and a runtime estimate before the user approves run_case/CLI run. Uncalibrated estimates are labelled, never invented.",
+      "policy": "Data on this panel is read-only and it never launches Fluent. The only write is the local focus ledger you explicitly confirm in the unconfirmed-focus area (no compute, no plan changes). The assistant must present config, cases, evidence, risks and a runtime estimate before the user approves run_case/CLI run. Uncalibrated estimates are labelled, never invented.",
       "askTitle": "Search verified evidence",
       "askPlaceholder": "e.g. far field 50 cal / angle of attack / grid independence",
       "ask": "Search",
@@ -764,6 +817,10 @@ window.__ModuleLoader__.load({
       "tasksFilterActive": "Active",
       "tasksFilterWaiting": "Waiting",
       "tasksFilterEnded": "Ended",
+      "tasksSolverFilterLabel": "Filter by solver",
+      "tasksSolverAll": "All",
+      "tasksSolverFluent": "Fluent",
+      "tasksSolverStarccm": "STAR-CCM+",
       "tasksRouteAll": "Start mode: all",
       "tasksRouteB": "Existing mesh",
       "tasksRouteA": "Geometry to mesh (planned)",
@@ -1096,7 +1153,7 @@ window.__ModuleLoader__.load({
       "knowledgeSubtitle": "Check verified evidence before deciding the next step. Search is read-only and never edits the knowledge base; YAML preflight only checks config shape and never solves.",
       "assetsSubtitle": "Generated artifact folders, ANSYS environment and knowledge-base overview. Only allowlisted read-only metadata is shown; no downloads or compute controls.",
       "footerTitle": "Reproducible verification workbench",
-      "footerReadOnly": "This page only shows run progress, evidence and results. It cannot start, pause, retry, delete tasks or edit the plan; those actions and plan approval happen in chat after your confirmation.",
+      "footerReadOnly": "This page only shows run progress, evidence and results. It cannot start, pause, retry, delete tasks or edit the plan; the only write is the local focus ledger you explicitly confirm (no compute). Those actions and plan approval happen in chat after your confirmation.",
       "footerAboutTitle": "Data & boundaries",
       "footerAboutText": "Status, evidence and values come from real records: jobs without live reporting are reconstructed from final artifacts and never get fake heartbeats or interpolated curves. Green is reserved for strictly converged, warning-free results with complete evidence.",
       "tasksGuideTitle": "How to start & the two paths (expand)",
@@ -1158,6 +1215,8 @@ window.__ModuleLoader__.load({
       "resYvel": "Y-velocity",
       "resZvel": "Z-velocity",
       "resNut": "Turb. viscosity",
+      "resTke": "Turbulent kinetic energy (Tke)",
+      "resSdr": "Specific dissipation (Sdr)",
       "kbTrustExternal": "External primary",
       "kbTrustVendor": "Vendor primary",
       "kbTrustInternal": "Project rule/note",
@@ -1179,18 +1238,65 @@ window.__ModuleLoader__.load({
       "detailLiveStatus": "Live status",
       "detailRunStateOk": "Strictly converged",
       "focusSummaryTitle": "Current focus",
-      "focusSummaryEmpty": "No user-selected focus metrics configured: cards below only show system placeholders where labelled, not the project goal or your choice; ask/confirm with the assistant before setting them.",
+      "focusSummaryEmpty": "No user-selected focus metrics configured: cards below only show system placeholders where labelled, not the project goal or your choice; click “Choose focus metrics” on an unconfirmed task to confirm them yourself, or ask the assistant.",
       "focusSummaryNote": "Each task shows its own key parameters; running tasks come first. Values come only from real reported records and never imply convergence or verification.",
       "focusSummaryMore": "{n} more task(s) are not expanded in this summary; see the cards below.",
       "focusTitleConfigured": "Focus metrics (configured order)",
       "focusTitleDefault": "System placeholder metrics (not confirmed by user)",
-      "focusDefaultNote": "No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; ask/confirm with the assistant before setting them.",
-      "focusSummaryDefaultNote": "Includes system placeholder metrics not confirmed by a user: these are not the project goal or your choice; ask/confirm with the assistant before setting them. Values still come only from real reported records.",
+      "focusDefaultNote": "No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; click “Choose focus metrics” below to confirm them yourself, or ask the assistant. Defaults are never submitted automatically.",
+      "focusSummaryDefaultNote": "Includes system placeholder metrics not confirmed by a user: these are not the project goal or your choice; confirm focus metrics on a task card yourself or ask the assistant. Values still come only from real reported records.",
       "focusNotePrefix": "Note: ",
       "focusUnreported": "Not reported",
       "focusAwaitFinal": "Awaiting final result",
       "focusNotApplicable": "Not applicable (missing)",
-      "focusReadOnlyHint": "Focus metrics are set by the assistant/CLI after you confirm; this page is read-only.",
+      "focusReadOnlyHint": "This page is read-only except for confirming focus metrics yourself via “Choose focus metrics”; it never starts compute or rewrites other data.",
+      "focusChoose": "Choose focus metrics",
+      "focusChooseHint": "Saved to this task only after you click Confirm; never starts compute or sets a project default.",
+      "focusPanelTitle": "Choose focus metrics for this task",
+      "focusPanelDesc": "Choose up to 4; they display in checked order. Nothing is preselected and placeholder defaults are never submitted.",
+      "focusOptionsLabel": "Available focus metrics",
+      "focusOptionsLoading": "Loading available metrics…",
+      "focusOptionsError": "Could not load available metrics",
+      "focusMaxHint": "Choose up to {n}; nothing is submitted when none are selected.",
+      "focusSelected": "{n} / {max} selected",
+      "focusPickAtLeastOne": "Select at least one metric before confirming.",
+      "focusNoteLabel": "Note (optional, up to 500 characters)",
+      "focusNotePlaceholder": "For example: this run focuses on reattachment length and L/D.",
+      "focusCancel": "Cancel",
+      "focusConfirm": "Confirm focus metrics",
+      "focusConfirmSaving": "Saving…",
+      "focusSaveFailed": "Save failed; focus metrics were not changed.",
+      "focusSaved": "Focus metrics saved; refreshing this task.",
+      "focusPanelFoot": "Confirmation atomically updates only the local focus ledger; it never starts/stops compute or changes other tasks or plans.",
+      "fieldSlicesTitle": "Default velocity / pressure fields",
+      "fieldSlicesNotSampledShort": "not sampled",
+      "fieldSlicesDisabledShort": "disabled",
+      "fieldSlicesUnavailableShort": "unavailable",
+      "fieldSlicesPartialShort": "partial",
+      "fieldSlicesPlanesUnit": "plane(s)",
+      "fieldSlicesVarsUnit": "variable(s)",
+      "fieldSlicesVarsSep": ": ",
+      "fieldSlicesVarVelocity": "Velocity magnitude",
+      "fieldSlicesVarPressure": "Pressure",
+      "fieldSlicesPlane": "Plane",
+      "fieldSlicesPlaneXY": "XY plane",
+      "fieldSlicesPlaneYZ": "YZ plane",
+      "fieldSlicesPlaneZX": "ZX plane",
+      "fieldSlicesNormal": "normal",
+      "fieldSlicesShow": "Show",
+      "fieldSlicesHide": "Hide",
+      "fieldSlicesNotSampled": "This run did not sample default velocity/pressure fields (legacy run or sampling not wired); no placeholder image is shown.",
+      "fieldSlicesStarNotWired": "This STAR-CCM+ run did not sample default field slices (STAR side not wired yet); no placeholder image is shown.",
+      "fieldSlicesDisabled": "Default field slices are disabled in the config (results.field_slices.enabled=false).",
+      "fieldSlicesUnavailable": "Default field-slice sampling is unavailable",
+      "fieldSlicesMin": "min",
+      "fieldSlicesMax": "max",
+      "fieldSlicesMean": "mean",
+      "fieldSlicesVarUnavailable": "This variable is unavailable on this slice",
+      "fieldSlicesPngFailed": "Slice image failed to load; check that the local workbench API is online and retry.",
+      "fieldSlicesPngRejected": "This image URL failed the controlled backend URL check and was not loaded.",
+      "fieldSlicesNoPng": "The backend did not provide a PNG for this variable.",
+      "fieldSlicesNote": "Shows only real final sampling PNGs returned by the local workbench API (sampled once at run end); missing items state their reason, never fabricated.",
       "tabMaps": "Knowledge map",
       "mapsSubtitle": "Browse saved knowledge-map snapshots in the read-only workbench: layered graph, node evidence, reading paths, timeline and lessons. Offline snapshots, not a live system, with no editing.",
       "kmMapGeneric": "Public knowledge-map snapshot",
@@ -1572,8 +1678,15 @@ window.__ModuleLoader__.load({
       const res = await fetch(API + path, options);
       let data = null;
       try { data = await res.json(); } catch (e) { /* ignore */ }
-      if (!res.ok) throw new Error((data && data.message) || ('HTTP ' + res.status));
+      if (!res.ok) throw new Error((data && (data.message || (Array.isArray(data.errors) && data.errors[0]))) || ('HTTP ' + res.status));
       return data;
+    }
+    async function postJson(path, payload) {
+      return getJson(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload || {}),
+      });
     }
 
     // Public build display guards: hide local absolute paths, keep only
@@ -1942,6 +2055,9 @@ window.__ModuleLoader__.load({
 .cfdwb-jobs-chip:hover{color:var(--cfd-ink);border-color:var(--cfd-brand)}
 .cfdwb-jobs-chip[aria-pressed="true"]{border-color:var(--cfd-brand);color:var(--cfd-brand);background:var(--cfd-brand-soft);font-weight:750}
 .cfdwb-jobs-chip:disabled{opacity:.55;cursor:not-allowed}
+.cfdwb-solver-filter{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+.cfdwb-solver-badge{display:inline-flex;align-items:center;padding:3px 8px;border:1px solid var(--cfd-line-2);border-radius:8px;font-size:11.5px;font-weight:650;line-height:1.4;color:var(--cfd-ink-2);background:var(--cfd-surface-2);white-space:nowrap}
+.cfdwb-solver-badge.is-starccm{color:var(--cfd-brand);border-color:var(--cfd-brand-line);background:var(--cfd-brand-soft)}
 .cfdwb-jobs-input,.cfdwb-jobs-select{background:var(--cfd-input-bg);border:1px solid var(--cfd-line-2);border-radius:12px;color:var(--cfd-ink);padding:8px 12px;min-height:42px}
 .cfdwb-section{display:flex;flex-direction:column;gap:10px;min-width:0}
 .cfdwb-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;min-width:0;padding:0 2px}
@@ -2168,6 +2284,8 @@ window.__ModuleLoader__.load({
 .cfdwb-jobs-chart .series-yvel{stroke:var(--cfd-c-yvel)} .cfdwb-jobs-chart .dot-yvel{fill:var(--cfd-c-yvel)}
 .cfdwb-jobs-chart .series-zvel{stroke:var(--cfd-c-zvel)} .cfdwb-jobs-chart .dot-zvel{fill:var(--cfd-c-zvel)}
 .cfdwb-jobs-chart .series-nut{stroke:var(--cfd-c-nut)} .cfdwb-jobs-chart .dot-nut{fill:var(--cfd-c-nut)}
+.cfdwb-jobs-chart .series-tke{stroke:var(--cfd-c-energy)} .cfdwb-jobs-chart .dot-tke{fill:var(--cfd-c-energy)}
+.cfdwb-jobs-chart .series-sdr{stroke:var(--cfd-c-nut)} .cfdwb-jobs-chart .dot-sdr{fill:var(--cfd-c-nut)}
 .cfdwb-jobs-chart .series-other{stroke:var(--cfd-c-other)} .cfdwb-jobs-chart .dot-other{fill:var(--cfd-c-other)}
 .cfdwb-chart-caption{font-size:11.5px;line-height:1.6;color:var(--cfd-ink-3)}
 .cfdwb-res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:7px 10px;margin-top:10px;min-width:0}
@@ -2178,6 +2296,7 @@ window.__ModuleLoader__.load({
 .cfdwb-res-item.ri-continuity .ri-dot{background:var(--cfd-c-continuity)} .cfdwb-res-item.ri-energy .ri-dot{background:var(--cfd-c-energy)}
 .cfdwb-res-item.ri-xvel .ri-dot{background:var(--cfd-c-xvel)} .cfdwb-res-item.ri-yvel .ri-dot{background:var(--cfd-c-yvel)}
 .cfdwb-res-item.ri-zvel .ri-dot{background:var(--cfd-c-zvel)} .cfdwb-res-item.ri-nut .ri-dot{background:var(--cfd-c-nut)}
+.cfdwb-res-item.ri-tke .ri-dot{background:var(--cfd-c-energy)} .cfdwb-res-item.ri-sdr .ri-dot{background:var(--cfd-c-nut)}
 .cfdwb-trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:9px;min-width:0}
 .cfdwb-trend-card{background:var(--cfd-surface);border:1px solid var(--cfd-line);border-radius:14px;padding:10px 11px 8px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .cfdwb-trend-head{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:650;color:var(--cfd-ink-2);line-height:1.45}
@@ -2269,6 +2388,56 @@ window.__ModuleLoader__.load({
 .cfdwb-focus-unit{font-size:11px;font-weight:600;color:var(--cfd-ink-3);margin-left:0;font-family:inherit;white-space:nowrap}
 .cfdwb-focus-stage{font-size:10.5px;color:var(--cfd-ink-3);line-height:1.45;overflow-wrap:anywhere}
 .cfdwb-focus-item.is-missing .cfdwb-focus-stage{font-style:italic}
+.cfdwb-focus-area{display:flex;flex-direction:column;gap:6px;min-width:0}
+.cfdwb-focus-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.cfdwb-focus-action-hint{font-size:11px;color:var(--cfd-ink-3);line-height:1.5;overflow-wrap:anywhere}
+.cfdwb-focus-saved{font-size:12px;font-weight:650;color:var(--cfd-ink-2);border:1px solid var(--cfd-line);border-radius:9px;padding:6px 9px;background:var(--cfd-surface-2);line-height:1.5;overflow-wrap:anywhere}
+.cfdwb-focus-panel{border:1px solid var(--cfd-line-2);border-radius:12px;background:var(--cfd-surface);padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0;box-shadow:var(--cfd-shadow-card)}
+.cfdwb-focus-panel:focus{outline:2px solid var(--cfd-brand);outline-offset:2px}
+.cfdwb-focus-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.cfdwb-focus-panel-title{margin:0;font-size:13px;font-weight:750;color:var(--cfd-ink);line-height:1.45;overflow-wrap:anywhere}
+.cfdwb-focus-panel-desc{margin:3px 0 0;font-size:11.5px;color:var(--cfd-ink-3);line-height:1.55;overflow-wrap:anywhere}
+.cfdwb-focus-panel-note{font-size:11.5px;color:var(--cfd-ink-3);line-height:1.55;overflow-wrap:anywhere}
+.cfdwb-focus-panel-error{font-size:12px;color:var(--cfd-red-ink);background:var(--cfd-red-soft);border:1px solid var(--cfd-red-line);border-radius:8px;padding:6px 9px;line-height:1.5;overflow-wrap:anywhere}
+.cfdwb-focus-options-hint,.cfdwb-focus-selected{font-size:11.5px;color:var(--cfd-ink-2);line-height:1.55}
+.cfdwb-focus-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:5px;max-height:260px;overflow:auto;padding:2px;scrollbar-width:thin}
+.cfdwb-focus-option{display:flex;align-items:flex-start;gap:6px;border:1px solid var(--cfd-line);border-radius:9px;padding:6px 8px;background:var(--cfd-surface-2);cursor:pointer;min-width:0;line-height:1.4}
+.cfdwb-focus-option:hover{border-color:var(--cfd-brand)}
+.cfdwb-focus-option.is-selected{border-color:var(--cfd-brand);background:var(--cfd-brand-soft)}
+.cfdwb-focus-option.is-disabled{opacity:.55;cursor:not-allowed}
+.cfdwb-focus-option input{flex:0 0 auto;margin:2px 0 0;accent-color:var(--cfd-brand)}
+.cfdwb-focus-option-text{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cfdwb-focus-option-text strong{font-size:12px;font-weight:680;color:var(--cfd-ink);overflow-wrap:anywhere}
+.cfdwb-focus-option-meta{font-size:10.5px;color:var(--cfd-ink-3);overflow-wrap:anywhere}
+.cfdwb-focus-note-label{font-size:11.5px;font-weight:650;color:var(--cfd-ink-2);line-height:1.45}
+.cfdwb-focus-note{width:100%;box-sizing:border-box;min-height:52px;border:1px solid var(--cfd-line-2);border-radius:9px;background:var(--cfd-surface-2);color:var(--cfd-ink);padding:7px 9px;font:inherit;font-size:12px;line-height:1.5;resize:vertical}
+.cfdwb-focus-note:focus{outline:2px solid var(--cfd-brand);outline-offset:1px}
+.cfdwb-focus-panel-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+/* Default field slices (read-only; only real backend PNG URLs) */
+.cfdwb-field-slices-block{margin-top:12px;min-width:0}
+.cfdwb-slices{border:1px solid var(--cfd-line);border-radius:12px;background:var(--cfd-surface-2);min-width:0;overflow:hidden}
+.cfdwb-slices-empty{padding:9px 11px;display:flex;flex-direction:column;gap:4px}
+.cfdwb-slices-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:9px 11px;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--cfd-ink);line-height:1.5;list-style-position:inside}
+.cfdwb-slices-summary-static{font-size:12.5px;font-weight:700;color:var(--cfd-ink);line-height:1.5;overflow-wrap:anywhere}
+.cfdwb-slices-summary-text{min-width:0;overflow-wrap:anywhere}
+.cfdwb-slices-toggle-hint{font-size:11px;font-weight:600;color:var(--cfd-ink-3);white-space:nowrap}
+.cfdwb-slices-close-hint{display:none}
+.cfdwb-slices[open] .cfdwb-slices-open-hint{display:none}
+.cfdwb-slices[open] .cfdwb-slices-close-hint{display:inline}
+.cfdwb-slices-empty-reason{font-size:12px;color:var(--cfd-ink-3);line-height:1.6;overflow-wrap:anywhere}
+.cfdwb-slices-body{padding:0 11px 11px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cfdwb-slice-card{border-top:1px dashed var(--cfd-line);padding-top:9px;min-width:0}
+.cfdwb-slice-title{margin:0 0 7px;font-size:12px;font-weight:700;color:var(--cfd-ink-2);line-height:1.5;overflow-wrap:anywhere}
+.cfdwb-slice-status{font-weight:600;color:var(--cfd-ink-3)}
+.cfdwb-slice-reason{font-size:11.5px;color:var(--cfd-ink-3);line-height:1.55;margin-bottom:6px;overflow-wrap:anywhere}
+.cfdwb-slice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:9px;min-width:0}
+.cfdwb-slice-figure{margin:0;border:1px solid var(--cfd-line);border-radius:10px;background:var(--cfd-surface);padding:7px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cfdwb-slice-img{display:block;width:100%;height:auto;border-radius:7px;border:1px solid var(--cfd-line);background:var(--cfd-surface-2)}
+.cfdwb-slice-fallback{min-height:96px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;border:1px dashed var(--cfd-line-2);border-radius:7px;background:var(--cfd-surface-2);font-size:12px;color:var(--cfd-ink-3);line-height:1.55;overflow-wrap:anywhere}
+.cfdwb-slice-caption{font-size:11px;color:var(--cfd-ink-3);line-height:1.5;overflow-wrap:anywhere}
+.cfdwb-slice-caption strong{color:var(--cfd-ink-2);font-weight:700}
+.cfdwb-slices-note{font-size:11px;color:var(--cfd-ink-3);line-height:1.55;overflow-wrap:anywhere}
+.cfdwb-detail-focus{margin:0 0 12px;padding:10px 12px;border:1px solid var(--cfd-line);border-radius:12px;background:var(--cfd-surface-2);min-width:0}
 `;
 
     const V2_CSS_C = `
@@ -3184,13 +3353,25 @@ window.__ModuleLoader__.load({
       "focus": {
         "zh": {
           "title": "关注指标",
-          "body": "关注指标是任务在运行或结束时重点上报的数值（如升力、力矩、系数、残差）。配置了用户关注指标时，卡片按设定顺序展示；未配置时仅显示系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），并标注“系统占位指标（尚未由用户确认）”，不代表项目目标或用户选择，请让助手询问/确认后再设置。卡片会标注数值来源阶段（实时步、仅终态、等待最终结果或缺失）；“未上报/等待最终结果”表示该阶段还没有可用数值，界面不会用 0 或估计值代替。",
+          "body": "关注指标是任务在运行或结束时重点上报的数值（如升力、力矩、系数、残差）。配置了用户关注指标时，卡片按设定顺序展示；未配置时仅显示系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），并标注“系统占位指标（尚未由用户确认）”，不代表项目目标或用户选择。你可以在未确认任务的占位区点击“选择关注指标”，从后端注册表勾选 1–4 项并亲自确认；面板不会预选默认项，只有点击确认才会写入本机关注指标记录，不会启动计算或修改方案。卡片会标注数值来源阶段（实时步、仅终态、等待最终结果或缺失）；“未上报/等待最终结果”表示该阶段还没有可用数值，界面不会用 0 或估计值代替。",
           "note": "怎么看：留意指标来源阶段与单位；实时步数值只是过程快照，终态数值才用于最终判定。"
         },
         "en": {
           "title": "Focus metrics",
-          "body": "Focus metrics are the values a task reports as important while running or at the end (lift, moments, coefficients, residuals). When user-selected focus metrics are configured, cards keep that order. When none are configured, only system placeholders are shown (continuity residual, net force X, rolling moment Mx), labelled “System placeholder metrics (not confirmed by user)”; they are not the project goal or your choice — ask/confirm with the assistant before setting them. Cards mark the source stage (live step, final only, awaiting final result or missing); not reported or awaiting means no value is available yet, never zero or a guess.",
+          "body": "Focus metrics are the values a task reports as important while running or at the end (lift, moments, coefficients, residuals). When user-selected focus metrics are configured, cards keep that order. When none are configured, only system placeholders are shown (continuity residual, net force X, rolling moment Mx), labelled “System placeholder metrics (not confirmed by user)”; they are not the project goal or your choice. On an unconfirmed task, click “Choose focus metrics” to pick 1–4 entries from the backend registry and confirm them yourself; the panel never preselects defaults, and only clicking Confirm writes the local focus ledger — it never starts compute or edits plans. Cards mark the source stage (live step, final only, awaiting final result or missing); not reported or awaiting means no value is available yet, never zero or a guess.",
           "note": "How to read: note the source stage and units; live-step values are process snapshots, while final values drive the final verdict."
+        }
+      },
+      "fieldSlices": {
+        "zh": {
+          "title": "默认速度 / 压力场切片",
+          "body": "默认切片在运行终态只采样一次：2D 取一个 XY 全场面，3D 取过域中心的三个正交面（YZ/XZ/XY，即法向 X/Y/Z），变量为速度幅值和压力。详情页只展开查看后端返回的真实采样 PNG；首屏摘要显示面数与变量数。未采样、已关闭、不可用、缺图或图片加载失败都会明确说明原因，不显示占位假图。STAR-CCM+ 驱动目前尚未接入切片采样。",
+          "note": "怎么读：图片来自真实终态场采样，仅用于观察流场形态；分辨率受 max_grid 限制，不等同于收敛或验证结论。"
+        },
+        "en": {
+          "title": "Default velocity / pressure field slices",
+          "body": "Default slices are sampled once at run end: a 2D run gets one full XY plane, and a 3D run gets three orthogonal planes through the domain center (YZ/XZ/XY, normals X/Y/Z) for velocity magnitude and pressure. The detail page only expands real sampled PNGs returned by the backend; the summary shows plane and variable counts. Not sampled, disabled, unavailable, missing-image and load-failure states each state their reason and never show a fake placeholder. STAR-CCM+ drivers are not wired to slice sampling yet.",
+          "note": "How to read: images come from real final field samples for flow-pattern insight; max_grid limits their resolution and does not imply convergence or validation."
         }
       },
       "appearance": {
@@ -3806,11 +3987,36 @@ window.__ModuleLoader__.load({
       const n = Number(v);
       return isFinite(n) ? n : null;
     }
+    function jobSolverOf(job) {
+      if (!job || typeof job !== 'object') return 'fluent';
+      const raw = String(job.solver == null ? '' : job.solver).toLowerCase();
+      if (/star[\s_-]*ccm/.test(raw)) return 'starccm';
+      if (/fluent/.test(raw)) return 'fluent';
+      const hay = [job.owner_label, job.study_id, job.case_id, job.case_label].map(v => v == null ? '' : String(v)).join(' ').toLowerCase();
+      if (/star[\s_-]*ccm/.test(hay)) return 'starccm';
+      return 'fluent';
+    }
+    function solverDisplayName(solver) { return solver === 'starccm' ? 'STAR-CCM+' : 'Fluent'; }
+    function SolverBadge({ job, T }) {
+      const solver = jobSolverOf(job);
+      return h('span', { className: 'cfdwb-solver-badge is-' + solver, 'data-solver': solver }, solverDisplayName(solver));
+    }
+    function isTestNoiseJob(job) {
+      if (!job || typeof job !== 'object') return false;
+      const owner = String(job.owner_label == null ? '' : job.owner_label).trim().toLowerCase();
+      const study = String(job.study_id == null ? '' : job.study_id).toLowerCase();
+      return owner.indexOf('test.') === 0 || study.indexOf('_smoke') >= 0;
+    }
     function eqKeyFor(eq) {
       const s = String(eq || '').toLowerCase().replace(/_/g, '-');
       if (s.indexOf('continu') >= 0) return 'continuity';
       if (s.indexOf('energy') >= 0) return 'energy';
+      if (s.indexOf('tke') >= 0 || s.indexOf('turbulent-kinetic') >= 0 || s.indexOf('kinetic-energy') >= 0) return 'tke';
+      if (s.indexOf('sdr') >= 0 || s.indexOf('specific-dissipation') >= 0 || s.indexOf('dissipation-rate') >= 0) return 'sdr';
       if (s.indexOf('nut') >= 0 || s.indexOf('turb') >= 0 || s.indexOf('visc') >= 0) return 'nut';
+      if (/x[\s-]*momentum/.test(s)) return 'xvel';
+      if (/y[\s-]*momentum/.test(s)) return 'yvel';
+      if (/z[\s-]*momentum/.test(s)) return 'zvel';
       if (/x[\s-]*vel|^x$|vx/.test(s)) return 'xvel';
       if (/y[\s-]*vel|^y$|vy/.test(s)) return 'yvel';
       if (/z[\s-]*vel|^z$|vz/.test(s)) return 'zvel';
@@ -3818,8 +4024,10 @@ window.__ModuleLoader__.load({
     }
     function eqLabel(T, eq) {
       const k = eqKeyFor(eq);
-      const map = { continuity: T.resContinuity, energy: T.resEnergy, xvel: T.resXvel, yvel: T.resYvel, zvel: T.resZvel, nut: T.resNut };
-      return map[k] || String(eq || '—');
+      const raw = String(eq || '').trim();
+      const map = { continuity: T.resContinuity, energy: T.resEnergy, xvel: T.resXvel, yvel: T.resYvel, zvel: T.resZvel, nut: T.resNut, tke: T.resTke || 'Tke', sdr: T.resSdr || 'Sdr' };
+      if (/momentum/i.test(raw) && (k === 'xvel' || k === 'yvel' || k === 'zvel')) return raw + ' · ' + (map[k] || raw);
+      return map[k] || raw || '—';
     }
     function residualKeysOf(residuals) {
       const r = residuals || {};
@@ -3827,7 +4035,7 @@ window.__ModuleLoader__.load({
       const latest = (r.latest && typeof r.latest === 'object') ? r.latest : {};
       const all = Object.keys(samples).concat(Object.keys(latest));
       const keys = [];
-      ['continuity', 'energy', 'xvel', 'yvel', 'zvel', 'nut'].forEach(k => { if (all.some(eq => eqKeyFor(eq) === k)) keys.push(k); });
+      ['continuity', 'energy', 'xvel', 'yvel', 'zvel', 'nut', 'tke', 'sdr'].forEach(k => { if (all.some(eq => eqKeyFor(eq) === k)) keys.push(k); });
       all.forEach(eq => { const k = eqKeyFor(eq); if (keys.indexOf(k) < 0) keys.push(k); });
       return keys;
     }
@@ -4086,7 +4294,7 @@ window.__ModuleLoader__.load({
       const forcePanels = build(defs.slice(2));
       const panels = coefPanels.length ? coefPanels : forcePanels;
       panels.forEach(p => p.pts.forEach(pt => { pt.x = hasTime ? pt.t : pt.i; }));
-      return { panels, hasTime, count: plotRows.length };
+      return { panels, coefPanels, forcePanels, hasTime, count: plotRows.length };
     }
 
     function ForceHistoryChart({ T, forces, running }) {
@@ -4348,6 +4556,208 @@ window.__ModuleLoader__.load({
           T.detailFieldsErrors.replace('{n}', String(all.errors.length))) : null);
     }
 
+    function fieldSliceSafePngUrl(jobId, url) {
+      if (typeof jobId !== 'string' || typeof url !== 'string') return null;
+      const m = /^\/api\/jobs\/([A-Za-z0-9][A-Za-z0-9_.-]{0,79})\/field_slices\/([A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.png)$/.exec(url);
+      if (!m || m[1] !== jobId || m[2].indexOf('..') >= 0) return null;
+      return url;
+    }
+    function fieldSliceVarLabel(varName, T) {
+      if (varName === 'velocity-magnitude') return (T && T.fieldSlicesVarVelocity) || 'velocity-magnitude';
+      if (varName === 'pressure') return (T && T.fieldSlicesVarPressure) || 'pressure';
+      return String(varName || '');
+    }
+    function fieldSlicePlaneLabel(sl, T) {
+      const s = sl && typeof sl === 'object' ? sl : {};
+      const axis = (s.axis === 'x' || s.axis === 'y' || s.axis === 'z') ? s.axis : '';
+      const plane = (s.plane === 'xy' || s.plane === 'yz' || s.plane === 'zx') ? s.plane
+        : (axis === 'x' ? 'yz' : (axis === 'y' ? 'zx' : (axis === 'z' ? 'xy' : '')));
+      let label = '';
+      if (plane === 'xy') label = T.fieldSlicesPlaneXY || 'XY';
+      else if (plane === 'yz') label = T.fieldSlicesPlaneYZ || 'YZ';
+      else if (plane === 'zx') label = T.fieldSlicesPlaneZX || 'ZX';
+      else label = (T.fieldSlicesPlane || 'Plane') + (s.id ? ' ' + String(s.id) : '');
+      const pos = toNum(s.position);
+      if (axis) label += ' · ' + (T.fieldSlicesNormal || 'normal') + ' ' + axis.toUpperCase() + (pos != null ? '=' + fmtSci(pos, 4) + (s.unit ? ' ' + s.unit : '') : '');
+      else if (pos != null) label += ' · ' + fmtSci(pos, 4) + (s.unit ? ' ' + s.unit : '');
+      return label;
+    }
+    function fieldSlicesModel(raw, jobId) {
+      const source = raw && typeof raw === 'object' ? raw : null;
+      const statusRaw = source && typeof source.status === 'string' ? source.status : '';
+      const dimRaw = source && typeof source.dimension === 'string' ? source.dimension.toLowerCase() : '';
+      const dimension = (dimRaw === '2d' || dimRaw === '3d') ? dimRaw : '';
+      const sourceAvail = !!(source && source.available === true);
+      const rawSlices = source && Array.isArray(source.slices) ? source.slices : [];
+      const varIds = [];
+      const slices = [];
+      rawSlices.forEach((sl, si) => {
+        if (!sl || typeof sl !== 'object') return;
+        const varsMap = sl.variables && typeof sl.variables === 'object' ? sl.variables : {};
+        const pref = ['velocity-magnitude', 'pressure'];
+        const keys = pref.filter(k => varsMap[k] && typeof varsMap[k] === 'object')
+          .concat(Object.keys(varsMap).filter(k => pref.indexOf(k) < 0 && varsMap[k] && typeof varsMap[k] === 'object'));
+        const vars = keys.map(vn => {
+          const vi = varsMap[vn] && typeof varsMap[vn] === 'object' ? varsMap[vn] : {};
+          const png0 = (vi.png && typeof vi.png === 'object') ? vi.png
+            : ((sl.pngs && sl.pngs[vn] && typeof sl.pngs[vn] === 'object') ? sl.pngs[vn] : null);
+          const rawPngUrl = png0 && typeof png0.url === 'string' ? png0.url : '';
+          const safeUrl = fieldSliceSafePngUrl(jobId, rawPngUrl);
+          if (varIds.indexOf(vn) < 0) varIds.push(vn);
+          return {
+            id: vn, label: fieldSliceVarLabel(vn, null), available: vi.available === true,
+            unit: typeof vi.unit === 'string' ? vi.unit : '',
+            min: toNum(vi.min), max: toNum(vi.max), mean: toNum(vi.mean),
+            sampleCount: toNum(vi.sample_count), pngUrl: safeUrl, rawPngUrl,
+            reason: typeof vi.reason === 'string' ? vi.reason : '',
+            pngReason: typeof vi.png_reason === 'string' ? vi.png_reason : '',
+          };
+        });
+        const axis = (sl.axis === 'x' || sl.axis === 'y' || sl.axis === 'z') ? sl.axis : '';
+        const plane = (sl.plane === 'xy' || sl.plane === 'yz' || sl.plane === 'zx') ? sl.plane
+          : (axis === 'x' ? 'yz' : (axis === 'y' ? 'zx' : (axis === 'z' ? 'xy' : '')));
+        const sliceStatus = typeof sl.status === 'string' ? sl.status : '';
+        slices.push({
+          key: (typeof sl.id === 'string' && sl.id) ? sl.id : ('slice_' + si),
+          id: typeof sl.id === 'string' ? sl.id : ('slice_' + si),
+          axis, plane, position: toNum(sl.position), unit: typeof sl.unit === 'string' ? sl.unit : '',
+          status: sliceStatus,
+          loadable: sourceAvail && (sliceStatus === 'ok' || sliceStatus === 'partial'),
+          reason: typeof sl.reason === 'string' ? sl.reason : '',
+          nx: toNum(sl.nx), ny: toNum(sl.ny), vars,
+        });
+      });
+      let state = 'ok';
+      if (!source) state = 'missing';
+      else if (statusRaw === 'not_sampled') state = 'not_sampled';
+      else if (statusRaw === 'disabled') state = 'disabled';
+      else if (statusRaw === 'unavailable') state = 'unavailable';
+      else if (!slices.length) state = sourceAvail ? 'unavailable' : 'not_sampled';
+      else if (!sourceAvail) state = 'unavailable';
+      else if (!slices.some(s => s.loadable && s.vars.some(v => v.available))) state = 'unavailable';
+      else if (statusRaw === 'partial' || statusRaw !== 'sampled'
+        || slices.some(s => !s.loadable || s.vars.some(v => !v.available))) state = 'partial';
+      const errors = [];
+      if (source && Array.isArray(source.errors)) {
+        source.errors.slice(0, 4).forEach(e => {
+          const msg = typeof e === 'string' ? e : (e && typeof e.error === 'string' ? e.error : '');
+          if (msg && errors.indexOf(msg) < 0) errors.push(msg);
+        });
+      }
+      return {
+        state, status: statusRaw || state, dimension, slices, varIds, errors,
+        available: sourceAvail,
+        supported: source && typeof source.supported === 'boolean' ? source.supported : null,
+        driver: source && typeof source.driver === 'string' ? source.driver : '',
+        reason: source && typeof source.reason === 'string' ? source.reason : '',
+        configError: source && typeof source.config_error === 'string' ? source.config_error : '',
+        updatedAt: source && typeof source.updated_at === 'string' ? source.updated_at : '',
+      };
+    }
+    function fieldSlicesSummaryText(model, T) {
+      const m = model || { state: 'missing', dimension: '', slices: [], varIds: [] };
+      const head = T.fieldSlicesTitle || '';
+      if (m.state === 'missing' || m.state === 'not_sampled') return head + ' · ' + (T.fieldSlicesNotSampledShort || '');
+      if (m.state === 'disabled') return head + ' · ' + (T.fieldSlicesDisabledShort || '');
+      if (m.state === 'unavailable') return head + ' · ' + (T.fieldSlicesUnavailableShort || '');
+      const parts = [];
+      if (m.dimension) parts.push(m.dimension.toUpperCase());
+      if (m.state === 'partial') parts.push(T.fieldSlicesPartialShort || '');
+      parts.push(String(m.slices.length) + ' ' + (T.fieldSlicesPlanesUnit || ''));
+      if (m.varIds.length) {
+        const labels = m.varIds.map(id => fieldSliceVarLabel(id, T));
+        parts.push(String(m.varIds.length) + ' ' + (T.fieldSlicesVarsUnit || '') + (T.fieldSlicesVarsSep || ': ') + labels.join(' / '));
+      }
+      return head + ' · ' + parts.join(' · ');
+    }
+    function fieldSlicesEmptyReason(model, T, solver) {
+      const m = model || {};
+      if (m.state === 'missing' || m.state === 'not_sampled') {
+        const starReason = /starccm|star-ccm/i.test(String(m.reason || '')) || m.supported === false || /^starccm/i.test(String(m.driver || ''));
+        if ((solver === 'starccm' || starReason) && T.fieldSlicesStarNotWired) return T.fieldSlicesStarNotWired;
+        return T.fieldSlicesNotSampled || '';
+      }
+      if (m.state === 'disabled') return T.fieldSlicesDisabled || '';
+      if (m.state === 'unavailable') {
+        const sliceReasons = (m.slices || []).map(s => s && s.reason).filter(Boolean);
+        const extra = [m.reason, m.configError].concat(sliceReasons, m.errors || []).filter(Boolean).slice(0, 3).join(' · ');
+        return (T.fieldSlicesUnavailable || '') + (extra ? ' (' + publicScrubText(extra) + ')' : '');
+      }
+      return '';
+    }
+    function FieldSlicesPanel({ fieldSlices, jobId, T, solver }) {
+      const model = fieldSlicesModel(fieldSlices, jobId);
+      const [failedImgs, setFailedImgs] = React.useState({});
+      if (model.state !== 'ok' && model.state !== 'partial') {
+        return h('div', {
+          className: 'cfdwb-slices cfdwb-slices-empty', 'data-field-slices': 'true',
+          'data-slices-state': model.state, 'data-slices-count': '0',
+          'data-slices-variables': '', role: 'status',
+        },
+          h('div', { className: 'cfdwb-slices-summary-static' }, fieldSlicesSummaryText(model, T)),
+          h('div', { className: 'cfdwb-slices-empty-reason' }, fieldSlicesEmptyReason(model, T, solver)));
+      }
+      const statsText = (v) => {
+        const bits = [];
+        if (v.min != null) bits.push((T.fieldSlicesMin || 'min') + ' ' + fmtSci(v.min, 4));
+        if (v.max != null) bits.push((T.fieldSlicesMax || 'max') + ' ' + fmtSci(v.max, 4));
+        if (v.mean != null) bits.push((T.fieldSlicesMean || 'mean') + ' ' + fmtSci(v.mean, 4));
+        return bits.join(' · ') + (v.unit ? ' ' + v.unit : '');
+      };
+      const reasonText = (v, sl) => {
+        if (!model.available || !sl || !sl.loadable) return publicScrubText((sl && sl.reason) || '') || (T.fieldSlicesUnavailable || '');
+        if (!v.available) return (T.fieldSlicesVarUnavailable || '') + (v.reason ? ' (' + publicScrubText(v.reason) + ')' : '');
+        if (failedImgs[v.pngUrl]) return T.fieldSlicesPngFailed || '';
+        if (!v.pngUrl) return v.rawPngUrl ? (T.fieldSlicesPngRejected || '') : publicScrubText(v.pngReason || v.reason) || T.fieldSlicesNoPng || '';
+        return '';
+      };
+      return h('details', {
+        className: 'cfdwb-slices', 'data-field-slices': 'true', 'data-slices-state': model.state,
+        'data-slices-count': String(model.slices.length), 'data-slices-variables': model.varIds.join(','),
+        'data-help': 'fieldSlices',
+      },
+        h('summary', { className: 'cfdwb-slices-summary', 'data-slices-summary': 'true' },
+          h('span', { className: 'cfdwb-slices-summary-text' }, fieldSlicesSummaryText(model, T)),
+          h('span', { className: 'cfdwb-slices-toggle-hint' },
+            h('span', { className: 'cfdwb-slices-open-hint' }, T.fieldSlicesShow || ''),
+            h('span', { className: 'cfdwb-slices-close-hint' }, T.fieldSlicesHide || ''))),
+        h('div', { className: 'cfdwb-slices-body' },
+          model.slices.map(sl => {
+            const planeLabel = publicScrubText(fieldSlicePlaneLabel(sl, T));
+            return h('section', {
+              key: sl.key, className: 'cfdwb-slice-card', 'data-slice-id': sl.id,
+              'data-slice-axis': sl.axis, 'data-slice-plane': sl.plane,
+            },
+              h('h4', { className: 'cfdwb-slice-title' }, planeLabel,
+                sl.status !== 'ok' ? h('span', { className: 'cfdwb-slice-status' }, ' · ' + sl.status) : null),
+              sl.reason ? h('div', { className: 'cfdwb-slice-reason' }, publicScrubText(sl.reason)) : null,
+              h('div', { className: 'cfdwb-slice-grid' },
+                sl.vars.map(v => {
+                  const vLabel = fieldSliceVarLabel(v.id, T);
+                  const why = reasonText(v, sl);
+                  const showImg = model.available && sl.loadable && v.available && !!v.pngUrl && !failedImgs[v.pngUrl];
+                  return h('figure', {
+                    key: v.id, className: 'cfdwb-slice-figure',
+                    'data-variable': v.id, 'data-slice-available': v.available ? 'true' : 'false',
+                  },
+                    showImg
+                      ? h('img', {
+                          className: 'cfdwb-slice-img', src: API + v.pngUrl,
+                          alt: (T.fieldSlicesTitle || '') + ' · ' + planeLabel + ' · ' + vLabel,
+                          loading: 'lazy', decoding: 'async', referrerPolicy: 'no-referrer',
+                          onError: () => setFailedImgs(prev => Object.assign({}, prev, { [v.pngUrl]: true })),
+                        })
+                      : h('div', { className: 'cfdwb-slice-fallback', role: 'status' }, why || (T.fieldSlicesNoPng || '')),
+                    h('figcaption', { className: 'cfdwb-slice-caption' },
+                      h('strong', null, vLabel), statsText(v) ? h('span', null, ' · ' + statsText(v)) : null));
+                })
+              )
+            );
+          }),
+          h('div', { className: 'cfdwb-slices-note' }, T.fieldSlicesNote || '')
+        ));
+    }
+
     function jobFailureCleanup(job, err) {
       const cleanup = (job && job.cleanup) || {};
       if (cleanup.status === 'failed' || cleanup.cleanup_ok === false) return true;
@@ -4378,7 +4788,7 @@ window.__ModuleLoader__.load({
     function jobPlainSummary(job, T) {
       if (!job || typeof job !== 'object') return '';
       const zh = isZhDict(T);
-      const title = onbClip(publicText(job.study_title || job.case_label || job.case_id, T.onbUnknownWhat), 48);
+      const title = onbClip(publicText(jobDisplayTitle(job, T), T.onbUnknownWhat), 48);
       const goal = onbClip(publicScrubText(job.goal_summary || ''), zh ? 56 : 90);
       const what = zh
         ? ('这个任务在研究「' + title + '」：' + (goal || '一个气动计算任务'))
@@ -4427,6 +4837,134 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-onb-faq-a' }, T['onb' + k + 'Faq'])));
     }
 
+    function titleClean(v) {
+      return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 300);
+    }
+    function titleDedupe(v) {
+      const s = titleClean(v);
+      if (!s) return '';
+      const parts = s.split(/\s*(?:·|—|\||\s-\s)\s*/).map(x => x.trim()).filter(Boolean);
+      const out = [];
+      parts.forEach(p => { if (!out.length || out[out.length - 1].toLowerCase() !== p.toLowerCase()) out.push(p); });
+      return out.length ? out.join(' · ') : s;
+    }
+    function titleProblemFor(studyId, fallback) {
+      const sid = titleClean(studyId).toLowerCase();
+      const map = {
+        'bull2013_bfs_2d': { zh: '二维后台阶分离流（Re=132,000）', en: '2D backward-facing step separation flow (Re=132,000)' },
+        'rae2822_2d': { zh: 'RAE2822 二维跨音速翼型', en: 'RAE2822 2D transonic airfoil' },
+        'naca0012_2d': { zh: 'NACA 0012 二维翼型 SST', en: 'NACA 0012 2D airfoil SST' },
+        'starccm_sphere_3d': { zh: '三维球体外流', en: '3D sphere external flow' },
+        'starccm_cylinder_3d': { zh: '三维圆柱外流', en: '3D cylinder external flow' },
+      };
+      if (map[sid]) return map[sid];
+      if (sid.indexOf('cylinder2d_re100') === 0) return { zh: '二维圆柱绕流 Re=100', en: '2D cylinder flow Re=100' };
+      const keys = Object.keys(map);
+      for (let i = 0; i < keys.length; i++) { if (sid.indexOf(keys[i]) === 0) return map[keys[i]]; }
+      const fb = titleDedupe(fallback);
+      return { zh: fb, en: fb };
+    }
+    function titleIterText(job) {
+      let n = toNum(job && job.iterations_completed);
+      if (n == null) n = toNum(job && job.iterations_budget);
+      if (n == null && job && job.progress) n = toNum(job.progress.target);
+      return n != null && n > 0 ? String(Math.round(n)) + ' iter' : '';
+    }
+    function titleDetailFor(job) {
+      const j = job || {};
+      const sid = titleClean(j.study_id).toLowerCase();
+      const title = titleClean(j.study_title);
+      const caseLabel = titleClean(j.case_label);
+      const caseId = titleClean(j.case_id);
+      const name = titleClean(j.name);
+      const hay = [title, caseLabel, caseId, name].join(' ').toLowerCase();
+      const iter = titleIterText(j);
+      if (sid.indexOf('bull2013_bfs_2d') === 0) {
+        let run = '';
+        const m = title.match(/\(([^()]+)\)\s*$/);
+        if (m) run = titleClean(m[1]);
+        if (!run) {
+          [caseLabel, caseId].some(src => {
+            const low = src.toLowerCase();
+            if (low.indexOf('bull2013_bfs_2d_') === 0) {
+              run = src.slice('bull2013_bfs_2d_'.length).replace(/_(?:kepsilon|k-epsilon|swf|komega|k-omega|sa)(?:_.*)?$/i, '').replace(/^_+|_+$/g, '');
+              return !!run;
+            }
+            return false;
+          });
+        }
+        let model = '';
+        if (hay.indexOf('k-epsilon') >= 0 || hay.indexOf('kepsilon') >= 0 || hay.indexOf('k epsilon') >= 0) model = (hay.indexOf('swf') >= 0 || hay.indexOf('wall function') >= 0 || hay.indexOf('wall-function') >= 0) ? 'standard k-epsilon + SWF' : 'standard k-epsilon';
+        else if (hay.indexOf('k-omega') >= 0 || hay.indexOf('komega') >= 0 || hay.indexOf('k omega') >= 0) model = hay.indexOf('sst') >= 0 ? 'SST k-omega' : 'k-omega';
+        else if (/(?:^|[_\s-])sa(?:[_\s-]|$)/.test(hay)) model = 'SA';
+        const parts = [run, model, iter].filter(Boolean);
+        if (parts.length) return parts.join(' · ');
+      }
+      if (sid.indexOf('rae2822_2d') === 0) {
+        const parts = [];
+        let m = hay.match(/\bcase\s*([0-9]+)\b/); if (m) parts.push('Case ' + m[1]);
+        m = hay.match(/\bm\s*=\s*([0-9.]+)/); if (m) parts.push('M=' + m[1]);
+        m = hay.match(/(?:α|alpha)\s*=\s*([0-9.]+)\s*(?:°|deg)?/); if (m) parts.push('α=' + m[1] + '°');
+        if (iter) parts.push(iter);
+        if (parts.length) return parts.join(' · ');
+      }
+      if (sid.indexOf('naca0012_2d') === 0) {
+        const parts = [];
+        let m = hay.match(/(?:α|alpha)\s*=\s*([0-9.]+)\s*(?:°|deg)?/); if (m) parts.push('α=' + m[1] + '°');
+        if (hay.indexOf('sst') >= 0) parts.push((hay.indexOf('k-ω') >= 0 || hay.indexOf('k-omega') >= 0 || hay.indexOf('komega') >= 0) ? 'SST k-ω' : 'SST');
+        let run = '';
+        [caseLabel, caseId].some(src => {
+          const low = src.toLowerCase();
+          if (low.indexOf('naca0012_2d_sst_') === 0) { run = src.slice('naca0012_2d_sst_'.length); return true; }
+          return false;
+        });
+        if (run) parts.push(run);
+        if (iter) parts.push(iter);
+        if (parts.length) return parts.join(' · ');
+      }
+      if (sid.indexOf('cylinder2d_re100') === 0) {
+        let run = '';
+        [caseLabel, caseId].some(src => {
+          const low = src.toLowerCase();
+          if (low.indexOf('cylinder2d_re100_') === 0) { run = src.slice('cylinder2d_re100_'.length); return true; }
+          return false;
+        });
+        const parts = [run, iter].filter(Boolean);
+        if (parts.length) return parts.join(' · ');
+      }
+      if (sid.indexOf('starccm_sphere_3d') === 0 || sid.indexOf('starccm_cylinder_3d') === 0) {
+        let run = caseLabel || caseId || name;
+        if (run.toLowerCase() === sid || run.toLowerCase() === title.toLowerCase()) run = '';
+        const parts = [run, iter].filter(Boolean);
+        if (parts.length) return parts.join(' · ');
+      }
+      let run = '';
+      [caseLabel, caseId, name].some(src => {
+        if (src && src.toLowerCase() !== sid && src.toLowerCase() !== title.toLowerCase()) { run = src; return true; }
+        return false;
+      });
+      const parts = [run, iter].filter(Boolean);
+      return parts.join(' · ');
+    }
+    function jobTitleParts(job, T) {
+      const j = job || {};
+      const tp = j.title_parts && typeof j.title_parts === 'object' ? j.title_parts : null;
+      if (tp && tp.problem && typeof tp.problem === 'object' && (tp.problem.zh || tp.problem.en)) {
+        return { problem: { zh: titleClean(tp.problem.zh), en: titleClean(tp.problem.en) }, project: titleClean(tp.project), detail: titleClean(tp.detail) };
+      }
+      const studyId = titleClean(j.study_id || j.case_id || j.job_id);
+      const fallback = titleClean(j.study_title || j.name || j.case_label || j.case_id || studyId);
+      return { problem: titleProblemFor(studyId, fallback), project: studyId, detail: titleDetailFor(j) };
+    }
+    function jobDisplayTitle(job, T) {
+      const parts = jobTitleParts(job, T);
+      const zh = isZhDict(T);
+      const first = titleClean(parts.problem ? (zh ? (parts.problem.zh || parts.problem.en) : (parts.problem.en || parts.problem.zh)) : '');
+      const segs = [first, titleClean(parts.project), titleClean(parts.detail)].filter(Boolean);
+      const out = [];
+      segs.forEach(seg => { if (!out.some(x => x.toLowerCase() === seg.toLowerCase())) out.push(seg); });
+      return out.join(' · ');
+    }
     function jobVerdictText(job, T, meta, grade, recon) {
       const failed = job.status === 'failed';
       const err = job.error || {};
@@ -4542,6 +5080,145 @@ window.__ModuleLoader__.load({
               h('div', { className: 'cfdwb-focus-stage' }, n == null ? focusAvailabilityText(m, T) : focusStageText(m, T)));
           })));
     }
+    function FocusConfirmPanel({ jobId, T, onClose, onConfirmed, panelId }) {
+      const [loadState, setLoadState] = React.useState({ loading: true, error: '', metrics: [], max: 4 });
+      const [selected, setSelected] = React.useState([]);
+      const [note, setNote] = React.useState('');
+      const [saving, setSaving] = React.useState(false);
+      const [saveError, setSaveError] = React.useState('');
+      const panelRef = React.useRef(null);
+      React.useEffect(() => {
+        let cancelled = false;
+        setLoadState({ loading: true, error: '', metrics: [], max: 4 });
+        getJson('/api/job_focus/options').then(data => {
+          if (cancelled) return;
+          if (!data || data.ok !== true || !Array.isArray(data.metrics)) {
+            throw new Error((data && data.message) || T.focusOptionsError || T.error);
+          }
+          const maxRaw = toNum(data.max_metrics);
+          const max = maxRaw != null ? Math.min(4, Math.max(1, Math.floor(maxRaw))) : 4;
+          setLoadState({ loading: false, error: '', metrics: data.metrics, max });
+        }).catch(e => {
+          if (cancelled) return;
+          setLoadState(prev => Object.assign({}, prev, { loading: false, error: (e && e.message) || T.focusOptionsError || T.error }));
+        });
+        return () => { cancelled = true; };
+      }, [T]);
+      React.useEffect(() => {
+        try { if (panelRef.current && typeof panelRef.current.focus === 'function') panelRef.current.focus(); } catch (e) { /* focus best-effort */ }
+      }, []);
+      const max = loadState.max || 4;
+      const toggle = (id, checked) => {
+        setSaveError('');
+        setSelected(prev => {
+          if (checked) {
+            if (prev.indexOf(id) >= 0 || prev.length >= max) return prev;
+            return prev.concat([id]);
+          }
+          return prev.filter(x => x !== id);
+        });
+      };
+      const submit = async () => {
+        if (saving) return;
+        if (!selected.length) { setSaveError(T.focusPickAtLeastOne || ''); return; }
+        if (selected.length > max) { setSaveError(String(T.focusMaxHint || '').replace('{n}', String(max))); return; }
+        setSaving(true); setSaveError('');
+        try {
+          const payload = { job_id: jobId, metrics: selected.slice() };
+          const noteText = note.trim();
+          if (noteText) payload.note = noteText;
+          const data = await postJson('/api/job_focus', payload);
+          if (!data || data.ok !== true) throw new Error((data && data.message) || T.focusSaveFailed || T.error);
+          if (typeof onConfirmed === 'function') onConfirmed(data);
+        } catch (e) {
+          setSaveError(publicScrubText((e && e.message) ? e.message : (T.focusSaveFailed || T.error)));
+        } finally {
+          setSaving(false);
+        }
+      };
+      const zh = isZhDict(T);
+      const title = T.focusPanelTitle || T.focusChoose || '';
+      return h('section', {
+        className: 'cfdwb-focus-panel', id: panelId, ref: panelRef, tabIndex: -1,
+        role: 'region', 'aria-labelledby': panelId + '-title',
+        'data-focus-confirm': 'true', 'data-focus-job': jobId || '',
+        onKeyDown: (e) => { if (e && e.key === 'Escape') { e.preventDefault(); if (typeof onClose === 'function') onClose(); } },
+      },
+        h('div', { className: 'cfdwb-focus-panel-head' },
+          h('div', { style: { minWidth: 0 } },
+            h('h4', { className: 'cfdwb-focus-panel-title', id: panelId + '-title' }, title),
+            h('p', { className: 'cfdwb-focus-panel-desc' }, T.focusPanelDesc || '')),
+          h('button', {
+            type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small cfdwb-focus-panel-close',
+            'aria-label': T.focusCancel || 'Cancel', onClick: onClose,
+          }, T.focusCancel || 'Cancel')),
+        loadState.loading
+          ? h('div', { className: 'cfdwb-focus-panel-note', role: 'status', 'aria-live': 'polite' }, T.focusOptionsLoading || '')
+          : (loadState.error
+            ? h('div', { className: 'cfdwb-focus-panel-error', role: 'alert' }, T.focusOptionsError || T.error, ': ' + publicScrubText(loadState.error))
+            : h(React.Fragment, null,
+                h('div', { className: 'cfdwb-focus-options-hint' }, String(T.focusMaxHint || '').replace('{n}', String(max))),
+                h('div', { className: 'cfdwb-focus-options', role: 'group', 'aria-label': T.focusOptionsLabel || title },
+                  loadState.metrics.filter(m => m && typeof m === 'object' && typeof m.id === 'string').map(m => {
+                    const id = m.id;
+                    const checked = selected.indexOf(id) >= 0;
+                    const disabled = !checked && selected.length >= max;
+                    const label = zh ? (m.label_zh || m.label || id) : (m.label_en || m.label || id);
+                    return h('label', {
+                      key: id, className: 'cfdwb-focus-option' + (checked ? ' is-selected' : '') + (disabled ? ' is-disabled' : ''),
+                      'data-metric-option': id,
+                    },
+                      h('input', {
+                        type: 'checkbox', checked, disabled,
+                        'data-metric-checkbox': id,
+                        onChange: e => toggle(id, !!(e && e.target && e.target.checked)),
+                      }),
+                      h('span', { className: 'cfdwb-focus-option-text' },
+                        h('strong', null, label),
+                        h('span', { className: 'cfdwb-focus-option-meta' },
+                          [m.category, m.unit, id].filter(Boolean).join(' · '))));
+                  })),
+                h('div', { className: 'cfdwb-focus-selected', role: 'status', 'aria-live': 'polite' },
+                  String(T.focusSelected || '').replace('{n}', String(selected.length)).replace('{max}', String(max))),
+                h('label', { className: 'cfdwb-focus-note-label', htmlFor: panelId + '-note' }, T.focusNoteLabel || ''),
+                h('textarea', {
+                  id: panelId + '-note', className: 'cfdwb-focus-note', rows: 2, maxLength: 500,
+                  value: note, placeholder: T.focusNotePlaceholder || '',
+                  onChange: e => setNote(e && e.target ? e.target.value : ''),
+                }),
+                h('div', { className: 'cfdwb-focus-panel-actions' },
+                  h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small', onClick: onClose, disabled: saving }, T.focusCancel || 'Cancel'),
+                  h('button', {
+                    type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-primary cfdwb-jobs-btn-small', 'data-focus-submit': 'true',
+                    disabled: saving || !selected.length, onClick: submit,
+                  }, saving ? (T.focusConfirmSaving || T.loading) : (T.focusConfirm || ''))),
+                saveError ? h('div', { className: 'cfdwb-focus-panel-error', role: 'alert', 'aria-live': 'assertive' }, saveError) : null,
+                h('div', { className: 'cfdwb-focus-panel-note' }, T.focusPanelFoot || ''))));
+    }
+    function FocusArea({ focus, jobId, T, onFocusChanged }) {
+      const [open, setOpen] = React.useState(false);
+      const [saved, setSaved] = React.useState('');
+      if (!focus || !Array.isArray(focus.metrics) || !focus.metrics.length) return null;
+      const configured = focus.configured === true;
+      const canEdit = !configured && !!jobId;
+      const panelId = 'cfdwb-focus-panel-' + String(jobId || 'job').replace(/[^A-Za-z0-9_-]/g, '_');
+      const onConfirmed = (data) => {
+        setOpen(false);
+        setSaved(T.focusSaved || '');
+        if (typeof onFocusChanged === 'function') onFocusChanged(jobId, data);
+      };
+      return h('div', { className: 'cfdwb-focus-area', 'data-focus-area': jobId || '' },
+        saved ? h('div', { className: 'cfdwb-focus-saved', role: 'status', 'aria-live': 'polite' }, saved) : null,
+        h(FocusMetrics, { focus, T }),
+        canEdit ? h('div', { className: 'cfdwb-focus-actions' },
+          h('button', {
+            type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small cfdwb-focus-open', 'data-focus-open': jobId || '',
+            'aria-expanded': open ? 'true' : 'false', 'aria-controls': panelId,
+            onClick: () => { setSaved(''); setOpen(v => !v); },
+          }, T.focusChoose || ''),
+          !open ? h('span', { className: 'cfdwb-focus-action-hint' }, T.focusChooseHint || '') : null) : null,
+        canEdit && open ? h(FocusConfirmPanel, { jobId, T, panelId, onClose: () => setOpen(false), onConfirmed }) : null);
+    }
     function focusSummaryJobs(jobs) {
       const list = Array.isArray(jobs) ? jobs.filter(j => j && typeof j === 'object') : [];
       const usable = j => !!(j.focus && Array.isArray(j.focus.metrics) && j.focus.metrics.length);
@@ -4564,7 +5241,7 @@ window.__ModuleLoader__.load({
           shown.map(j => {
             const f = j.focus || {};
             const meta = statusMeta(j, T);
-            const title = publicScrubText(j.study_title || j.case_label || j.case_id || j.job_id || '');
+            const title = publicScrubText(jobDisplayTitle(j, T));
             const metrics = (Array.isArray(f.metrics) ? f.metrics : []).filter(x => x && typeof x === 'object').slice(0, 4);
             return h('div', {
               key: j.job_id || title, className: 'cfdwb-focus-sum-item',
@@ -4594,7 +5271,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cfdwb-focus-summary-note' }, T.focusReadOnlyHint || ''));
     }
 
-    function RunCard({ job, live, T, onOpen, index }) {
+    function RunCard({ job, live, T, onOpen, index, onFocusChanged }) {
       const liveJob = live && live.job ? live.job : null;
       const d = liveJob ? Object.assign({}, job, liveJob) : job;
       const meta = statusMeta(d, T);
@@ -4648,14 +5325,16 @@ window.__ModuleLoader__.load({
                 h(Sparkline, { points: sparkPts, kind: 'residual', T, label: sparkLabel }),
                 h('div', { className: 'spark-cap' }, sparkLabel + ' · ' + T.liveBadgeLive))
             : h('div', { className: 'cfdwb-run-sparkbox' }, h('div', { className: 'spark-cap' }, T.liveResidualTitle), h('div', { className: 'spark-empty' }, T.liveNoStepData)));
-      const focusNode = d.focus && Array.isArray(d.focus.metrics) && d.focus.metrics.length ? h(FocusMetrics, { focus: d.focus, T }) : null;
+      const focusNode = d.focus && Array.isArray(d.focus.metrics) && d.focus.metrics.length
+        ? h(FocusArea, { focus: d.focus, jobId: d.job_id || job.job_id || '', T, onFocusChanged }) : null;
       return h('article', { className: 'cfdwb-run-card ' + idClass + (isJobActive(d) ? '' : ' tone-neutral'), 'data-tone': meta.tone, 'data-help': 'jobCard' },
         h('div', { className: 'cfdwb-run-top' },
           h('div', { className: 'cfdwb-jobs-row' },
             h(StatusPill, { job: d, T }),
-            recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null),
+            recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null,
+            h(SolverBadge, { job: d, T })),
           h('span', { className: 'cfdwb-run-ident' }, h('span', { className: 'ident-dot', 'aria-hidden': true }), idLabel + (job.case_label ? ' · ' + publicScrubText(job.case_label) : ''))),
-        h('h3', { className: 'cfdwb-run-title' }, publicText(d.study_title || d.case_id || d.job_id)),
+        h('h3', { className: 'cfdwb-run-title' }, publicText(jobDisplayTitle(d, T))),
         h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'run' }, jobPlainSummary(d, T)),
         h('div', { className: 'cfdwb-run-sub' },
           h('span', null, routeShort(T, d)),
@@ -4677,7 +5356,7 @@ window.__ModuleLoader__.load({
           h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-link', onClick: () => onOpen(job.job_id) }, T.jobViewProgress)));
     }
 
-    function JobCardV2({ job, T, onOpen }) {
+    function JobCardV2({ job, T, onOpen, onFocusChanged }) {
       const meta = statusMeta(job, T);
       const recon = isReconstructedJob(job);
       const grade = effectiveOutcomeGrade(job);
@@ -4696,7 +5375,8 @@ window.__ModuleLoader__.load({
       const verdict = jobVerdictText(job, T, meta, grade, recon);
       const updateText = job.finished_at ? T.jobFinished + ' ' + fmtClock(job.finished_at) : (job.updated_at ? T.jobUpdated + ' ' + fmtClock(job.updated_at) : '');
       const seeLabel = failed || cancelled ? T.jobViewFailure : (['completed', 'completed_with_warnings'].includes(job.status) ? T.jobViewResults : T.jobViewProgress);
-      const focusNode = job.focus && Array.isArray(job.focus.metrics) && job.focus.metrics.length ? h(FocusMetrics, { focus: job.focus, T }) : null;
+      const focusNode = job.focus && Array.isArray(job.focus.metrics) && job.focus.metrics.length
+        ? h(FocusArea, { focus: job.focus, jobId: job.job_id || '', T, onFocusChanged }) : null;
       const facts = [];
       facts.push(routeShort(T, job));
       if (job.case_label) facts.push(T.jobCase + ': ' + publicScrubText(job.case_label));
@@ -4711,9 +5391,10 @@ window.__ModuleLoader__.load({
             diag ? h('span', { className: 'cfdwb-badge-solid diag' }, T.jobDiagOnly) : null,
             failed ? h('span', { className: 'cfdwb-badge-solid fail' }, failedCleanup ? T.jobNotPassedCleanup : T.jobNotPassedInterrupted) : null,
             failed ? h('span', { className: 'cfdwb-badge-solid neutral' }, produced ? T.jobResultUnavailable : T.jobNoResult) : null,
-            recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null),
+            recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null,
+            h(SolverBadge, { job, T })),
           updateText ? h('span', { className: 'cfdwb-job-time' }, updateText) : null),
-        h('h3', { className: 'cfdwb-job-title' }, publicText(job.study_title || job.case_id || job.job_id)),
+        h('h3', { className: 'cfdwb-job-title' }, publicText(jobDisplayTitle(job, T))),
         h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'job' }, jobPlainSummary(job, T)),
         h('p', { className: 'cfdwb-job-verdict' }, verdict),
         focusNode,
@@ -5118,6 +5799,7 @@ window.__ModuleLoader__.load({
       const [lastDetailAt, setLastDetailAt] = React.useState(null);
       const [statusFilter, setStatusFilter] = React.useState('all');
       const [routeFilter, setRouteFilter] = React.useState('all');
+      const [solverFilter, setSolverFilter] = React.useState('all');
       const [query, setQuery] = React.useState('');
       const [order, setOrder] = React.useState('updated');
       const [historyExpanded, setHistoryExpanded] = React.useState(false);
@@ -5162,11 +5844,14 @@ window.__ModuleLoader__.load({
         const seq = ++jobsSeq.current;
         if (isInitial) setLoading(true);
         try {
-          const data = await getJson('/api/jobs?status=all&limit=20&order=' + encodeURIComponent(order));
+          const data = await getJson('/api/jobs?status=all&limit=50&order=' + encodeURIComponent(order));
           if (seq !== jobsSeq.current) return true;
           if (!data || data.ok === false) throw new Error((data && data.message) || T.error);
-          payloadRef.current = data;
-          setPayload(data); setJobsError(''); setLastJobsAt(new Date());
+          const rawJobs = Array.isArray(data.jobs) ? data.jobs.filter(j => j && typeof j === 'object') : [];
+          const visibleJobs = rawJobs.filter(j => !isTestNoiseJob(j));
+          const nextData = Object.assign({}, data, { jobs: visibleJobs, hidden_test_count: rawJobs.length - visibleJobs.length });
+          payloadRef.current = nextData;
+          setPayload(nextData); setJobsError(''); setLastJobsAt(new Date());
           return true;
         } catch (e) {
           if (seq !== jobsSeq.current) return true;
@@ -5198,6 +5883,10 @@ window.__ModuleLoader__.load({
           if (seq === detailSeq.current) setDetailLoading(false);
         }
       }, [T]);
+      const refreshAfterFocus = React.useCallback(() => {
+        fetchJobs(false);
+        if (selectedRef.current) fetchDetail(selectedRef.current, false);
+      }, [fetchJobs, fetchDetail]);
 
       // Jobs list polling: only while this tab is mounted/visible; stops when all jobs terminal and no error.
       React.useEffect(() => {
@@ -5265,16 +5954,19 @@ window.__ModuleLoader__.load({
             detail: detail, detailError: detailError, detail404: detail404,
             detailLoading: detailLoading, lastDetailAt: lastDetailAt,
             onBack: back, onRefresh: () => { fetchJobs(false); fetchDetail(selectedJobId, false); },
+            onFocusChanged: refreshAfterFocus,
           }),
           h(BatchProgressPanel, { T, active }));
       }
 
       const allJobs = (payload && Array.isArray(payload.jobs)) ? payload.jobs.filter(j => j && typeof j === 'object') : [];
+      const hiddenTestCount = (payload && Number(payload.hidden_test_count)) || 0;
       const reporting = (payload && payload.reporting && typeof payload.reporting === 'object') ? payload.reporting : {};
       const isReconMode = reporting.mode === 'reconstructed_final_only' || (allJobs.some(isReconstructedJob) && !reporting.live_progress_enabled);
       const q = query.trim().toLowerCase();
       const filtered = allJobs.filter(j => {
         if (routeFilter !== 'all' && String(j.route || 'B').toUpperCase() !== routeFilter) return false;
+        if (solverFilter !== 'all' && jobSolverOf(j) !== solverFilter) return false;
         if (statusFilter === 'active' && !(isJobActive(j) && j.status !== 'pending_approval')) return false;
         if (statusFilter === 'waiting' && j.status !== 'pending_approval') return false;
         if (statusFilter === 'ended' && !['completed', 'completed_with_warnings', 'failed', 'cancelled'].includes(j.status)) return false;
@@ -5293,29 +5985,37 @@ window.__ModuleLoader__.load({
         waiting: allJobs.filter(j => j.status === 'pending_approval').length,
         ended: allJobs.filter(j => !isJobActive(j) && j.status !== 'pending_approval').length,
       };
+      const solverCounts = {
+        all: allJobs.length,
+        fluent: allJobs.filter(j => jobSolverOf(j) === 'fluent').length,
+        starccm: allJobs.filter(j => jobSolverOf(j) === 'starccm').length,
+      };
       const busyRunCount = activeJobs.length;
-      const clearFilters = () => { setStatusFilter('all'); setRouteFilter('all'); setQuery(''); };
+      const clearFilters = () => { setStatusFilter('all'); setRouteFilter('all'); setSolverFilter('all'); setQuery(''); };
       const loadMore = async () => {
         if (!payload || !payload.next_cursor || loadingMore) return;
         setLoadingMore(true);
         try {
-          const more = await getJson('/api/jobs?status=all&limit=20&order=' + encodeURIComponent(order) + '&cursor=' + encodeURIComponent(payload.next_cursor));
+          const more = await getJson('/api/jobs?status=all&limit=50&order=' + encodeURIComponent(order) + '&cursor=' + encodeURIComponent(payload.next_cursor));
           if (more && more.ok) {
             const seen = new Set(allJobs.map(j => j.job_id));
-            setPayload(Object.assign({}, payload, { jobs: allJobs.concat((more.jobs || []).filter(j => !seen.has(j.job_id))), next_cursor: more.next_cursor }));
+            const moreRaw = (more.jobs || []).filter(j => j && typeof j === 'object');
+            const moreVisible = moreRaw.filter(j => !isTestNoiseJob(j) && !seen.has(j.job_id));
+            setPayload(Object.assign({}, payload, { jobs: allJobs.concat(moreVisible), hidden_test_count: hiddenTestCount + moreRaw.filter(isTestNoiseJob).length, next_cursor: more.next_cursor }));
           }
         } catch (e) { setJobsError(friendlyErr(e, T)); }
         finally { setLoadingMore(false); }
       };
 
       const zhUi = isZhDict(T);
+      const hiddenNote = hiddenTestCount > 0 ? (zhUi ? ' · 已隐藏 ' + hiddenTestCount + ' 条测试任务（test.* / _smoke）' : ' · ' + hiddenTestCount + ' test task(s) hidden (test.* / _smoke)') : '';
       const diagCount = allJobs.filter(j => !['failed', 'cancelled'].includes(j.status) && effectiveOutcomeGrade(j) === 'diagnostic_only').length;
       const strictCount = allJobs.filter(strictConvergedJob).length;
       const failedCount = allJobs.filter(j => j.status === 'failed').length;
       const warnCount = allJobs.filter(j => { const g = effectiveOutcomeGrade(j); return g === 'unconverged' || g === 'warning'; }).length;
       const overviewText = zhUi
-        ? ('共 ' + allJobs.length + ' 项任务 · 进行中 ' + counts.active + ' · 等待确认 ' + counts.waiting + ' · 已结束 ' + counts.ended + '（仅诊断证据 ' + diagCount + ' · 未收敛/有警告 ' + warnCount + ' · 严格收敛 ' + strictCount + ' · 未通过 ' + failedCount + '）')
-        : (allJobs.length + ' task(s) · active ' + counts.active + ' · waiting ' + counts.waiting + ' · ended ' + counts.ended + ' (diagnostic only ' + diagCount + ' · unconverged/warned ' + warnCount + ' · strictly converged ' + strictCount + ' · failed ' + failedCount + ')');
+        ? ('共 ' + allJobs.length + ' 项任务 · 进行中 ' + counts.active + ' · 等待确认 ' + counts.waiting + ' · 已结束 ' + counts.ended + '（仅诊断证据 ' + diagCount + ' · 未收敛/有警告 ' + warnCount + ' · 严格收敛 ' + strictCount + ' · 未通过 ' + failedCount + '）' + hiddenNote)
+        : (allJobs.length + ' task(s) · active ' + counts.active + ' · waiting ' + counts.waiting + ' · ended ' + counts.ended + ' (diagnostic only ' + diagCount + ' · unconverged/warned ' + warnCount + ' · strictly converged ' + strictCount + ' · failed ' + failedCount + ')' + hiddenNote);
       const section = (title, items, opts) => {
         opts = opts || {};
         if (!items.length) return null;
@@ -5328,8 +6028,8 @@ window.__ModuleLoader__.load({
             opts.note ? h('span', { className: 'cfdwb-section-note' }, opts.note) : null,
             opts.showMore ? h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small', onClick: () => { setHistoryExpanded(v => !v); if (!historyExpanded && payload && payload.next_cursor) loadMore(); } }, historyExpanded ? T.detailPlanCollapse : T.tasksViewAllHistory) : null),
           opts.run
-            ? h('div', { className: 'cfdwb-run-grid' }, items.map((j, i) => h(RunCard, { key: j.job_id, job: j, live: liveDetails[j.job_id], T, onOpen: openJob, index: i + (opts.indexOffset || 0) })))
-            : h('div', { className: 'cfdwb-job-stack' }, items.map(j => h(JobCardV2, { key: j.job_id, job: j, T, onOpen: openJob }))));
+            ? h('div', { className: 'cfdwb-run-grid' }, items.map((j, i) => h(RunCard, { key: j.job_id, job: j, live: liveDetails[j.job_id], T, onOpen: openJob, index: i + (opts.indexOffset || 0), onFocusChanged: refreshAfterFocus })))
+            : h('div', { className: 'cfdwb-job-stack' }, items.map(j => h(JobCardV2, { key: j.job_id, job: j, T, onOpen: openJob, onFocusChanged: refreshAfterFocus }))));
       };
 
       let content;
@@ -5352,10 +6052,14 @@ window.__ModuleLoader__.load({
             h('div', { className: 'empty-ico', 'aria-hidden': true }, off ? '◌' : '◷'),
             h('strong', null, off ? T.tasksEmptyOffTitle : T.tasksEmptyEnabledTitle),
             h('div', null, off ? T.tasksEmptyOffDesc : T.tasksEmptyEnabledDesc),
-            off ? h('div', { className: 'cfdwb-jobs-muted' }, T.tasksEmptyOffExtra) : null));
+            off ? h('div', { className: 'cfdwb-jobs-muted' }, T.tasksEmptyOffExtra) : null,
+            hiddenTestCount > 0 ? h('div', { className: 'cfdwb-jobs-muted', 'data-hidden-tests': String(hiddenTestCount) }, zhUi ? '已隐藏 ' + hiddenTestCount + ' 条测试任务（test.* / _smoke）' : hiddenTestCount + ' test task(s) hidden (test.* / _smoke)') : null));
       } else {
         content = h(React.Fragment, null,
           h('div', { className: 'cfdwb-jobs-filterbar cfdwb-filterbar', role: 'group', 'aria-label': T.filterLabel },
+            h('div', { className: 'cfdwb-solver-filter', role: 'group', 'aria-label': T.tasksSolverFilterLabel },
+              [['all', T.tasksSolverAll, solverCounts.all], ['fluent', T.tasksSolverFluent, solverCounts.fluent], ['starccm', T.tasksSolverStarccm, solverCounts.starccm]].map(([k, label, n]) =>
+                h('button', { key: 'solver-' + k, type: 'button', className: 'cfdwb-jobs-chip cfdwb-solver-chip', 'data-solver-filter': k, 'aria-pressed': solverFilter === k, onClick: () => setSolverFilter(k) }, label + ' ' + n))),
             [['all', T.tasksFilterAll, counts.all], ['active', T.tasksFilterActive, counts.active], ['waiting', T.tasksFilterWaiting, counts.waiting], ['ended', T.tasksFilterEnded, counts.ended]].map(([k, label, n]) =>
               h('button', { key: k, type: 'button', className: 'cfdwb-jobs-chip', 'aria-pressed': statusFilter === k, onClick: () => setStatusFilter(k) }, label + ' ' + n)),
             h('input', { className: 'cfdwb-jobs-input', type: 'search', value: query, placeholder: T.tasksSearchPlaceholder, 'aria-label': T.tasksSearchPlaceholder, style: { flex: '1 1 200px' }, onChange: e => setQuery(e.target.value) }),
@@ -5405,7 +6109,7 @@ window.__ModuleLoader__.load({
         h(BatchProgressPanel, { T, active }));
     }
 
-    function JobDetailViewV2({ T, jobId, detail, detailError, detail404, detailLoading, lastDetailAt, onBack, onRefresh }) {
+    function JobDetailViewV2({ T, jobId, detail, detailError, detail404, detailLoading, lastDetailAt, onBack, onRefresh, onFocusChanged }) {
       const job = detail && detail.job ? detail.job : null;
       const top = h('div', { className: 'cfdwb-crumbs' },
         h('div', { className: 'cfdwb-crumb-left' },
@@ -5455,6 +6159,8 @@ window.__ModuleLoader__.load({
       const forces = metrics.forces || {};
       const moments = metrics.moments || {};
       const fields = (metrics.fields && typeof metrics.fields === 'object') ? metrics.fields : {};
+      const fieldSlices = metrics.field_slices;
+      const detailFocus = (detail && detail.focus && typeof detail.focus === 'object') ? detail.focus : null;
       const cp = (job.progress && job.progress.case_progress) || job.study_progress || {};
       const prog = job.progress || {};
       const zh = isZhDict(T);
@@ -5746,6 +6452,8 @@ window.__ModuleLoader__.load({
             runningLive && hb.state === 'fresh' ? h('span', { className: 'cfdwb-jobs-pill pass' }, h('span', { className: 'ico', 'aria-hidden': true }, '●'), T.liveBadgeLive) : null,
             !runningLive && !recon ? h('span', { className: 'cfdwb-jobs-pill neutral' }, T.liveFrozenNote) : null)),
         runningLive ? h('p', { className: 'cfdwb-live-intro' }, liveIntro) : null,
+        detailFocus ? h('div', { className: 'cfdwb-detail-focus', 'data-detail-focus': 'true' },
+          h(FocusArea, { focus: detailFocus, jobId: job.job_id || jobId, T, onFocusChanged })) : null,
         h('div', { className: 'cfdwb-live-grid' + (trendCol ? '' : ' single') },
           h('div', { className: 'cfdwb-live-col' },
             h('h4', { className: 'cfdwb-live-col-title' }, runningLive ? T.liveResidualTitle : T.detailResidualsTitle,
@@ -5762,6 +6470,8 @@ window.__ModuleLoader__.load({
                 + (forceHist.panels.length && forceHist.panels[0].key !== 'CD' ? ' · ' + T.detailForceHistoryFallbackNote : '')) : null)),
           trendCol),
         fieldsBlock,
+        h('div', { className: 'cfdwb-field-slices-block', 'data-field-slices-block': 'true' },
+          h(FieldSlicesPanel, { fieldSlices, jobId: job.job_id || jobId, T, solver: jobSolverOf(job) })),
         h('div', { className: 'cfdwb-force-block' }, h('h4', { className: 'cfdwb-jobs-h4' }, T.detailForcesTitle), forcesBlock),
         runningLive ? h('div', { className: 'cfdwb-live-notice', role: 'status' }, h('span', { className: 'ln-ico', 'aria-hidden': true }, '▲'), h('span', null, liveNotice)) : null);
 
@@ -5926,7 +6636,7 @@ window.__ModuleLoader__.load({
           recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnly) : null,
           h('span', { className: 'cfdwb-jobs-muted cfdwb-jobs-mono' }, publicScrubText(job.job_id || jobId)),
           job.job_id ? h(CopyButton, { text: publicScrubText(job.job_id), label: T.copyJobId, T, small: true }) : null),
-        h('h2', { className: 'cfdwb-detail-title' }, publicText(job.study_title || job.case_label || job.job_id)),
+        h('h2', { className: 'cfdwb-detail-title' }, publicText(jobDisplayTitle(job, T))),
         h('p', { className: 'cfdwb-detail-goal' }, T.detailGoalPrefix + (publicScrubText(job.goal_summary || (plan && plan.goal)) || '—')),
         h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'detail' }, jobPlainSummary(job, T)));
 
@@ -6821,10 +7531,7 @@ window.__ModuleLoader__.load({
         const seq = ++pfSeq.current;
         setPfBusy(true); setPfError(''); setPf(null);
         try {
-          const data = await getJson('/api/preflight', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ yaml_path: path }),
-          });
+          const data = await postJson('/api/preflight', { yaml_path: path });
           if (seq === pfSeq.current) setPf(data);
         } catch (e) {
           if (seq === pfSeq.current) setPfError(publicScrubText(e && e.message ? e.message : String(e)) || T.error);

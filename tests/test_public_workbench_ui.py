@@ -72,8 +72,10 @@ GENERIC_ENDPOINTS = [
     "/api/artifacts?limit=",
     "/api/batches?limit=10",
     "/api/examples",
+    "/api/job_focus",
+    "/api/job_focus/options",
     "/api/jobs/",
-    "/api/jobs?status=all&limit=20&order=",
+    "/api/jobs?status=all&limit=50&order=",
     "/api/knowledge/maps",
     "/api/knowledge/maps/",
     "/api/knowledge?limit=5&q=",
@@ -262,9 +264,11 @@ def test_public_client_static_contract():
     assert paths == GENERIC_ENDPOINTS, paths
     for legacy in ("/api/ansr", "/api/arl_runs", "ArlRunsPanel", "arlText", "ansrProbe", "probeSection", "a23Section", "a1Section"):
         assert legacy not in src, legacy
-    # Single network helper, GET only + one read-only preflight POST.
+    # Single network helper and one shared POST helper: read-only preflight plus
+    # the explicit local user confirmation of focus metrics.
     assert src.count("fetch(") == 1 and src.count("method: 'POST'") == 1
-    assert "getJson('/api/preflight', {" in src
+    assert "postJson('/api/preflight'" in src
+    assert "postJson('/api/job_focus'" in src
     for sink in ("innerHTML", "dangerouslySetInnerHTML", "document.write(", "eval(",
                  "new Function(", "WebSocket(", "XMLHttpRequest", "sendBeacon(", "iframe", "<script", "@import"):
         assert sink not in src, sink
@@ -281,7 +285,7 @@ def test_public_client_static_contract():
         "data-help': 'batchProgress'", "T.batchEmpty",
         "function JobDetailViewV2(", "data-help': 'fieldWatch'", "data-cfd-theme",
         "const data = await getJson('/api/knowledge?limit=5&q=' + encodeURIComponent(q));",
-        "getJson('/api/jobs?status=all&limit=20&order='", "getJson('/api/artifacts?limit=' + artifactsLimit)",
+        "getJson('/api/jobs?status=all&limit=50&order='", "getJson('/api/artifacts?limit=' + artifactsLimit)",
     ):
         assert token in src, token
     # Generic Alt lock copy: no right-only wording or legacy variable remains.
@@ -314,13 +318,51 @@ def test_public_client_static_contract():
     # configured focus keeps its configured-order title.
     for token in (
         '"focusTitleDefault": "系统占位指标（尚未由用户确认）"',
-        '"focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；请让助手询问/确认后再设置。"',
+        '"focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；可在下方点击“选择关注指标”亲自确认，或让助手协助，不会自动提交默认项。"',
         '"focusTitleDefault": "System placeholder metrics (not confirmed by user)"',
-        'No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; ask/confirm with the assistant before setting them.',
+        'No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; click “Choose focus metrics” below to confirm them yourself, or ask the assistant. Defaults are never submitted automatically.',
         '"focusTitleConfigured": "关注指标（按设定顺序）"',
         '"focusTitleConfigured": "Focus metrics (configured order)"',
         '"focusSummaryDefaultNote":',
         "hasDefault ? (T.focusSummaryDefaultNote || T.focusSummaryNote) : T.focusSummaryNote",
+        '"focusChoose": "选择关注指标"',
+        '"focusSaved": "已保存关注指标；正在刷新当前任务。"',
+        "function FocusConfirmPanel(",
+        "function FocusArea(",
+        "getJson('/api/job_focus/options')",
+        "postJson('/api/job_focus', payload)",
+        "function FieldSlicesPanel(",
+        "function fieldSliceSafePngUrl(",
+        "h(FieldSlicesPanel, { fieldSlices, jobId: job.job_id || jobId, T, solver: jobSolverOf(job) })",
+    ):
+        assert token in src, token
+    # Solver classification/filter, smoke-noise hiding and STAR-CCM+ metric labels.
+    for token in (
+        "/api/jobs?status=all&limit=50&order=",
+        "function jobSolverOf(job)",
+        "function SolverBadge({ job, T })",
+        "function isTestNoiseJob(job)",
+        "data-solver-filter",
+        '"tasksSolverStarccm": "STAR-CCM+"',
+        '"tasksSolverFluent": "Fluent"',
+        '"resTke": "湍动能 Tke"',
+        '"resSdr": "比耗散率 Sdr"',
+        "h(SolverBadge, { job: d, T })",
+        "h(SolverBadge, { job, T })",
+        "hidden_test_count",
+        "if (solverFilter !== 'all' && jobSolverOf(j) !== solverFilter) return false;",
+        "owner.indexOf('test.') === 0 || study.indexOf('_smoke') >= 0",
+    ):
+        assert token in src, token
+    # Three-part job titles: physical problem first, project id middle, run detail last.
+    for token in (
+        "function jobDisplayTitle(job, T)",
+        "function jobTitleParts(job, T)",
+        "h('h3', { className: 'cfdwb-run-title' }, publicText(jobDisplayTitle(d, T)))",
+        "h('h3', { className: 'cfdwb-job-title' }, publicText(jobDisplayTitle(job, T)))",
+        "h('h2', { className: 'cfdwb-detail-title' }, publicText(jobDisplayTitle(job, T)))",
+        "const title = onbClip(publicText(jobDisplayTitle(job, T), T.onbUnknownWhat), 48);",
+        "const title = publicScrubText(jobDisplayTitle(j, T));",
     ):
         assert token in src, token
     # Newcomer onboarding: per-tab plain-language guide, plain one-line result
@@ -682,6 +724,134 @@ _HARNESS_HTML = r"""<!doctype html>
 })();
 </script></body></html>
 """
+
+
+def test_public_starccm_metrics_and_solver_helpers_node():
+    assert NODE, "node required"
+    src = CLIENT.read_text(encoding="utf-8")
+    names = ("toNum", "eqKeyFor", "eqLabel", "residualKeysOf", "residualInfoFor",
+             "forceHistorySeries", "jobSolverOf", "solverDisplayName", "isTestNoiseJob")
+    api_src = "\n".join(_extract_js_function(src, n) for n in names)
+    T = {
+        "resContinuity": "连续性", "resEnergy": "能量", "resXvel": "X 向速度",
+        "resYvel": "Y 向速度", "resZvel": "Z 向速度", "resNut": "湍流黏性",
+        "resTke": "湍动能 Tke", "resSdr": "比耗散率 Sdr",
+    }
+    program = "\n".join([
+        api_src,
+        "const T = " + json.dumps(T, ensure_ascii=False) + ";",
+        "const residuals = {available: true, samples: {",
+        "  Continuity: [{i: 1, v: 0.1}, {i: 2, v: 0.05}],",
+        "  'X-momentum': [{i: 1, v: 0.2}, {i: 2, v: 0.1}],",
+        "  'Y-momentum': [{i: 1, v: 0.3}, {i: 2, v: 0.15}],",
+        "  'Z-momentum': [{i: 1, v: 0.4}, {i: 2, v: 0.2}],",
+        "  Tke: [{i: 1, v: 0.5}, {i: 2, v: 0.25}],",
+        "  Sdr: [{i: 1, v: 0.6}, {i: 2, v: 0.3}]",
+        "}, latest: {Continuity: 0.05, 'X-momentum': 0.1, 'Y-momentum': 0.15, 'Z-momentum': 0.2, Tke: 0.25, Sdr: 0.3}};",
+        "const keys = residualKeysOf(residuals);",
+        "const infos = keys.map(k => residualInfoFor(residuals, k));",
+        "const labels = infos.map(x => eqLabel(T, x.eq));",
+        "const forces = {available: true, samples: [",
+        "  {i: 25, values: {Fx: 0.0023, Fy: 0.000028, Fz: -0.00002, CD: 0.4997, CL: 0.0060}},",
+        "  {i: 50, values: {Fx: 0.0024, Fy: 0.00013, Fz: -0.00004, CD: 0.5308, CL: 0.027}}",
+        "], net: {Fx: 0.0024, Fy: 0.00013, CD: 0.5308, CL: 0.027}};",
+        "const fh = forceHistorySeries(forces);",
+        "const out = {keys, labels, values: infos.map(x => x.value),",
+        "  panels: fh.panels.map(p => [p.key, p.pts.length, p.pts[0].v]),",
+        "  forcePanels: fh.forcePanels.map(p => [p.key, p.pts.length, p.pts[0].v]),",
+        "  coefPanels: fh.coefPanels.map(p => p.key), count: fh.count, hasTime: fh.hasTime,",
+        "  solvers: [jobSolverOf({solver: 'STAR-CCM+'}), jobSolverOf({owner_label: 'starccm_sphere_e2e.py'}),",
+        "    jobSolverOf({study_id: 'starccm_cylinder_3d'}), jobSolverOf({case_id: 'starccm_sphere_sst'}),",
+        "    jobSolverOf({study_id: 'bull2013_bfs_2d', owner_label: 'run_bfs_fluent.py'}),",
+        "    jobSolverOf({study_id: 'rae2822_2d', owner_label: 'run_rae2822_sa.py'}), jobSolverOf({}),",
+        "    jobSolverOf({solver: 'fluent', owner_label: 'starccm_should_not_override_explicit_fluent'})],",
+        "  noise: [isTestNoiseJob({owner_label: 'test.smoke'}), isTestNoiseJob({study_id: 'b1_trial1_smoke5_final2'}),",
+        "    isTestNoiseJob({study_id: 'bull2013_bfs_2d'}), isTestNoiseJob({study_id: 'rae2822_2d'}),",
+        "    isTestNoiseJob({study_id: 'naca0012_2d', case_id: 'naca0012_2d_sst_alpha10_live_ui_smoke'}),",
+        "    isTestNoiseJob({owner_label: 'qa'})]};",
+        "process.stdout.write(JSON.stringify(out));",
+    ])
+    with tempfile.TemporaryDirectory(dir=str(QA_SCRATCH)) as td:
+        prog = Path(td) / "starccm_metrics_check.cjs"
+        prog.write_text(program, encoding="utf-8")
+        proc = subprocess.run([NODE, str(prog)], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=30)
+    assert proc.returncode == 0, proc.stderr[-1500:]
+    out = json.loads(proc.stdout)
+    assert out["keys"] == ["continuity", "xvel", "yvel", "zvel", "tke", "sdr"], out
+    assert "other" not in out["keys"]
+    assert len(set(out["labels"])) == 6, out["labels"]
+    assert out["labels"][0] == "连续性"
+    for label, raw in zip(out["labels"][1:4], ("X-momentum", "Y-momentum", "Z-momentum")):
+        assert raw in label, (raw, label)
+    assert "Tke" in out["labels"][4] and "Sdr" in out["labels"][5], out["labels"]
+    assert all(abs(a - b) < 1e-12 for a, b in zip(out["values"], [0.05, 0.1, 0.15, 0.2, 0.25, 0.3])), out["values"]
+    assert out["panels"] == [["CD", 2, 0.4997], ["CL", 2, 0.006]], out["panels"]
+    assert out["forcePanels"] == [["Fx", 2, 0.0023], ["Fy", 2, 0.000028]], out["forcePanels"]
+    assert out["coefPanels"] == ["CD", "CL"] and out["count"] == 2 and out["hasTime"] is False, out
+    assert out["solvers"] == ["starccm", "starccm", "starccm", "starccm", "fluent", "fluent", "fluent", "fluent"], out["solvers"]
+    assert out["noise"] == [True, True, False, False, False, False], out["noise"]
+
+
+def test_public_job_titles_three_part_known_english_and_unknown_fallback_node():
+    assert NODE, "node required"
+    src = CLIENT.read_text(encoding="utf-8")
+    names = ("toNum", "isZhDict", "titleClean", "titleDedupe", "titleProblemFor",
+             "titleIterText", "titleDetailFor", "jobTitleParts", "jobDisplayTitle")
+    api_src = "\n".join(_extract_js_function(src, n) for n in names)
+    jobs = [
+        {"study_id": "bull2013_bfs_2d",
+         "study_title": "Bull 2013 Ch.4 2D BFS Re=132000 - standard k-epsilon + SWF (medium_r3)",
+         "case_label": "bull2013_bfs_2d_medium_r3_kepsilon_swf",
+         "case_id": "bull2013_bfs_2d_medium_r3_kepsilon_swf", "iterations_completed": 1600},
+        {"study_id": "rae2822_2d",
+         "study_title": "RAE2822 2D SA continuation — Case10 M=0.729 α=2.31° — sa_case10_floor30_cont1200",
+         "case_label": "rae2822_2d_sa_sa_case10_floor30_cont1200", "iterations_completed": 2700},
+        {"study_id": "custom_study", "study_title": "My Study — My Study",
+         "case_label": "case_a", "iterations_completed": 12},
+        {"study_id": "naca0012_2d", "study_title": "二维 NACA 0012 SST k-ω α=10° · live_ui_smoke",
+         "case_label": "naca0012_2d_sst_alpha10_live_ui_smoke", "iterations_completed": 500},
+        {"study_id": "cylinder2d_re100", "study_title": "cylinder2d_re100_short30",
+         "case_label": "cylinder2d_re100_short30", "iterations_completed": 30},
+        {"study_id": "starccm_sphere_3d", "study_title": "STAR-CCM+ 2306 外流球体 RANS SST 端到端路径",
+         "case_label": "starccm_sphere_sst", "iterations_completed": 1000},
+        {"study_id": "starccm_cylinder_3d", "study_title": "STAR-CCM+ 2306 圆柱外流（3D 薄展层流，Re≈100）",
+         "case_label": "starccm_cylinder_laminar", "iterations_completed": 200},
+        {"title_parts": {"problem": {"zh": "后端问题", "en": "Backend problem"},
+                         "project": "proj", "detail": "detail"}},
+    ]
+    program = "\n".join([
+        api_src,
+        "const jobs = " + json.dumps(jobs, ensure_ascii=False) + ";",
+        "const zh = {tabTasks: '任务与进度'}, en = {tabTasks: 'Tasks'};",
+        "const out = {zh: jobs.map(j => jobDisplayTitle(j, zh)), en: jobs.map(j => jobDisplayTitle(j, en))};",
+        "process.stdout.write(JSON.stringify(out));",
+    ])
+    with tempfile.TemporaryDirectory(dir=str(QA_SCRATCH)) as td:
+        prog = Path(td) / "job_title_check.cjs"
+        prog.write_text(program, encoding="utf-8")
+        proc = subprocess.run([NODE, str(prog)], capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=30)
+    assert proc.returncode == 0, proc.stderr[-1500:]
+    out = json.loads(proc.stdout)
+    assert out["zh"][0] == "二维后台阶分离流（Re=132,000） · bull2013_bfs_2d · medium_r3 · standard k-epsilon + SWF · 1600 iter", out["zh"][0]
+    assert out["en"][0] == "2D backward-facing step separation flow (Re=132,000) · bull2013_bfs_2d · medium_r3 · standard k-epsilon + SWF · 1600 iter", out["en"][0]
+    assert out["zh"][1] == "RAE2822 二维跨音速翼型 · rae2822_2d · Case 10 · M=0.729 · α=2.31° · 2700 iter", out["zh"][1]
+    assert out["en"][1] == "RAE2822 2D transonic airfoil · rae2822_2d · Case 10 · M=0.729 · α=2.31° · 2700 iter", out["en"][1]
+    assert out["zh"][2] == "My Study · custom_study · case_a · 12 iter", out["zh"][2]
+    assert out["en"][2] == "My Study · custom_study · case_a · 12 iter", out["en"][2]
+    assert out["zh"][3].startswith("NACA 0012 二维翼型 SST · naca0012_2d · "), out["zh"][3]
+    assert out["en"][3].startswith("NACA 0012 2D airfoil SST · naca0012_2d · "), out["en"][3]
+    assert out["zh"][4].startswith("二维圆柱绕流 Re=100 · cylinder2d_re100 · "), out["zh"][4]
+    assert out["en"][4].startswith("2D cylinder flow Re=100 · cylinder2d_re100 · "), out["en"][4]
+    assert out["zh"][5].startswith("三维球体外流 · starccm_sphere_3d · "), out["zh"][5]
+    assert out["en"][5].startswith("3D sphere external flow · starccm_sphere_3d · "), out["en"][5]
+    assert out["zh"][6].startswith("三维圆柱外流 · starccm_cylinder_3d · "), out["zh"][6]
+    assert out["en"][6].startswith("3D cylinder external flow · starccm_cylinder_3d · "), out["en"][6]
+    assert out["zh"][7] == "后端问题 · proj · detail" and out["en"][7] == "Backend problem · proj · detail", out
+    bull = out["zh"][0]
+    assert bull.index("二维后台阶分离流") < bull.index("bull2013_bfs_2d") < bull.index("medium_r3"), bull
+    assert "Bull 2013 Ch.4" not in bull and "RAE2822 2D SA continuation" not in out["zh"][1]
 
 
 def _free_port():

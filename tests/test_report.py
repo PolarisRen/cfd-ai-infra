@@ -303,7 +303,9 @@ def test_service_solve_core_never_imports_report_layers():
                                    lambda *a, **k: {"success": True, "message": "ok",
                                                     "name": "corejob", "files": []}), \\
                     mock.patch("cfdautopipe.runtime_lock.acquire", lambda label: _Lock()):
-                res = solve.execute(cfg, auto_report=True)
+                from cfdautopipe import run_approval as _ra
+                _rec = _ra.create_approval(cfg, approved_by="test", source="cli")
+                res = solve.execute(cfg, auto_report=True, approval=_rec)
             assert res["success"] is True and res["files"] == [], res
             assert "auto_report" not in res and "summary_warnings" in res, res
             names = [p.name for p in Path(td).iterdir()]
@@ -356,7 +358,9 @@ def test_cli_run_no_report_and_default_report_outer_behavior():
         cfg.report.auto = True
         cfg.report.format = "md"
         args = SimpleNamespace(yaml="fake.yaml", backend="auto",
-                               auto_mesh=False, no_report=True)
+                               auto_mesh=False, no_report=True,
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", side_effect=_fake_service_execute), \
@@ -376,7 +380,9 @@ def test_cli_run_no_report_and_default_report_outer_behavior():
         cfg.report.auto = True
         cfg.report.format = "md"
         args = SimpleNamespace(yaml="fake.yaml", backend="auto",
-                               auto_mesh=False, no_report=False)
+                               auto_mesh=False, no_report=False,
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", side_effect=_fake_service_execute), \
@@ -402,7 +408,9 @@ def test_cli_auto_report_failure_is_nonfatal_but_explicit_report_fails():
         cfg.report.auto = True
         cfg.report.format = "md"
         args = SimpleNamespace(yaml="fake.yaml", backend="auto",
-                               auto_mesh=False, no_report=False)
+                               auto_mesh=False, no_report=False,
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         stdout, stderr = io.StringIO(), io.StringIO()
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", side_effect=_fake_service_execute), \

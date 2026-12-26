@@ -22,7 +22,7 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 | **看看只读界面** | [公开工作台 UI 动图](docs/images/workbench_public_ui_qa.gif)——带公式排版的悬停帮助、限制说明与深色主题（浏览器 QA 示例数据，不是求解器结果）。另见[教程索引](docs/tutorials/README.md)与[公开 UI README](integrations/dsh/cfd-workbench-public/README.md)（独立的 `中文 / English` 切换与只读脱敏边界）。 |
 | **更新或规划 STAR-CCM+** | [安全更新指南](docs/UPDATING.md)（[English](docs/UPDATING.en.md)）与 [STAR-CCM+ 2306 离线适配计划](docs/STARCCM_2306_ADAPTER_PLAN.md)（[English](docs/STARCCM_2306_ADAPTER_PLAN.en.md)）。 |
 | **体验 STAR-CCM+ 内置球体算例** | [球体配置示例](examples/starccm_sphere_3d.yaml)（`solver: starccm`，固定 6,964 单元粗网格，仅工程路径体验、非验证级；需用户明确批准和本机许可）。 |
-| **了解 V&V 方法学与只读读回** | [CFD V&V 方法学参考资料](docs/CFD_VV_METHODOLOGY.md) 与 [只读案例信息读回 MVP](docs/只读案例信息读回_MVP.md)。 |
+| **了解 V&V 方法学、只读读回与 v1.7 新功能** | [CFD V&V 方法学参考资料](docs/CFD_VV_METHODOLOGY.md)、[只读案例信息读回 MVP](docs/只读案例信息读回_MVP.md)、[默认场切片](docs/默认场切片_FieldSlices.md) 与 [STAR-CCM+ 通用驱动](docs/STARCCM_Generic_Driver.md)。 |
 
 > **想转发这个演示？** 图片与 GIF 采用 CC-BY-4.0（署名：*CFDAutoPipe contributors，维护者 PolarisRen*），请连同限制说明一起转发。[推广素材包](docs/PROMOTION.md)（[English](docs/PROMOTION.en.md)）提供素材链接、短帖/长帖草稿与安全措辞。
 
@@ -34,7 +34,7 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 - **CLI**（`python -m cfdautopipe ...`）：脚本化、批量规划/执行、审批、离线校验与报告。
 - **MCP server**（`cfdautopipe-mcp`）：面向 AI 助手的集成入口；默认只读，重计算需经检查确认。
 - **本地 WebUI/工作台**（`webui/`）：查看进度/证据/知识/产物，并通过 CLI 子进程在明确操作下运行；状态来自文件/事件/API。
-- **只读工作台 API/UI**（`cfdautopipe/workbench_api.py`；`integrations/` 下的可选宿主适配器）：查看进度、证据、知识和产物，不启动求解器。
+- **只读工作台 API/UI**（`cfdautopipe/workbench_api.py`；`integrations/` 下的可选宿主适配器）：查看进度、证据、知识和产物，不启动求解器；除用户亲自确认关注指标的唯一受控写入外保持只读。
 - **可选宿主适配器**（`integrations/...`）：例如 `integrations/dsh/cfd-workbench-public/` 只是 DSH 宿主的 UI 适配器，不是项目全部，也不定义核心架构。
 
 它不是聊天机器人，不是单一 WebUI，也不是只给 DSH 用的插件。核心不内嵌 LLM 或聊天服务；外部助手通过 MCP/CLI/API 使用平台。
@@ -54,7 +54,11 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 - **离线耗时估算**（`cfdautopipe/runtime_estimate.py`、`estimate-runtime`）：只从本地真实运行记录读取显式计时字段，返回描述统计；样本不足时返回 `insufficient_data` 而不编造 ETA。结果明确标为未标定的历史同类运行参考，不是排期承诺或收敛预测。
 - **Route-A PyAnsys 规划适配器**（`cfdautopipe/route_a_pyansys.py`、`scripts/route_a_pyansys_poc.py`）：只构造 JSON 计划并标记 `executable=False`，不启动 SpaceClaim/Discovery/Prime/Fluent/MPI，不签出许可；可选探测已安装的 PyAnsys 包，模块导入不强制依赖。
 - **只读工作台 API/UI**：用于查看运行记录与证据，包括 `integrations/dsh/cfd-workbench-public/` 下的可选 DSH 工作台 UI 适配器（悬停帮助、公式解释、运行进度、知识/预检和实时流场观察）。
-- **公开只读工作台 UI 更新**：每个只读标签页增加“这页是做什么的 / 我现在能做什么 / 先看哪几处 / 哪些结果还不能直接用”的普通人速览；技术细节与 FAQ 默认折叠（原生 `<details>`），关键提示与限制保持展开可见；关注指标区在用户未配置时明确标为系统占位而非项目选择。公开版仍不包含内部 ARL 页面/数据。
+- **强制逐次运行同意（v1.7.0）**：CLI `run`/`demo`、服务层、MCP `run_case`、批量执行与 WebUI 真实运行默认失败关闭；未提供有效逐次批准（`approve=True` + `approved_by` 或绑定 YAML/配置/预算的 `approval_file`）时返回 `approval_required` / `approval_rejected` 或 `approval_record_failed`，不启动求解、不写运行日志/结果、不登记运行。WebUI 运行前弹出确认对话框，展示工况/求解器/预算摘要，确认后才生成本次审批文件并交给子进程；`dry-run` / 只读规划与离线 demo 无需批准，STAR-CCM+ 入口保留自身“先展示计划/预检、用户确认后再批准”的门禁。
+- **默认终态速度/压力场切片（v1.7.0）**：`cfdautopipe/field_slices.py` 与 `results.field_slices` 缺省开启（`enabled: false` 可关闭）；2D 采样 1 个 XY 全场面，3D 采样 3 个过域中心的正交中面，默认导出 `velocity-magnitude` 与 `pressure` 的真实终态 PNG/JSON，并进入运行摘要、进度投影与只读 `/api/jobs/<id>`。采样失败显式写 `unavailable`/`partial` 与原因，不伪造 PNG 或场值；旧任务/未接入路径显示 `not_sampled`（STAR-CCM+ 明确 `unsupported_starccm_field_slices`）。详见 [默认场切片文档](docs/默认场切片_FieldSlices.md)。
+- **关注指标由用户亲自确认（v1.7.0）**：注册表扩展为 22 项（新增 `lift_to_drag`、`reattachment_length_ratio`、`max_mach`、`shock_position_xc` 等）；公开工作台默认将未配置状态标为“系统占位指标（尚未由用户确认）”，面板从 `GET /api/job_focus/options` 读取选项、初始不预选、用户自行勾选 1–4 项并点击确认后才 `POST /api/job_focus` 原子写入本机 `job_focus.json`。该接口是唯一受控写入：仅限 `127.0.0.1` 本机、严格 JSON 白名单字段、允许来源与 CSRF 校验，其余运行/写入/其他 POST 不提供。
+- **STAR-CCM+ 通用驱动第一阶段（v1.7.0）**：`cfdautopipe/starccm_generic.py` + 配置驱动的 `StarCCMGenericMacro.java` / `StarCCMGenericReadbackMacro.java` 支持配置化几何/边界/网格/物理子集（球体、自建薄片圆柱示例），并复用运行审批、生命周期与读回校验；`examples/starccm_generic_sphere.yaml`、`examples/starccm_generic_cylinder.yaml` 可离线 `dry-run` / `plan`。仅覆盖已实测的受限子集，不支持任意物理/几何，属工程路径 smoke（未收敛、非验证级）；真实运行仍需本机 STAR-CCM+ 2306、许可证环境与用户批准；旧 `starccm_sphere` 路径保持不变。详见 [STAR-CCM+ 通用驱动文档](docs/STARCCM_Generic_Driver.md)。
+- **公开只读工作台 UI 更新**：每个只读标签页增加“这页是做什么的 / 我现在能做什么 / 先看哪几处 / 哪些结果还不能直接用”的普通人速览；技术细节与 FAQ 默认折叠（原生 `<details>`），关键提示与限制保持展开可见；新增 Fluent / STAR-CCM+ 分类筛选、三段式任务标题（物理问题-项目-具体）、STAR-CCM+ 残差键监控、默认每页 50 条、默认速度/压力场切片与关注指标确认面板。界面除“关注指标确认”外只读，不包含内部 ARL 页面/数据。
 - **离线工程辅助**：边界层第一层网格高度估算、能力探测、工作流指南和 field-watch 辅助。
 - **MCP 集成入口**：外部助手默认调用只读工具，重计算前必须请求用户明确批准。
 - **社区问题与配方库**（`knowledge/problems/`、`knowledge/recipes/`）：带 JSON Schema、贡献模板、GitHub Issue 表单和离线校验器。种子卡目前是草案/提案，请以每张卡的状态和说明为准。示例几何 STL 二进制文件不随仓库分发，只包含它们的程序化生成问题与配方卡。
@@ -70,7 +74,7 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 
 ## 当前状态（2026-12-26）
 
-- 本公开 **v1.6.0** 工作树离线回归：共收集 **175 项**，**174 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-26 16:26，80.8 s；结果记录在 `output/test_run.json`，被 Git 忽略）；公开只读 UI 的隔离无头 Edge 场景在提供本机 React 运行时后 **73 checks passed、0 failures**、5 张截图，6/6 项 UI 测试通过。未提供浏览器运行时/可选依赖时会显式跳过对应浏览器/可选依赖测试，静态与 Node 语义测试仍运行。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解；STAR-CCM+ 入口测试在离线环境用临时占位 launcher/许可环境变量验证，不启动真实求解器。
+- 本公开 **v1.7.0** 工作树离线回归：共收集 **182 项**，**181 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-26 20:37:14，89.2 s；结果记录在 `output/test_run.json`，被 Git 忽略）；公开只读 UI 的隔离无头 Edge 场景在提供本机 React 运行时后 **73 checks passed、0 failures**、5 张截图；工作台场切片/关注确认（20 checks）与关注指标总览（16 checks）的隔离无头 Edge 场景也通过。未提供浏览器运行时/可选依赖时会显式跳过对应浏览器/可选依赖测试，静态与 Node 语义测试仍运行。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解；STAR-CCM+ 通用驱动与入口测试使用临时占位 launcher/许可环境变量与 fake session/readback，不启动真实求解器。
 - V&V 方法学参考资料见 [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md)（仅公开阅读笔记与 DOI/链接，不含 PDF 原件，也不构成 CFDAutoPipe 已验证的声明）。
 - 安全更新流程见 [docs/UPDATING.md](docs/UPDATING.md)，STAR-CCM+ 2306 离线适配计划见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 
@@ -103,7 +107,7 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 
 ## 界面：公开只读工作台（QA 示例数据）
 
-以下截图来自公开只读工作台（`integrations/dsh/cfd-workbench-public/`）的隔离无头 Edge 浏览器 QA。画面中的任务、批次、网格、数值与进度均为**测试夹具示例数据，不是求解器结果**；该界面只读、不启动或控制求解，支持中英文切换，并在悬停帮助中给出公式与限制说明。图源、尺寸与 SHA-256 见 [docs/images/README.md](docs/images/README.md)。
+以下截图来自公开工作台（`integrations/dsh/cfd-workbench-public/`）的隔离无头 Edge 浏览器 QA。画面中的任务、批次、网格、数值与进度均为**测试夹具示例数据，不是求解器结果**；该界面只读为主，唯一受控写入是用户亲自确认关注指标，不启动或控制求解，支持中英文切换，并在悬停帮助中给出公式与限制说明。图源、尺寸与 SHA-256 见 [docs/images/README.md](docs/images/README.md)。
 
 ![公开只读工作台 UI 动图：悬停帮助公式与深色主题（QA 示例数据）](docs/images/workbench_public_ui_qa.gif)
 

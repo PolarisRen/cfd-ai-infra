@@ -47,6 +47,12 @@ def _call_tool(mcp_obj, name, **kwargs):
     return result
 
 
+def _approval_for(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="fake-backend-test", source="user_conversation")
+
+
 def test_mcp_fake_run_case_and_gates():
     from cfdautopipe import mcp_server
 
@@ -66,7 +72,7 @@ def test_mcp_fake_run_case_and_gates():
             assert ready.get("ok") is True, ready
             out = _call_tool(mcp_server.mcp, "run_case", yaml_path=str(yaml_path),
                              reference_length=1.0, max_iterations=10,
-                             timeout_s=60.0)
+                             timeout_s=60.0, approve=True, approved_by="fake-test")
             assert out.get("ok") is True, out
             assert out.get("simulated") is True and out.get("backend") == "fake", out
             assert out.get("scenario") == "steady_converge"

@@ -858,6 +858,12 @@ def _case_cfg(td, name="svc"):
     })
 
 
+def _approval(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="test", source="user_conversation")
+
+
 def test_execute_mocked_plan_success_and_failure_write_snapshot():
     for success, status, message, expected_run_status, expected_stage in (
         (True, None, "mocked ok", "success", "postprocess"),
@@ -872,7 +878,7 @@ def test_execute_mocked_plan_success_and_failure_write_snapshot():
                 plan_result["status"] = status
             with _locked(), mock.patch.object(
                     S, "run_fluent_plan", return_value=plan_result) as mocked_plan:
-                out = S.execute(cfg, auto_mesh=False)
+                out = S.execute(cfg, approval=_approval(cfg), auto_mesh=False)
             mocked_plan.assert_called_once()
             assert out is plan_result
             assert out["success"] is success, out
@@ -915,7 +921,7 @@ def test_execute_early_exits_and_busy():
                 "inlet": {"type": "velocity-inlet"}}},
         })
         with _locked():
-            out = S.execute(cfg)
+            out = S.execute(cfg, approval=_approval(cfg))
         assert out["success"] is False and out["status"] == "bad_config", out
         snap = RS.load_result_snapshot(out["snapshot_path"])
         assert snap["run"]["status"] == "bad_config"
@@ -937,7 +943,7 @@ def test_execute_early_exits_and_busy():
             "geometry": {"file": str(geom)}, "mesh": {"engine": "auto"},
         })
         with _locked():
-            out = S.execute(cfg, auto_mesh=False)
+            out = S.execute(cfg, approval=_approval(cfg), auto_mesh=False)
         assert out["success"] is False and out["status"] == "need_mesh_route", out
         assert out.get("snapshot_path") and Path(out["snapshot_path"]).is_file()
         snap = RS.load_result_snapshot(out["snapshot_path"])
@@ -959,7 +965,7 @@ def test_execute_early_exits_and_busy():
             "geometry": {"file": str(facet)},
         })
         with _locked():
-            out = S.execute(cfg, auto_mesh=True)
+            out = S.execute(cfg, approval=_approval(cfg), auto_mesh=True)
         assert out["success"] is False and out["status"] == "facet_geometry", out
         snap = RS.load_result_snapshot(out["snapshot_path"])
         assert snap["run"]["status"] == "failed"
@@ -974,7 +980,7 @@ def test_execute_early_exits_and_busy():
                                side_effect=runtime_lock.BusyError("external lock held")), \
                 mock.patch.object(S, "run_fluent_plan",
                                   side_effect=AssertionError("must not launch")):
-            out = S.execute(cfg)
+            out = S.execute(cfg, approval=_approval(cfg))
         assert out["success"] is False and out["status"] == "busy", out
         assert out["name"] == "busycase"
         assert out["snapshot_path"] is None
@@ -1163,7 +1169,7 @@ def test_execute_snapshot_write_failure_is_nonfatal():
                                                 "message": "solved", "files": []}), \
                 mock.patch.object(RS, "write_run_snapshot",
                                   side_effect=RS.SnapshotWriteError("disk full")):
-            out = S.execute(cfg)
+            out = S.execute(cfg, approval=_approval(cfg))
         assert out["success"] is True and out["message"] == "solved"
         assert out["snapshot_path"] is None
         assert "disk full" in out["snapshot_error"]
@@ -1205,7 +1211,7 @@ def test_yaml_provenance_hash_and_run_id_events_consistency():
                        "message": "ok", "files": [str(case)]}
         with _locked(), mock.patch.object(S, "run_fluent_plan",
                                            return_value=plan_result):
-            out = S.execute(cfg)
+            out = S.execute(cfg, approval=_approval(cfg))
         assert out["success"] is True
         assert out["snapshot_path"] and Path(out["snapshot_path"]).is_file()
         snap = RS.load_result_snapshot(out["snapshot_path"])

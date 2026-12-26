@@ -29,6 +29,12 @@ def _cfg(td, name="case", **overrides):
     return SimulationConfig.from_dict(base_config_dict(td, name=name, **overrides))
 
 
+def _approval_for(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="fake-backend-test", source="user_conversation")
+
+
 def test_apply_plan_executes_every_configured_step():
     with tempfile.TemporaryDirectory() as td:
         with isolated_env(td):
@@ -217,7 +223,7 @@ def test_transient_plan_run_writes_force_history_and_simulated_snapshot():
                        fluid={"time": "transient", "viscosity_model": "laminar"},
                        solve={"max_iterations": 3, "transient_time_step": 0.01,
                               "convergence": {"residuals": 1e-3}})
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
             assert rep.get("success") is True, rep
             assert rep.get("simulated") is True and rep.get("scenario") == "transient"
             fh_path = Path(cfg.output_dir) / "trans_force_history.json"

@@ -45,12 +45,14 @@ def test_progress_total_zero_has_no_percent():
 
 
 def test_service_writes_progress_and_status_events():
+    from cfdautopipe import run_approval as RA
+    from cfdautopipe.config import SimulationConfig
     from cfdautopipe.service import solve
 
     with tempfile.TemporaryDirectory() as td:
-        cfg = SimpleNamespace(
-            output_dir=td, name="demo", case_file="",
-            geometry=SimpleNamespace(file=""))
+        cfg = SimulationConfig.from_dict({"name": "demo", "output_dir": td})
+        approval = RA.create_approval(
+            cfg, approved_by="test", source="user_conversation")
         orig = solve._execute_impl
 
         def fake(cfg, **kwargs):
@@ -60,7 +62,7 @@ def test_service_writes_progress_and_status_events():
 
         solve._execute_impl = fake
         try:
-            solve.execute(cfg)
+            solve.execute(cfg, approval=approval)
         finally:
             solve._execute_impl = orig
         events = [json.loads(x) for x in

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "CFD Reproducible Verification Workbench",
-    "description": "From mesh to report — make every simulation reproducible, traceable and understandable. Follow run progress, a read-only verification archive entry, verified evidence, YAML preflight, knowledge maps and artifacts/environment, with hover help and formula explanations showing where each number comes from and whether it is usable. Read-only: no compute, no file writes. Run actual compute through CFDAutoPipe MCP Tools (Execution Interface) with user approval.",
+    "description": "From mesh to report — make every simulation reproducible, traceable and understandable. Follow run progress, a read-only verification archive entry, verified evidence, YAML preflight, knowledge maps, default velocity/pressure field slices and artifacts/environment, with hover help and formula explanations showing where each number comes from and whether it is usable. Data viewing is read-only: no compute and no file writes except the local job_focus.json entry you explicitly confirm for registered focus metrics; all other POST routes remain refused. Run actual compute through CFDAutoPipe MCP Tools (Execution Interface) with user approval.",
     "detail": "docs/DETAIL.md"
   }
 }

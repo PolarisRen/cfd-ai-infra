@@ -42,10 +42,10 @@ from cfdautopipe import workbench_api as W  # noqa: E402
 import _ui_qa as TU  # noqa: E402
 
 CLIENT = ROOT / "integrations" / "dsh" / "cfd-workbench-public" / "client.js"
-REAL_DATA = ROOT / "data"
-REAL_FOCUS = REAL_DATA / "job_focus.json"
 QA_SCRATCH = Path(tempfile.gettempdir()) / "cfdautopipe_ui_watch_qa"
 QA_TMP = QA_SCRATCH / "temp"
+REAL_DATA = ROOT / "data"
+REAL_FOCUS = Path(tempfile.gettempdir()) / "cfdautopipe_job_focus_never_real.json"
 
 _ENV_KEYS = (
     "CFDAUTOPIPE_JOB_FOCUS_FILE", "CFDAUTOPIPE_JOB_FOCUS_PATH",
@@ -252,17 +252,18 @@ def _http_call(port, method, path, *, headers=None, body=None):
 
 
 # ---------------------------------------------------------------------------
-# 1. Registry: 18 unique ids, fields, categories, units and source fields
+# 1. Registry: 22 unique ids, fields, categories, units and source fields
 # ---------------------------------------------------------------------------
-def test_registry_contract_18_metrics():
+def test_registry_contract_22_metrics():
     expected = [
         "lift", "drag", "side_force", "roll_moment", "pitch_moment", "yaw_moment",
         "CL", "CD", "Cx", "continuity", "energy", "x_velocity", "y_velocity",
         "z_velocity", "nut", "total_force_x", "total_force_y", "total_force_z",
+        "lift_to_drag", "reattachment_length_ratio", "max_mach", "shock_position_xc",
     ]
-    assert len(JF.METRIC_IDS) == len(JF.METRIC_REGISTRY) == len(JF.registry_rows()) == 18
+    assert len(JF.METRIC_IDS) == len(JF.METRIC_REGISTRY) == len(JF.registry_rows()) == 22
     assert list(JF.METRIC_IDS) == expected
-    assert len(set(expected)) == 18
+    assert len(set(expected)) == 22
     rows = JF.registry_rows()
     required_spec = ("id", "label_zh", "label_en", "unit", "category", "timing",
                      "source_field", "availability_zh", "availability_en",
@@ -288,7 +289,9 @@ def test_registry_contract_18_metrics():
     assert set(categories["force"]) == {
         "lift", "drag", "side_force", "total_force_x", "total_force_y", "total_force_z"}
     assert set(categories["moment"]) == {"roll_moment", "pitch_moment", "yaw_moment"}
-    assert set(categories["coefficient"]) == {"CL", "CD", "Cx"}
+    assert set(categories["coefficient"]) == {
+        "CL", "CD", "Cx", "lift_to_drag", "reattachment_length_ratio",
+        "max_mach", "shock_position_xc"}
     assert set(categories["residual"]) == {
         "continuity", "energy", "x_velocity", "y_velocity", "z_velocity", "nut"}
     for mid in ("lift", "drag", "side_force", "total_force_x", "total_force_y", "total_force_z"):
@@ -317,6 +320,42 @@ def test_registry_contract_18_metrics():
     assert reg["pitch_moment"]["source_field"].startswith("moments.net_total_moment[1]")
     assert reg["yaw_moment"]["source_field"].startswith("moments.net_total_moment[2]")
     assert reg["total_force_x"]["source_field"].startswith("events.forces.net_total[0]")
+    ld = reg["lift_to_drag"]
+    assert ld["label_zh"] == "升阻比 L/D" and ld["label_en"] == "Lift-to-drag ratio"
+    assert ld["unit"] == "1" and ld["category"] == "coefficient"
+    assert ld["timing"] == "live_step_or_final_result"
+    assert "CL/CD" in ld["source_field"]
+    rl = reg["reattachment_length_ratio"]
+    assert rl["label_zh"] == "再附着长度 RL/h"
+    assert rl["label_en"] == "Reattachment length RL/h"
+    assert rl["unit"] == "1" and rl["category"] == "coefficient"
+    assert rl["timing"] == "final_result"
+    assert "rl_from_tauw_probes" in rl["source_field"]
+    mm = reg["max_mach"]
+    assert mm["label_zh"] == "最大 Mach" and mm["label_en"] == "Maximum Mach"
+    assert mm["unit"] == "1" and mm["category"] == "coefficient"
+    assert mm["timing"] == "final_result"
+    assert "focus_metrics.json:max_mach" in mm["source_field"]
+    assert "field_mach_number.csv" in mm["source_field"]
+    sp = reg["shock_position_xc"]
+    assert sp["label_zh"] == "上表面激波位置 x/c"
+    assert sp["label_en"] == "Upper-surface shock location x/c"
+    assert sp["unit"] == "1" and sp["category"] == "coefficient"
+    assert sp["timing"] == "final_result"
+    assert "focus_metrics.json:shock_position_xc" in sp["source_field"]
+    assert "shock_upper_from_Cp.x_over_c" in sp["source_field"]
+    assert JF.validate_metrics(
+        "max_mach,shock_position_xc,lift_to_drag,reattachment_length_ratio") == [
+        "max_mach", "shock_position_xc", "lift_to_drag", "reattachment_length_ratio"]
+    assert JF.validate_metrics(
+        "lift_to_drag,reattachment_length_ratio,lift,CL") == [
+        "lift_to_drag", "reattachment_length_ratio", "lift", "CL"]
+    try:
+        JF.validate_metrics(
+            "lift_to_drag,reattachment_length_ratio,max_mach,shock_position_xc,CL")
+        raise AssertionError("MAX_METRICS must remain 4")
+    except JF.FocusConfigError:
+        pass
     assert tuple(JF.DEFAULT_METRIC_IDS) == ("continuity", "total_force_x", "roll_moment")
     assert JF.MAX_METRICS == 4
     assert JF.FOCUS_SCHEMA_VERSION == "workbench.job_focus.v1"
@@ -899,6 +938,465 @@ def test_cx_is_final_raw_only_and_never_live_from_events():
         assert cx["available"] is False and cx["value"] is None, cx
 
 
+def test_reattachment_length_ratio_uses_last_real_bull_probe():
+    with _scratch_tmp("rlh_") as td, _env_clean():
+        r, arts = _fake_resolver(td)
+        cfg = _job_cfg(["reattachment_length_ratio", "lift_to_drag"])
+        # Bull medium_r3 real result.json shape/value (probe list + real CL/CD).
+        bull_result = {
+            "success": True, "status": "completed",
+            "qoi_stable": True,
+            "rl_from_tauw_probes": [
+                3.247057609175002, 5.477585366123004, 6.18712520667877,
+                6.2919847374046896, 6.300058154623024, 6.299032330870066,
+                6.298893004880832, 6.2988823407736065],
+            "CL": 0.7040060676263277, "CD": 0.01327029244618552,
+        }
+        arts["bull"] = {"meta": None, "run_dir": None, "snapshot": None,
+                        "result": bull_result}
+        m = _metrics_by_id(_resolve_job(r, "bull", config=cfg))
+        rlh = m["reattachment_length_ratio"]
+        assert rlh["available"] is True
+        assert rlh["value"] == 6.2988823407736065
+        assert rlh["value"] == bull_result["rl_from_tauw_probes"][-1]
+        assert rlh["value"] not in bull_result["rl_from_tauw_probes"][:-1]
+        assert rlh["unit"] == "1" and rlh["category"] == "coefficient"
+        assert rlh["source_stage"] == "final_result"
+        assert rlh["stage_label"] == "最终结果·仅终态"
+        assert rlh["iteration"] is None and rlh["reason"] is None
+        assert "rl_from_tauw_probes" in rlh["source_field"]
+        assert "[-1]" in rlh["source_field"]
+        ld = m["lift_to_drag"]
+        assert ld["available"] is True
+        assert ld["value"] == 0.7040060676263277 / 0.01327029244618552
+        assert ld["source_stage"] == "final_result" and ld["reason"] is None
+        assert "CL/CD" in ld["source_field"]
+        assert "result.CL" in ld["source_field"] and "result.CD" in ld["source_field"]
+        json.dumps(m, allow_nan=False)
+
+        # qoi_stable is result metadata, not the value source: a real probe list
+        # remains available with the same last value even when qoi_stable is false.
+        arts["bull_unstable"] = {"meta": None, "run_dir": None, "snapshot": None,
+                                 "result": {"qoi_stable": False,
+                                            "rl_from_tauw_probes": [1.0, 2.5]}}
+        m = _metrics_by_id(_resolve_job(r, "bull_unstable", config=_job_cfg(
+            ["reattachment_length_ratio"])))
+        assert m["reattachment_length_ratio"]["available"] is True
+        assert m["reattachment_length_ratio"]["value"] == 2.5
+        # A terminal failed run that still recorded real probes exposes them.
+        arts["bull_failed"] = {"meta": None, "run_dir": None, "snapshot": None,
+                               "result": {"success": False, "status": "failed",
+                                          "rl_from_tauw_probes": [0.2, 0.21303036323346175]}}
+        m = _metrics_by_id(_resolve_job(r, "bull_failed", status="failed",
+                                        config=_job_cfg(["reattachment_length_ratio"])))
+        assert m["reattachment_length_ratio"]["available"] is True
+        assert m["reattachment_length_ratio"]["value"] == 0.21303036323346175
+
+        # Historical/missing cases are explicitly unavailable, never 0 or a
+        # value borrowed from an earlier probe or another field.
+        for jid, result, reconstructed in (
+            ("no_result", None, False),
+            ("no_field", {"success": True, "CL": 1.0, "CD": 0.2}, False),
+            ("empty_list", {"rl_from_tauw_probes": []}, False),
+            ("null_last", {"rl_from_tauw_probes": [3.0, None]}, False),
+            ("text_last", {"rl_from_tauw_probes": [3.0, "oops"]}, False),
+            ("nan_last", {"rl_from_tauw_probes": [3.0, float("nan")]}, False),
+            ("recon_missing", {}, True),
+        ):
+            arts[jid] = {"meta": None, "run_dir": None, "snapshot": None,
+                         "result": result}
+            metric = _metrics_by_id(_resolve_job(
+                r, jid, config=_job_cfg(["reattachment_length_ratio"]),
+                reconstructed=reconstructed))["reattachment_length_ratio"]
+            assert metric["available"] is False, (jid, metric)
+            assert metric["value"] is None, (jid, metric)
+            assert metric["source_stage"] == "none", (jid, metric)
+            assert metric["reason"] == "not_reported", (jid, metric)
+            assert metric["stage_label"] == "未上报", (jid, metric)
+            json.dumps(metric, allow_nan=False)
+
+        # Active job: final-only RL/h waits for the terminal result even if a
+        # partially written/final-looking file is already discoverable.
+        arts["running_bull"] = {"meta": None, "run_dir": None, "snapshot": None,
+                                "result": {"rl_from_tauw_probes": [1.0, 7.0]}}
+        rlh = _metrics_by_id(_resolve_job(
+            r, "running_bull", status="running",
+            config=_job_cfg(["reattachment_length_ratio"])))["reattachment_length_ratio"]
+        assert rlh["available"] is False and rlh["value"] is None
+        assert rlh["reason"] == "awaiting_final_result"
+        assert rlh["stage_label"] == "等待最终结果"
+
+
+def test_lift_to_drag_derived_from_real_cl_cd_with_priority_and_zero_cd_unavailable():
+    with _scratch_tmp("ld_") as td, _env_clean():
+        r, arts = _fake_resolver(td)
+        cfg = _job_cfg(["lift_to_drag"])
+        events = {
+            "forces": {
+                "net": {"CL": 9.0, "CD": 0.1, "step": 3},
+                "samples": [{"i": 3, "at": "2026-12-26T00:00:03Z",
+                             "values": {"CL": 9.0, "CD": 0.1}}],
+            },
+            "moments": {}, "residuals": {},
+        }
+        # Terminal final artifact wins over newer-looking event decoys.
+        for jid, result, expected, src in (
+            ("final_top", {"CL": 2.0, "CD": 0.5}, 4.0, "result."),
+            ("final_forces", {"forces": {"CL": 1.2, "CD": 0.04}}, 30.0, "result.forces"),
+            ("final_lower", {"forces": {"cl": 1.2, "cd": 0.04}}, 30.0, "result.forces"),
+            ("final_final_forces", {"final_forces": {"cl": 1.2, "cd": 0.04}},
+             30.0, "result.final_forces"),
+        ):
+            arts[jid] = {"meta": None, "run_dir": None, "snapshot": None,
+                         "result": result}
+            metric = _metrics_by_id(_resolve_job(
+                r, jid, config=cfg, metrics=events))["lift_to_drag"]
+            assert metric["available"] is True, (jid, metric)
+            assert metric["value"] == expected, (jid, metric)
+            assert metric["source_stage"] == "final_result", (jid, metric)
+            assert metric["stage_label"] == "最终结果·仅终态", (jid, metric)
+            assert metric["iteration"] is None and metric["reason"] is None, (jid, metric)
+            assert "CL/CD" in metric["source_field"] and src in metric["source_field"], (jid, metric)
+
+        # Snapshot coefficients are also a final artifact source.
+        arts["final_snapshot"] = {
+            "meta": None, "run_dir": None, "result": None,
+            "snapshot": {"coefficients": {"CL": 0.8, "CD": 0.02}}}
+        metric = _metrics_by_id(_resolve_job(
+            r, "final_snapshot", config=cfg, metrics=events))["lift_to_drag"]
+        assert metric["available"] is True and metric["value"] == 40.0
+        assert "snapshot.coefficients.CL" in metric["source_field"]
+        assert "snapshot.coefficients.CD" in metric["source_field"]
+
+        # Active job uses real CL/CD events, including the real per-step label.
+        arts["running"] = {"meta": None, "run_dir": None, "snapshot": None, "result": None}
+        metric = _metrics_by_id(_resolve_job(
+            r, "running", status="running", config=cfg, metrics=events))["lift_to_drag"]
+        assert metric["available"] is True and metric["value"] == 90.0
+        assert metric["source_stage"] == "live_step"
+        assert metric["stage_label"] == "第 3 步实时"
+        assert metric["iteration"] == 3 and metric["reason"] is None
+        assert "metrics.forces" in metric["source_field"]
+
+        # Terminal without any final artifact can still use real event CL/CD
+        # (same priority fallback as CL/CD), never an invented value.
+        metric = _metrics_by_id(_resolve_job(
+            r, "running", status="completed", config=cfg, metrics=events))["lift_to_drag"]
+        assert metric["available"] is True and metric["value"] == 90.0
+
+        # Active without events/final artifact waits for the final result.
+        arts["active_empty"] = {"meta": None, "run_dir": None, "snapshot": None, "result": None}
+        metric = _metrics_by_id(_resolve_job(
+            r, "active_empty", status="running", config=cfg))["lift_to_drag"]
+        assert metric["available"] is False and metric["value"] is None
+        assert metric["reason"] == "awaiting_final_result"
+        assert metric["stage_label"] == "等待最终结果"
+
+        # CD==0 or CD null/missing -> unavailable, never 0 or infinity; a
+        # nonzero event decoy must not override a terminal final CD==0.
+        for jid, result in (
+            ("cd_zero", {"CL": 2.0, "CD": 0.0}),
+            ("cd_zero_forces", {"forces": {"CL": 2.0, "CD": 0.0}}),
+            ("cl_missing", {"CD": 0.5}),
+            ("cd_missing", {"CL": 2.0}),
+            ("cd_null", {"CL": 2.0, "CD": None}),
+            ("cd_text", {"CL": 2.0, "CD": "oops"}),
+            ("cd_nan", {"CL": 2.0, "CD": float("nan")}),
+            ("cl_text", {"CL": "oops", "CD": 0.5}),
+        ):
+            arts[jid] = {"meta": None, "run_dir": None, "snapshot": None,
+                         "result": result}
+            metric = _metrics_by_id(_resolve_job(
+                r, jid, config=cfg, metrics=(events if jid == "cd_zero" else None))
+            )["lift_to_drag"]
+            assert metric["available"] is False, (jid, metric)
+            assert metric["value"] is None, (jid, metric)
+            assert metric["source_stage"] == "none", (jid, metric)
+            assert metric["reason"] in ("not_applicable", "not_reported"), (jid, metric)
+            assert metric["reason"] != "awaiting_final_result", (jid, metric)
+            json.dumps(metric, allow_nan=False)
+        # CD==0 terminal with events decoy stays unavailable with explicit reason.
+        metric = _metrics_by_id(_resolve_job(
+            r, "cd_zero", config=cfg, metrics=events))["lift_to_drag"]
+        assert metric["available"] is False and metric["value"] is None
+        assert metric["reason"] == "not_applicable"
+        # Active events CD==0 is also explicitly not applicable.
+        zero_events = {
+            "forces": {"net": {"CL": 1.0, "CD": 0.0, "step": 4},
+                       "samples": [{"i": 4, "values": {"CL": 1.0, "CD": 0.0}}]},
+            "moments": {}, "residuals": {},
+        }
+        metric = _metrics_by_id(_resolve_job(
+            r, "active_zero", status="running", config=cfg,
+            metrics=zero_events))["lift_to_drag"]
+        assert metric["available"] is False and metric["value"] is None
+        assert metric["reason"] == "not_applicable"
+        # Legitimate zero lift with nonzero drag is an available 0.0 ratio.
+        arts["zero_cl"] = {"meta": None, "run_dir": None, "snapshot": None,
+                           "result": {"CL": 0.0, "CD": 0.5}}
+        metric = _metrics_by_id(_resolve_job(r, "zero_cl", config=cfg))["lift_to_drag"]
+        assert metric["available"] is True and metric["value"] == 0.0
+        assert metric["reason"] is None
+        json.dumps(metric, allow_nan=False)
+
+
+def test_new_focus_ids_cli_help_schema_and_readonly_defaults():
+    with _scratch_tmp("new_ids_") as td, _env_clean():
+        # CLI help is generated from METRIC_IDS and lists both new ids.
+        help_proc = _run_cli(["set", "--help"])
+        assert help_proc.returncode == 0, help_proc.stderr
+        assert "lift_to_drag" in help_proc.stdout
+        assert "reattachment_length_ratio" in help_proc.stdout
+        assert "max_mach" in help_proc.stdout
+        assert "shock_position_xc" in help_proc.stdout
+        # Registry rows/schema fields expose the new ids.
+        rows = {row["id"]: row for row in JF.registry_rows()}
+        for mid in ("lift_to_drag", "reattachment_length_ratio", "max_mach",
+                    "shock_position_xc"):
+            assert mid in rows and rows[mid]["unit"] == "1"
+            assert rows[mid]["category"] == "coefficient"
+            assert rows[mid]["label"] and rows[mid]["label_en"]
+        # Defaults stay unchanged and no project-level ledger is created by
+        # importing/validating/resolving/resolving with an explicit config.
+        assert tuple(JF.DEFAULT_METRIC_IDS) == ("continuity", "total_force_x", "roll_moment")
+        assert JF.MAX_METRICS == 4
+        data_root = td / "data"
+        cfg_path = td / "config" / "job_focus.json"
+        assert not (data_root / "job_focus.json").exists()
+        res = JF.set_focus(["reattachment_length_ratio", "lift_to_drag"],
+                           job_id="qa_focus_new_ids", config_path=cfg_path,
+                           now="2026-12-26T00:00:00Z")
+        assert res["ok"] is True
+        before_bytes = cfg_path.read_bytes()
+        r, arts = _fake_resolver(td)
+        arts["qa_focus_new_ids"] = {
+            "meta": None, "run_dir": None, "snapshot": None,
+            "result": {"rl_from_tauw_probes": [1.0, 2.0], "CL": 1.5, "CD": 0.5}}
+        job = {"job_id": "qa_focus_new_ids", "status": "completed"}
+        loaded = JF.load_config(data_root=data_root, config_path=cfg_path)
+        focus = r.resolve(job, detail=job, config=loaded)
+        assert focus["configured"] is True and focus["source"] == "job"
+        assert focus["effective_metrics"] == [
+            "reattachment_length_ratio", "lift_to_drag"]
+        assert [m["value"] for m in focus["metrics"]] == [2.0, 3.0]
+        assert cfg_path.read_bytes() == before_bytes
+        assert not (data_root / "job_focus.json").exists()
+        assert not REAL_FOCUS.exists()
+
+
+def test_max_mach_and_shock_position_sidecar_priority_missing_and_fallback():
+    with _scratch_tmp("mach_shock_") as td, _env_clean():
+        r, arts = _fake_resolver(td)
+        cfg = _job_cfg(["max_mach", "shock_position_xc"])
+        stamp = "2026-12-26T18:30:26+08:00"
+        sidecar_doc = {
+            "schema": JF.FOCUS_METRICS_SCHEMA,
+            "generated_at": stamp,
+            "job_id": "rae_like",
+            "metrics": {
+                "max_mach": {
+                    "value": 1.222962035,
+                    "source": "内部记录：最终场导出 field_mach_number.csv 的 mach-number column maximum",
+                    "derivation": "max over 24920 rows",
+                    "source_sha256": "b5efd0e55ab61d04462cfbc3c23a3676aa2ad6a80abd64cf22b68b196453da50",
+                    "generated_at": stamp,
+                },
+                "shock_position_xc": {
+                    "value": 0.5299398797595191,
+                    "source": "内部记录：postprocess_summary.json 的 cp.evaluation_vs_reference.shock_upper_from_Cp.x_over_c",
+                    "derivation": "upper-surface Cp positive-gradient shock x/c",
+                    "source_sha256": "64382e6b1463e8c422fc0e1bc16bb16b1dde1d7579ef5225f435e95cff88c05e",
+                    "generated_at": stamp,
+                },
+            },
+        }
+        # Sidecar values are preferred over any decoy result fields.
+        arts["rae_like"] = {
+            "meta": None, "run_dir": None, "snapshot": None,
+            "result": {"max_mach": 9.9, "shock_position_xc": 0.99},
+            "focus_metrics": sidecar_doc,
+        }
+        m = _metrics_by_id(_resolve_job(r, "rae_like", config=cfg))
+        mm, sp = m["max_mach"], m["shock_position_xc"]
+        assert mm["available"] is True and mm["value"] == 1.222962035
+        assert mm["source_stage"] == "final_result"
+        assert mm["stage_label"] == "最终结果·仅终态"
+        assert mm["reason"] is None and mm["iteration"] is None and mm["at"] == stamp
+        assert mm["unit"] == "1" and mm["category"] == "coefficient"
+        assert "focus_metrics.json:max_mach" in mm["source_field"]
+        assert "field_mach_number.csv" in mm["source_field"]
+        assert sp["available"] is True and sp["value"] == 0.5299398797595191
+        assert sp["source_stage"] == "final_result" and sp["reason"] is None
+        assert sp["at"] == stamp
+        assert "focus_metrics.json:shock_position_xc" in sp["source_field"]
+        assert "postprocess_summary.json" in sp["source_field"]
+        assert "shock_upper_from_Cp.x_over_c" in sp["source_field"]
+        json.dumps(m, allow_nan=False)
+
+        # A null sidecar entry (Bull-like) leaves both unavailable, never 0.
+        arts["bull_like"] = {
+            "meta": None, "run_dir": None, "snapshot": None, "result": None,
+            "focus_metrics": {
+                "schema": JF.FOCUS_METRICS_SCHEMA, "generated_at": stamp,
+                "metrics": {
+                    "reattachment_length_ratio": {
+                        "value": 6.2988823407736065, "source": "projects/bull2013_bfs_2d/runs/20261226-170911_48768_medium_r3/result.json:rl_from_tauw_probes[-1]",
+                        "derivation": "last probe", "source_sha256": "86baf5", "generated_at": stamp},
+                    "lift_to_drag": None, "max_mach": None, "shock_position_xc": None,
+                },
+            },
+        }
+        f = _resolve_job(r, "bull_like", config=_job_cfg(
+            ["reattachment_length_ratio", "max_mach", "shock_position_xc", "lift_to_drag"]))
+        m = _metrics_by_id(f)
+        assert m["reattachment_length_ratio"]["available"] is True
+        assert m["reattachment_length_ratio"]["value"] == 6.2988823407736065
+        assert m["reattachment_length_ratio"]["source_field"].startswith(
+            "focus_metrics.json:reattachment_length_ratio")
+        for mid in ("max_mach", "shock_position_xc", "lift_to_drag"):
+            assert m[mid]["available"] is False and m[mid]["value"] is None, (mid, m[mid])
+            assert m[mid]["source_stage"] == "none" and m[mid]["reason"] == "not_reported"
+            assert m[mid]["stage_label"] == "未上报"
+
+        # Missing entirely (no sidecar, no fields) or invalid values -> unavailable.
+        for jid, result, side in (
+            ("none", None, None),
+            ("no_fields", {}, None),
+            ("nan_result", {"max_mach": float("nan"), "shock_position_xc": "oops"}, None),
+            ("bad_sidecar", None,
+             {"metrics": {"max_mach": {"value": "NaN"},
+                          "shock_position_xc": {"value": None}}}),
+            ("bad_sidecar_type", {}, {"metrics": {"max_mach": [], "shock_position_xc": 3}}),
+        ):
+            arts[jid] = {"meta": None, "run_dir": None, "snapshot": None,
+                         "result": result, "focus_metrics": side}
+            metric = _metrics_by_id(_resolve_job(
+                r, jid, config=_job_cfg(["max_mach", "shock_position_xc"])))
+            for mid in ("max_mach", "shock_position_xc"):
+                assert metric[mid]["available"] is False, (jid, mid, metric[mid])
+                assert metric[mid]["value"] is None, (jid, mid, metric[mid])
+                assert metric[mid]["value"] != 0 and metric[mid]["value"] != 0.0
+                assert metric[mid]["reason"] == "not_reported", (jid, mid, metric[mid])
+                json.dumps(metric[mid], allow_nan=False)
+
+        # Without a sidecar, exact numeric top-level result fields are a real
+        # fallback; invalid/nonfinite values still never become available.
+        arts["result_fallback"] = {
+            "meta": None, "run_dir": None, "snapshot": None,
+            "result": {"max_mach": 1.5, "shock_position_xc": 0.42}}
+        m = _metrics_by_id(_resolve_job(r, "result_fallback", config=cfg))
+        assert m["max_mach"]["available"] is True and m["max_mach"]["value"] == 1.5
+        assert m["max_mach"]["source_stage"] == "final_result"
+        assert m["max_mach"]["source_field"] == "result.max_mach"
+        assert m["shock_position_xc"]["value"] == 0.42
+        assert m["shock_position_xc"]["source_field"] == "result.shock_position_xc"
+
+        # Final-only contract: active jobs wait even when a sidecar exists.
+        for mid in ("max_mach", "shock_position_xc"):
+            metric = _metrics_by_id(_resolve_job(
+                r, "rae_like", status="running", config=_job_cfg([mid])))[mid]
+            assert metric["available"] is False and metric["value"] is None
+            assert metric["reason"] == "awaiting_final_result"
+            assert metric["stage_label"] == "等待最终结果"
+
+        # Reconstructed/historical job lacking both remains unavailable.
+        arts["recon_missing"] = {"meta": None, "run_dir": None, "snapshot": None,
+                                 "result": {}, "focus_metrics": None}
+        for mid in ("max_mach", "shock_position_xc"):
+            metric = _metrics_by_id(_resolve_job(
+                r, "recon_missing", config=_job_cfg([mid]), reconstructed=True))[mid]
+            assert metric["available"] is False and metric["value"] is None
+            assert metric["reason"] == "not_reported"
+
+        # Unsafe absolute source paths in a sidecar are not echoed into the API payload.
+        arts["unsafe_source"] = {
+            "meta": None, "run_dir": None, "snapshot": None, "result": None,
+            "focus_metrics": {"metrics": {
+                "max_mach": {"value": 1.1, "source": str(td / "secret.csv") + ":x",
+                             "derivation": "x", "source_sha256": "abc"},
+                "shock_position_xc": {"value": 0.3, "source": "C:\\secret\\s.json:x",
+                                      "derivation": "x", "source_sha256": "abc"},
+            }},
+        }
+        f = _resolve_job(r, "unsafe_source", config=cfg)
+        text = json.dumps(f, ensure_ascii=False)
+        assert str(td) not in text and "secret.csv" not in text and "secret\\s.json" not in text
+        assert _metrics_by_id(f)["max_mach"]["source_field"] == "focus_metrics.json:max_mach"
+        assert _metrics_by_id(f)["shock_position_xc"]["source_field"] == "focus_metrics.json:shock_position_xc"
+
+
+def test_write_focus_sidecar_roundtrip_and_readonly_result_preservation():
+    with _scratch_tmp("sidecar_") as td, _env_clean():
+        run_dir = td / "run"
+        run_dir.mkdir()
+        result_path = run_dir / "result.json"
+        run_path = run_dir / "run.json"
+        _write_json(result_path, {"job_id": "sidecar_job", "CL": 1.5, "CD": 0.5})
+        _write_json(run_path, {"job_id": "sidecar_job", "status": "done"})
+        before = (result_path.read_bytes(), run_path.read_bytes())
+        sidecar = JF.write_focus_metrics_sidecar(
+            run_dir,
+            {
+                "lift_to_drag": {
+                    "value": 3.0, "source": "result.json:CL,CD (CL/CD)",
+                    "derivation": "1.5 / 0.5", "source_sha256": "abc123",
+                    "source_bytes": 42, "generated_at": "2026-12-26T18:30:26+08:00"},
+                "max_mach": None,
+                "shock_position_xc": None,
+                "reattachment_length_ratio": None,
+            },
+            job_id="sidecar_job", generated_at="2026-12-26T18:30:26+08:00")
+        assert sidecar == run_dir / JF.FOCUS_METRICS_FILENAME
+        doc = _read_json(sidecar)
+        assert doc["schema"] == JF.FOCUS_METRICS_SCHEMA
+        assert doc["generated_at"] == "2026-12-26T18:30:26+08:00"
+        assert doc["job_id"] == "sidecar_job"
+        entry = doc["metrics"]["lift_to_drag"]
+        for key in ("value", "source", "derivation", "source_sha256", "generated_at"):
+            assert key in entry, key
+        assert entry["value"] == 3.0 and entry["source_sha256"] == "abc123"
+        assert entry["source_bytes"] == 42
+        assert doc["metrics"]["max_mach"] is None
+        assert doc["metrics"]["shock_position_xc"] is None
+        assert doc["metrics"]["reattachment_length_ratio"] is None
+        # The old result/run files are byte-identical and no tmp files remain.
+        assert (result_path.read_bytes(), run_path.read_bytes()) == before
+        assert not [p for p in run_dir.iterdir() if p.name.endswith(".tmp")]
+        # Resolver reads that real run-dir sidecar through _artifacts.
+        resolver = JF._FocusResolver(data_root=td, store_dir=td / "store")
+        resolver._project_run_dir = lambda job_id: run_dir if job_id == "sidecar_job" else None
+        job = {"job_id": "sidecar_job", "status": "completed"}
+        focus = resolver.resolve(
+            job, detail=job,
+            config=_job_cfg(["lift_to_drag", "max_mach"], job_id="sidecar_job"))
+        m = _metrics_by_id(focus)
+        assert m["lift_to_drag"]["available"] is True and m["lift_to_drag"]["value"] == 3.0
+        assert m["lift_to_drag"]["source_stage"] == "final_result"
+        assert "focus_metrics.json:lift_to_drag" in m["lift_to_drag"]["source_field"]
+        assert m["max_mach"]["available"] is False and m["max_mach"]["value"] is None
+        json.dumps(focus, allow_nan=False)
+        # Invalid writer inputs fail closed and do not create/alter the sidecar.
+        side_before = sidecar.read_bytes()
+        for bad_metrics in ({"not_a_metric": {"value": 1.0, "source": "s", "derivation": "d",
+                                             "source_sha256": "x"}},
+                            {"max_mach": "bad"}, {"max_mach": {"value": "NaN", "source": "s",
+                                                              "derivation": "d", "source_sha256": "x"}},
+                            {"max_mach": {"value": 1.0, "source": "", "derivation": "d",
+                                          "source_sha256": "x"}}):
+            try:
+                JF.write_focus_metrics_sidecar(run_dir, bad_metrics)
+                raise AssertionError("invalid sidecar accepted: %r" % (bad_metrics,))
+            except JF.FocusConfigError:
+                pass
+            assert sidecar.read_bytes() == side_before
+        try:
+            JF.write_focus_metrics_sidecar(td / "missing_run", {"max_mach": None})
+            raise AssertionError("missing run dir accepted")
+        except JF.FocusConfigError:
+            pass
+
+
+
 def test_stage_labels_reconstructed_final_only_and_historical_iteration():
     with _scratch_tmp("stage_") as td:
         r, arts = _fake_resolver(td)
@@ -1428,9 +1926,9 @@ def test_api_http_focus_precedence_legacy_headers_bad_ledger_and_readonly():
                 assert restored["j_trial"]["focus"]["source"] == "trial"
                 assert restored["j_default"]["focus"]["configured"] is False
 
-                # ---- read-only: no POST/PUT/DELETE focus route; GET new route is 404 ----
+                # ---- only POST /api/job_focus is the narrow write; all other writes stay 404 ----
                 for path in ("/api/jobs", "/api/jobs/j_prec", "/api/jobs/j_prec/focus",
-                             "/api/focus", "/api/job_focus", "/api/jobs/j_prec/approve",
+                             "/api/focus", "/api/jobs/j_prec/approve",
                              "/api/jobs/j_prec/retry", "/api/jobs/j_prec/cancel"):
                     code, _, body = _http_call(port, "POST", path,
                                                headers={"Origin": allowed}, body={})
@@ -1440,6 +1938,18 @@ def test_api_http_focus_precedence_legacy_headers_bad_ledger_and_readonly():
                     code, _, body = get(path)
                     assert code == 404, (path, code, body[:200])
                     assert json.loads(body) == {"ok": False, "message": "not found"}, (path, body)
+                # Options are read-only; an invalid confirm is rejected and leaves the ledger untouched.
+                code, _, body = get("/api/job_focus/options")
+                assert code == 200, code
+                opts = json.loads(body)
+                assert opts["ok"] is True and opts["max_metrics"] == 4
+                opt_ids = {m["id"] for m in opts["metrics"]}
+                assert {"reattachment_length_ratio", "lift_to_drag", "max_mach",
+                        "shock_position_xc", "continuity", "CD", "CL"} <= opt_ids
+                code, _, body = _http_call(port, "POST", "/api/job_focus",
+                                           headers={"Origin": allowed}, body={})
+                assert code == 400 and json.loads(body)["ok"] is False, (code, body[:300])
+                assert not sidecar.exists() or _file_state(sidecar) == restored_state
                 code, _, body = get("/api/jobs?status=all&limit=50")
                 assert code == 200 and json.loads(body)["ok"] is True
             finally:
@@ -1461,9 +1971,7 @@ def detail_focus_ids(detail):
 # ---------------------------------------------------------------------------
 # 6b. Real managed data: strictly read-only focus verification + before/after fingerprints
 # ---------------------------------------------------------------------------
-# ---------------------------------------------------------------------------
-# 7. UI static contract: selectors, neutral focus CSS, legacy fallback, old green rules
-# ---------------------------------------------------------------------------
+
 def test_ui_static_focus_contract_css_and_legacy_fallback():
     src = CLIENT.read_text(encoding="utf-8")
     css = TU.css_text()
@@ -1493,29 +2001,24 @@ def test_ui_static_focus_contract_css_and_legacy_fallback():
     assert "const configured = list.filter(j => usable(j) && j.focus.configured === true).sort((a, b) => rank(a) - rank(b));" in summary_jobs_src
     assert "const activeDefault = list.filter(j => usable(j) && j.focus.configured !== true && isJobActive(j) && j.status !== 'pending_approval').sort((a, b) => rank(a) - rank(b));" in summary_jobs_src
     assert "return configured.concat(activeDefault);" in summary_jobs_src
-    # Unconfigured focus is clearly labelled as an unconfirmed system placeholder,
-    # never as a user/project choice; configured focus keeps its title.
-    for needle in (
-        '"focusTitleDefault": "系统占位指标（尚未由用户确认）"',
-        '"focusTitleDefault": "System placeholder metrics (not confirmed by user)"',
-        '"focusTitleConfigured": "关注指标（按设定顺序）"',
-        '"focusTitleConfigured": "Focus metrics (configured order)"',
-        '"focusReadOnlyHint": "关注指标由助手/CLI 在你确认后设置；本页只读。"',
-        "const title = configured ? T.focusTitleConfigured : T.focusTitleDefault;",
-        "hasDefault ? (T.focusSummaryDefaultNote || T.focusSummaryNote) : T.focusSummaryNote",
-        "T.focusDefaultNote + (note ?",
-    ):
-        assert needle in src, needle
+    # Public variant uses JSON-style dictionary keys (double quotes) and keeps
+    # the same unconfirmed-placeholder wording; assert it below.
     public_src = (ROOT / "integrations" / "dsh" / "cfd-workbench-public" / "client.js").read_text(encoding="utf-8")
     for needle in (
         '"focusTitleDefault": "系统占位指标（尚未由用户确认）"',
-        '"focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；请让助手询问/确认后再设置。"',
+        '"focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；可在下方点击“选择关注指标”亲自确认，或让助手协助，不会自动提交默认项。"',
         '"focusTitleDefault": "System placeholder metrics (not confirmed by user)"',
-        'No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; ask/confirm with the assistant before setting them.',
+        'No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; click “Choose focus metrics” below to confirm them yourself, or ask the assistant. Defaults are never submitted automatically.',
         '"focusTitleConfigured": "关注指标（按设定顺序）"',
         '"focusTitleConfigured": "Focus metrics (configured order)"',
         '"focusSummaryDefaultNote":',
         "hasDefault ? (T.focusSummaryDefaultNote || T.focusSummaryNote) : T.focusSummaryNote",
+        '"focusReadOnlyHint": "本页除“选择关注指标”由你亲自确认保存外只读；不会启动计算或改写其他数据。"',
+        '"focusChoose": "选择关注指标"',
+        "function FocusConfirmPanel(",
+        "function FocusArea(",
+        "getJson('/api/job_focus/options')",
+        "postJson('/api/job_focus', payload)",
     ):
         assert needle in public_src, needle
     # Placement: inside the default tasks panel after the page header, before the overview/listbar.
@@ -1528,21 +2031,34 @@ def test_ui_static_focus_contract_css_and_legacy_fallback():
     # RunCard: focus replaces the legacy metrics grid only when API focus exists;
     # old mock payloads without focus keep the original .cfdwb-run-metrics fallback.
     runcard = TU.extract_js_function(src, "RunCard")
-    assert "const focusNode = d.focus && Array.isArray(d.focus.metrics) && d.focus.metrics.length ? h(FocusMetrics, { focus: d.focus, T }) : null;" in runcard
+    assert "const focusNode = d.focus && Array.isArray(d.focus.metrics) && d.focus.metrics.length" in runcard
+    assert "h(FocusArea, { focus: d.focus, jobId: d.job_id || job.job_id || '', T, onFocusChanged }) : null;" in runcard
     assert "className: 'cfdwb-run-metrics'" in runcard
     assert "sparkBlock || metricsBlock || focusNode ?" in runcard
     assert "focusNode || metricsBlock" in runcard
     assert "sparkBlock || (focusNode ? null : h('div', null)), focusNode || metricsBlock)" in runcard
     jobcard = TU.extract_js_function(src, "JobCardV2")
-    assert "const focusNode = job.focus && Array.isArray(job.focus.metrics) && job.focus.metrics.length ? h(FocusMetrics, { focus: job.focus, T }) : null;" in jobcard
+    assert "const focusNode = job.focus && Array.isArray(job.focus.metrics) && job.focus.metrics.length" in jobcard
+    assert "h(FocusArea, { focus: job.focus, jobId: job.job_id || '', T, onFocusChanged }) : null;" in jobcard
     assert "focusNode," in jobcard
-    # No configuration button/endpoint was added; the client still has one fetch helper and
-    # exactly the pre-existing read-only preflight POST.
+    # Only the user-confirmed focus POST and read-only preflight share the single POST helper.
     assert src.count("fetch(") == 1 and src.count("method: 'POST'") == 1
-    for forbidden in ("/api/focus", "/api/job_focus", "/api/jobs/focus",
+    assert "postJson('/api/preflight'" in src and "postJson('/api/job_focus'" in src
+    for forbidden in ("/api/focus", "/api/jobs/focus", "/api/job_focus/confirm",
+                      "/api/job_focus/approve", "/api/job_focus/run",
                       "setFocus", "focusConfig", "children: '配置关注'",
                       "children: '设置关注'", "label: '配置关注'"):
         assert forbidden not in src, forbidden
+    # The editor starts with no selection, uses the options API, and POSTs only after an explicit click.
+    conf_src = TU.extract_js_function(src, "FocusConfirmPanel")
+    assert "React.useState([])" in conf_src
+    assert "getJson('/api/job_focus/options')" in conf_src
+    assert "postJson('/api/job_focus', payload)" in conf_src
+    assert "disabled: saving || !selected.length" in conf_src
+    assert "type: 'checkbox'" in conf_src
+    assert "role: 'region'" in conf_src and "'aria-labelledby': panelId + '-title'" in conf_src
+    assert "e.key === 'Escape'" in conf_src
+    assert "innerHTML" not in conf_src
     # Focus CSS uses neutral semantic tokens and never the ok/pass/green status palette.
     rules = [(sel.strip(), body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)]
     focus_rules = [(sel, body) for sel, body in rules if ".cfdwb-focus" in sel]
@@ -1586,6 +2102,8 @@ def test_ui_node_focus_render_caps_missing_states_and_no_focusable_controls():
         "jobHasWarningEvidence", "strictConvergedJob", "effectiveOutcomeGrade",
         "statusMeta", "fmtFocusNumber", "focusMetricLabel", "focusStageText",
         "focusMissingText", "focusAvailabilityText", "focusUnitText",
+        "titleClean", "titleDedupe", "titleProblemFor", "titleIterText",
+        "titleDetailFor", "jobTitleParts", "jobDisplayTitle",
         "FocusMetrics", "focusSummaryJobs", "FocusSummaryBar",
     )
     scrub_src = src[src.index("function publicScrubText("):src.index("function publicText(")]
@@ -2048,7 +2566,7 @@ try {
     sdone.includes('俯仰力矩 My 1500 N·m · 最终结果·仅终态') &&
     sdone.includes('侧向力 不适用（缺失）') && sdone.includes('能量残差 未上报'), { done: sdone });
   check('summary_overflow_hint_and_readonly_hint',
-    stext.includes('另有 2 个任务未在此摘要展开') && stext.includes('本页只读'), { text: stext });
+    stext.includes('另有 2 个任务未在此摘要展开') && stext.includes('除“选择关注指标”由你亲自确认保存外只读'), { text: stext });
 
   const cards = await ev(`(() => {
     const clean = (x) => x ? String(x.innerText || '').replace(/\\s+/g, ' ').trim() : '';

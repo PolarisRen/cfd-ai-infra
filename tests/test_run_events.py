@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from cfdautopipe.config import SimulationConfig          # noqa: E402
+from cfdautopipe import run_approval as RA                 # noqa: E402
 from cfdautopipe.service.solve import execute            # noqa: E402
 from cfdautopipe.service import common                   # noqa: E402
 import cfdautopipe.mcp_server as m                       # noqa: E402
@@ -27,7 +28,8 @@ def test_1_execute_writes_events_same_dir_as_logfile(tmp_path):
     cfg = SimulationConfig.from_dict({
         "name": "ev", "output_dir": str(tmp_path),
         "case_file": "c.cas.h5", "boundary": {"boundaries": {}}})
-    execute(cfg)
+    approval = RA.create_approval(cfg, approved_by="test", source="user_conversation")
+    execute(cfg, approval=approval)
     evp = Path(common.run_events_path(tmp_path, "ev"))
     assert evp.exists()
     assert evp.parent == Path(tmp_path).resolve()        # same dir as <name>.log

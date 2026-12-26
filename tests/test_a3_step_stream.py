@@ -35,10 +35,14 @@ def test_execute_forwards_callbacks():
 
     with tempfile.TemporaryDirectory() as td:
         cfg = _cfg(td)
+        from cfdautopipe import run_approval as RA
+
+        approval = RA.create_approval(
+            cfg, approved_by="test", source="user_conversation")
         old = S.run_fluent_plan
         S.run_fluent_plan = fake_plan
         try:
-            S.execute(cfg, on_step=lambda s, r: None,
+            S.execute(cfg, approval=approval, on_step=lambda s, r: None,
                       on_status=lambda t: None, auto_report=False)
         finally:
             S.run_fluent_plan = old

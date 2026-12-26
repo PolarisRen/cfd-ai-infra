@@ -20,6 +20,12 @@ from cfdautopipe.config import SimulationConfig  # noqa: E402
 from webui import runner as webui_runner  # noqa: E402
 
 
+def _approval_for(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="fake-backend-test", source="user_conversation")
+
+
 def test_default_auto_never_resolves_to_fake():
     with isolated_env(tempfile.mkdtemp()):
         sel = SB.resolve_backend(None)
@@ -109,7 +115,7 @@ def test_auto_without_ansys_returns_need_install_and_never_fake():
                 base_config_dict(td, name="default_safety"))
             with mock.patch.object(SB, "real_backend_available", return_value=False), \
                     mock.patch("cfdautopipe.envprobe.detect_latest", return_value=None):
-                rep = service.execute(cfg, backend="auto", auto_report=False)
+                rep = service.execute(cfg, approval=_approval_for(cfg), backend="auto", auto_report=False)
         assert rep.get("success") is False, rep
         assert rep.get("status") == "need_install", rep
         assert not rep.get("simulated")

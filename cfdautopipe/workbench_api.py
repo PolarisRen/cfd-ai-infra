@@ -1,4 +1,4 @@
-"""Read-only local JSON bridge for the CFD workbench panel inside DSH.
+"""Local JSON bridge for the CFD workbench panel inside DSH.
 
 The DSH Client UI cannot (and must not) import Python or read repository files
 directly.  This stdlib-only localhost HTTP service exposes a small, read-only
@@ -9,9 +9,13 @@ interface over existing core functions so the native panel can show:
 * YAML preflight (``config.load_sim`` + ``preflight.run_ready``, no solve);
 * example YAML list.
 
-It deliberately has **no computation or file-write endpoints**.  Future
-compute actions must go through the core service after explicit user consent;
-they must not be added here as an easy bypass.
+The single write exception is ``POST /api/job_focus``: a local user may
+explicitly confirm at most four registered focus metrics for one existing
+job/study, stored atomically in the existing ``job_focus.json`` ledger.  It
+never starts computation, never accepts a filesystem path, and refuses
+non-loopback origins.  Every other data route stays read-only.  Future compute
+actions must go through the core service after explicit user consent; they
+must not be added here as an easy bypass.
 
 Run:  python -m cfdautopipe.workbench_api [--port 8765]
 Bind: 127.0.0.1 only (override with CFDAUTOPIPE_WORKBENCH_HOST).
@@ -26,6 +30,7 @@ import os
 import re
 import shutil
 import sys
+import threading
 import time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -161,7 +166,11 @@ def overview() -> Dict[str, Any]:
         "ok": True,
         "service": "cfdautopipe-workbench-api",
         "version": _pkg_version(),
-        "read_only": True,
+        "read_only": False,
+        "read_only_except": ["job_focus"],
+        "write_scope": ["job_focus"],
+        "write_endpoints": ["POST /api/job_focus"],
+        "compute_enabled": False,
         "api_root": str(ROOT),
         "time": time.strftime("%Y-%m-%d %H:%M:%S"),
         "environment": _env_overview(),
@@ -2344,7 +2353,7 @@ def preflight(yaml_path: Any) -> Dict[str, Any]:
                 "warnings": [], "path": rp.relative_to(ROOT.resolve()).as_posix()}
 
 
-def jobs_list(*, status: Any = "active", route: Any = None, limit: Any = 20,
+def jobs_list(*, status: Any = "active", route: Any = None, limit: Any = 50,
               cursor: Any = None, order: Any = None,
               now: Any = None, stale_after_s: Any = None) -> Dict[str, Any]:
     """Read-only job list projection (live progress store + final-only archives)."""
@@ -2362,6 +2371,23 @@ def jobs_list(*, status: Any = "active", route: Any = None, limit: Any = 20,
                 "reporting": {"enabled": False, "mode": "error", "routes": ["B"]},
                 "active_count": 0, "studies": [], "jobs": [], "next_cursor": None,
                 "warnings": []}
+    # Additive solver classification for every returned job (legacy payloads
+    # without the field are inferred from owner_label/study_id/case).
+    try:
+        if (isinstance(result, dict) and result.get("ok") is True
+                and isinstance(result.get("jobs"), list)):
+            from cfdautopipe.job_progress import infer_job_solver, build_job_title_parts, job_display_title
+            for _job in result["jobs"]:
+                if isinstance(_job, dict):
+                    _job["solver"] = infer_job_solver(_job)
+                    if not isinstance(_job.get("title_parts"), dict):
+                        _job["title_parts"] = build_job_title_parts(_job)
+                    if not _job.get("display_title"):
+                        _job["display_title"] = job_display_title(_job["title_parts"], "zh")
+                    if not _job.get("display_title_en"):
+                        _job["display_title_en"] = job_display_title(_job["title_parts"], "en")
+    except Exception:  # noqa: BLE001 - additive field only
+        pass
     # Additive read-only focus annotations.  A broken/missing focus ledger or
     # artifact must never affect the existing jobs projection.
     try:
@@ -2394,6 +2420,18 @@ def jobs_detail(job_id: Any, *, now: Any = None,
         result = store.get_job(job_id, now=now)
     except Exception:  # noqa: BLE001
         return {"ok": False, "not_found": True, "message": "not found"}
+    try:
+        if isinstance(result, dict) and result.get("ok") is True and isinstance(result.get("job"), dict):
+            from cfdautopipe.job_progress import infer_job_solver, build_job_title_parts, job_display_title
+            result["job"]["solver"] = infer_job_solver(result["job"])
+            if not isinstance(result["job"].get("title_parts"), dict):
+                result["job"]["title_parts"] = build_job_title_parts(result["job"])
+            if not result["job"].get("display_title"):
+                result["job"]["display_title"] = job_display_title(result["job"]["title_parts"], "zh")
+            if not result["job"].get("display_title_en"):
+                result["job"]["display_title_en"] = job_display_title(result["job"]["title_parts"], "en")
+    except Exception:  # noqa: BLE001 - additive field only
+        pass
     try:
         if isinstance(result, dict) and result.get("ok") is True and isinstance(result.get("job"), dict):
             from cfdautopipe.job_focus import load_config, resolve_focus_for_job
@@ -2434,6 +2472,274 @@ def batches_detail(batch_id: Any) -> Dict[str, Any]:
         return {"ok": False, "read_only": True,
                 "error_code": "batch_progress_unavailable",
                 "message": "batch progress is temporarily unavailable"}
+
+
+_SLICE_PNG_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.png$")
+_SLICE_PNG_MAX_BYTES = 4 * 1024 * 1024
+
+
+def job_field_slice_png(job_id: Any, filename: Any, *,
+                        data_root: Path | None = None) -> Dict[str, Any]:
+    """Read one job's copied field-slice PNG (read-only, allowlisted path).
+
+    Only ``<job store>/<valid job id>/field_slices/<safe name>.png`` regular
+    files are served; symlinks, traversal and oversized/broken files are
+    rejected without leaking host paths.  Returns ``{"ok": True, "bytes": ...,
+    "sha256": ..., "content_type": "image/png"}`` or an ``ok=False`` marker.
+    """
+    from cfdautopipe.job_progress import JobStore, validate_job_id
+
+    if not validate_job_id(job_id):
+        return {"ok": False, "http_status": 404, "message": "not found"}
+    name = filename if isinstance(filename, str) else ""
+    if not _SLICE_PNG_NAME_RE.match(name):
+        return {"ok": False, "http_status": 404, "message": "not found"}
+    try:
+        store = JobStore(data_root=data_root if data_root is not None else _central_data_root())
+        root = Path(store.store_dir).resolve()
+        job_dir = root / str(job_id)
+        if job_dir.is_symlink() or not job_dir.is_dir():
+            return {"ok": False, "http_status": 404, "message": "not found"}
+        if job_dir.resolve().parent != root:
+            return {"ok": False, "http_status": 404, "message": "not found"}
+        slices_dir = job_dir / "field_slices"
+        if slices_dir.is_symlink() or not slices_dir.is_dir():
+            return {"ok": False, "http_status": 404, "message": "not found"}
+        if slices_dir.resolve().parent != job_dir.resolve():
+            return {"ok": False, "http_status": 404, "message": "not found"}
+        p = slices_dir / name
+        if p.is_symlink() or not p.is_file():
+            return {"ok": False, "http_status": 404, "message": "not found"}
+        if p.resolve().parent != slices_dir.resolve():
+            return {"ok": False, "http_status": 404, "message": "not found"}
+        if p.stat().st_size > _SLICE_PNG_MAX_BYTES:
+            return {"ok": False, "http_status": 404, "message": "not found"}
+        raw = p.read_bytes()
+    except Exception:  # noqa: BLE001 - unreadable artifact is simply not found
+        return {"ok": False, "http_status": 404, "message": "not found"}
+    if len(raw) < 8 or not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return {"ok": False, "http_status": 404, "message": "not found"}
+    return {"ok": True, "bytes": raw, "sha256": hashlib.sha256(raw).hexdigest(),
+            "content_type": "image/png", "size": len(raw)}
+
+
+# ---------------------------------------------------------------------------
+# User-confirmed job focus metrics (the only write surface)
+# ---------------------------------------------------------------------------
+JOB_FOCUS_OPTIONS_SCHEMA = "workbench.job_focus.options.v1"
+JOB_FOCUS_WRITE_SCHEMA = "workbench.job_focus.v1"
+_FOCUS_WRITE_KEYS = frozenset(("job_id", "study_id", "metrics", "note"))
+_JOB_FOCUS_WRITE_LOCK = threading.Lock()
+
+
+def _focus_error(errors: List[str], *, http_status: int = 400,
+                 code: str = "invalid_job_focus") -> Dict[str, Any]:
+    clean = [str(x)[:300] for x in errors if str(x)] or ["invalid job focus request"]
+    return {"ok": False, "errors": clean, "message": clean[0],
+            "error_code": code, "http_status": int(http_status)}
+
+
+def job_focus_options() -> Dict[str, Any]:
+    """Registered focus choices for the local user-confirmation form.
+
+    This endpoint never reads or writes the ledger and never selects defaults.
+    """
+    try:
+        from cfdautopipe import job_focus as JF
+
+        rows: List[Dict[str, Any]] = []
+        for row in JF.registry_rows():
+            rows.append({
+                "id": row["id"],
+                "label_zh": row["label_zh"],
+                "label_en": row["label_en"],
+                "unit": row["unit"],
+                "category": row["category"],
+                "timing": row.get("timing") or row.get("availability"),
+                "availability_zh": row.get("availability_zh") or "",
+                "availability_en": row.get("availability_en") or "",
+            })
+        return {
+            "ok": True,
+            "read_only": True,
+            "schema_version": JOB_FOCUS_OPTIONS_SCHEMA,
+            "registry_version": int(JF.FOCUS_REGISTRY_VERSION),
+            "max_metrics": int(JF.MAX_METRICS),
+            "metrics": rows,
+        }
+    except Exception:  # noqa: BLE001 - never leak internal paths or tracebacks
+        return {
+            "ok": False,
+            "http_status": 503,
+            "error_code": "job_focus_options_unavailable",
+            "message": "job focus options are temporarily unavailable",
+            "metrics": [],
+        }
+
+
+def _validate_focus_submission(payload: Any) -> tuple[Dict[str, Any] | None, List[str]]:
+    """Strict ``POST /api/job_focus`` payload validation (no tolerant dedupe)."""
+    from cfdautopipe import job_focus as JF
+    from cfdautopipe.job_progress import validate_job_id
+
+    if not isinstance(payload, dict):
+        return None, ["JSON body must be an object"]
+    errors: List[str] = []
+    unknown_keys = [k for k in payload.keys() if k not in _FOCUS_WRITE_KEYS]
+    if unknown_keys:
+        errors.append("unknown field(s): " + ", ".join(str(k)[:40] for k in unknown_keys[:8]))
+
+    has_job = payload.get("job_id") is not None
+    has_study = payload.get("study_id") is not None
+    kind = ""
+    selector = ""
+    if has_job and has_study:
+        errors.append("provide exactly one of job_id or study_id")
+    elif not has_job and not has_study:
+        errors.append("job_id or study_id is required")
+    else:
+        kind = "job_id" if has_job else "study_id"
+        raw_sel = payload.get(kind)
+        if not isinstance(raw_sel, str):
+            errors.append(kind + " must be a non-empty string")
+        else:
+            selector = raw_sel.strip()
+            if not selector:
+                errors.append(kind + " must be a non-empty string")
+            elif len(selector) > 200:
+                errors.append(kind + " is too long")
+            elif any(ord(ch) < 32 or ord(ch) == 127 for ch in selector):
+                errors.append(kind + " contains control characters")
+            elif kind == "job_id" and not validate_job_id(selector):
+                errors.append("invalid job_id")
+
+    raw_metrics = payload.get("metrics")
+    metrics: List[str] = []
+    if not isinstance(raw_metrics, list):
+        errors.append("metrics must be a JSON array of registered metric ids")
+    elif not raw_metrics:
+        errors.append("at least one metric is required")
+    else:
+        if len(raw_metrics) > int(JF.MAX_METRICS):
+            errors.append(f"at most {int(JF.MAX_METRICS)} focus metrics per task")
+        seen: set[str] = set()
+        duplicates: List[str] = []
+        unknown: List[str] = []
+        non_strings = 0
+        for item in raw_metrics:
+            if not isinstance(item, str):
+                non_strings += 1
+                continue
+            mid = item.strip()
+            if not mid or mid not in JF.METRIC_REGISTRY:
+                unknown.append(mid[:80] if mid else "(empty)")
+                continue
+            if mid in seen:
+                if mid not in duplicates:
+                    duplicates.append(mid)
+                continue
+            seen.add(mid)
+            metrics.append(mid)
+        if non_strings:
+            errors.append("metric ids must be strings")
+        if unknown:
+            errors.append("unknown metric id(s): " + ", ".join(unknown[:8]))
+        if duplicates:
+            errors.append("duplicate metric id(s): " + ", ".join(duplicates[:8]))
+
+    note = None
+    if "note" in payload:
+        try:
+            note = JF.validate_note(payload.get("note"))
+        except JF.FocusConfigError as exc:
+            errors.append(str(exc))
+
+    if errors:
+        return None, errors
+    return {"kind": kind, "selector": selector, "metrics": metrics, "note": note}, []
+
+
+def _find_focus_target(store: Any, kind: str, selector: str, now: Any = None
+                       ) -> tuple[Dict[str, Any], Dict[str, Any]] | None:
+    """Resolve an existing job/study from current records only (no creation)."""
+    pairs, _warnings, _reporting = store._all_jobs(now)
+    for summary, detail in pairs:
+        s = summary if isinstance(summary, dict) else {}
+        d = detail if isinstance(detail, dict) else {}
+        if kind == "job_id":
+            if d.get("job_id") == selector or s.get("job_id") == selector:
+                return s, d
+        elif str(d.get("study_id") or s.get("study_id") or "") == selector:
+            return s, d
+    return None
+
+
+def job_focus_confirm(payload: Any, *, data_root: Any = None, now: Any = None) -> Dict[str, Any]:
+    """Validate and atomically persist one explicit user focus confirmation.
+
+    Only registered, distinct metric ids (1..4) for an existing job or study
+    are accepted.  The caller cannot supply a path, and the configured ledger
+    path is resolved by the existing ``job_focus`` module.  No computation or
+    other file is started or written.
+    """
+    from cfdautopipe import job_focus as JF
+    from cfdautopipe.job_progress import JobStore
+
+    clean, errors = _validate_focus_submission(payload)
+    if errors or clean is None:
+        return _focus_error(errors)
+    kind = clean["kind"]
+    selector = clean["selector"]
+    metrics = clean["metrics"]
+    note = clean["note"]
+    root = Path(data_root) if data_root is not None else _central_data_root()
+    try:
+        store = JobStore(data_root=root)
+        found = _find_focus_target(store, kind, selector, now)
+    except Exception:  # noqa: BLE001 - unreadable job store is a safe 503
+        return _focus_error(["job store is temporarily unavailable"], http_status=503,
+                            code="job_store_unavailable")
+    if found is None:
+        label = "job" if kind == "job_id" else "study"
+        return _focus_error([f"selected {label} was not found"], http_status=404,
+                            code="job_focus_target_not_found")
+    try:
+        with _JOB_FOCUS_WRITE_LOCK:
+            kwargs: Dict[str, Any] = {kind: selector, "note": note,
+                                      "data_root": root, "now": now}
+            saved = JF.set_focus(metrics, **kwargs)
+    except JF.FocusConfigError as exc:
+        msg = str(exc)
+        low = msg.lower()
+        is_conflict = ("job focus config" in low or "symlink" in low
+                       or "ledger" in low)
+        return _focus_error(
+            [msg], http_status=409 if is_conflict else 400,
+            code="job_focus_config_conflict" if is_conflict else "invalid_job_focus")
+    except OSError:
+        return _focus_error(["job focus config could not be saved"], http_status=503,
+                            code="job_focus_write_failed")
+    except Exception:  # noqa: BLE001 - never leak host paths or tracebacks
+        return _focus_error(["job focus confirmation failed"], http_status=503,
+                            code="job_focus_write_failed")
+    entry = saved.get("entry") if isinstance(saved, dict) else None
+    if not isinstance(entry, dict):
+        return _focus_error(["job focus confirmation failed"], http_status=503,
+                            code="job_focus_write_failed")
+    entry_out: Dict[str, Any] = {
+        "metrics": list(entry.get("metrics") or []),
+        "updated_at": entry.get("updated_at"),
+    }
+    if entry.get("note"):
+        entry_out["note"] = entry.get("note")
+    return {
+        "ok": True,
+        "action": "confirm",
+        "schema_version": JOB_FOCUS_WRITE_SCHEMA,
+        "target": {"type": kind, "id": selector},
+        "entry": entry_out,
+        "max_metrics": int(JF.MAX_METRICS),
+    }
 
 
 ARL_RUNS_SCHEMA = "cfdautopipe.arl_runs.v1"
@@ -2962,6 +3268,34 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError):
             pass
 
+    def _send_png(self, body: bytes, sha256: str | None = None, code: int = 200) -> None:
+        self._headers(code, "image/png")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if isinstance(sha256, str) and re.fullmatch(r"[A-Fa-f0-9]{64}", sha256):
+            self.send_header("X-Content-SHA256", sha256)
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def _write_origin_allowed(self) -> bool:
+        """Allow local/DSH origins for the single user-confirmation write.
+
+        A browser request carrying an unapproved Origin is refused.  Non-browser
+        local calls without Origin remain possible, but browser cross-site
+        fetch metadata is refused as well.  This is a CSRF guard, not auth.
+        """
+        origin = self.headers.get("Origin")
+        if origin is not None and not _allowed_origin(origin):
+            return False
+        if origin is None:
+            site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+            if site == "cross-site":
+                return False
+        return True
+
     def do_OPTIONS(self) -> None:  # noqa: N802
         origin = self.headers.get("Origin")
         if origin and not _allowed_origin(origin):
@@ -2980,7 +3314,14 @@ class Handler(BaseHTTPRequestHandler):
             qs = parse_qs(u.query)
             if path == "/api/health":
                 self._send({"ok": True, "time": time.strftime("%Y-%m-%d %H:%M:%S"),
-                            "service": "cfdautopipe-workbench-api", "read_only": True})
+                            "service": "cfdautopipe-workbench-api",
+                            "read_only": False,
+                            "read_only_except": ["job_focus"],
+                            "write_scope": ["job_focus"],
+                            "write_endpoints": ["POST /api/job_focus"],
+                            "compute_enabled": False})
+            elif path == "/api/job_focus/options":
+                self._send(job_focus_options())
             elif path == "/api/overview":
                 self._send(overview())
             elif path == "/api/examples":
@@ -3067,11 +3408,23 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     n = 12
                 self._send(_artifacts_overview(n))
+            elif re.match(r"^/api/jobs/[^/]+/field_slices/[^/]+$", path):
+                try:
+                    parts = path.split("/")
+                    job_id = unquote(parts[3], errors="strict")
+                    fname = unquote(parts[5], errors="strict")
+                except Exception:  # noqa: BLE001
+                    job_id, fname = "", ""
+                png = job_field_slice_png(job_id, fname)
+                if png.get("ok") is True:
+                    self._send_png(png["bytes"], png.get("sha256"))
+                else:
+                    self._send({"ok": False, "message": "not found"}, 404)
             elif path == "/api/jobs":
                 self._send(jobs_list(
                     status=(qs.get("status") or ["active"])[0],
                     route=(qs.get("route") or [None])[0],
-                    limit=(qs.get("limit") or ["20"])[0],
+                    limit=(qs.get("limit") or ["50"])[0],
                     cursor=(qs.get("cursor") or [None])[0],
                     order=(qs.get("order") or [None])[0],
                 ))
@@ -3108,8 +3461,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             u = urlparse(self.path)
             path = u.path.rstrip("/") or "/"
-            if path != "/api/preflight":
+            if path not in ("/api/preflight", "/api/job_focus"):
                 self._send({"ok": False, "message": "not found"}, 404)
+                return
+            if path == "/api/job_focus" and not self._write_origin_allowed():
+                self._send({"ok": False, "errors": ["origin not allowed"],
+                            "message": "origin not allowed"}, 403)
                 return
             ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
             if ctype != "application/json":
@@ -3131,7 +3488,12 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(payload, dict):
                 self._send({"ok": False, "errors": ["JSON body must be an object"]}, 400)
                 return
-            self._send(preflight(payload.get("yaml_path")))
+            if path == "/api/preflight":
+                self._send(preflight(payload.get("yaml_path")))
+                return
+            result = job_focus_confirm(payload)
+            status = int(result.get("http_status") or (200 if result.get("ok") is True else 400))
+            self._send(result, status)
         except Exception as exc:  # noqa: BLE001
             self._send({"ok": False, "errors": [f"{type(exc).__name__}: {exc}"]}, 500)
 
@@ -3141,7 +3503,8 @@ def make_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> Threading
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Read-only local JSON bridge for the CFD workbench UI")
+    ap = argparse.ArgumentParser(
+        description="Local JSON bridge for the CFD workbench UI (read-only except user-confirmed job focus)")
     ap.add_argument("--host", default=os.environ.get("CFDAUTOPIPE_WORKBENCH_HOST", DEFAULT_HOST))
     ap.add_argument("--port", type=int,
                     default=int(os.environ.get("CFDAUTOPIPE_WORKBENCH_PORT", str(DEFAULT_PORT))))
@@ -3155,7 +3518,7 @@ def main(argv: list[str] | None = None) -> int:
         # Another DSH window/profile may already own the bridge; that is fine.
         print(f"CFD workbench API unavailable on {args.host}:{args.port}: {exc}")
         return 0
-    print(f"CFD workbench API (read-only) on http://{args.host}:{args.port}")
+    print(f"CFD workbench API (read-only except user-confirmed job focus) on http://{args.host}:{args.port}")
     try:
         srv.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

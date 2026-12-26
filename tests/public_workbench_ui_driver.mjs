@@ -268,7 +268,7 @@ async function run() {
   check('focusin_updates_help', sFocus.current === 'evidence', { current: sFocus.current, title: sFocus.title });
 
   // Open the detail view (real button click) and check formula-bearing entries.
-  await ev(`(() => { const b = document.querySelector('.cfdwb-run-card button'); if (b) b.click(); return !!b; })()`);
+  await ev(`(() => { const b = document.querySelector('.cfdwb-run-card button.cfdwb-jobs-btn-link'); if (b) b.click(); return !!b; })()`);
   await waitFor("!!document.querySelector('.cfdwb-detail-grid') && !!document.querySelector('.cfdwb-trend-card.t-coef')", 12000);
   await sleep(250);
   await waitFor("!!document.querySelector('.cfdwb-field-watch-block')", 8000);
@@ -607,7 +607,7 @@ async function run() {
     { zhTitle: zhHelp.title, zhState: zhHelp.stateText, enTitle: enHelp.title, enState: enHelp.stateText, enBody: enHelp.body.slice(0, 180) });
 
   // Open detail in English and verify formula help + chart axis labels, then switch back to Chinese.
-  await ev(`(() => { const b = document.querySelector('.cfdwb-run-card button'); if (b) b.click(); return !!b; })()`);
+  await ev(`(() => { const b = document.querySelector('.cfdwb-run-card button.cfdwb-jobs-btn-link'); if (b) b.click(); return !!b; })()`);
   await waitFor("!!document.querySelector('.cfdwb-detail-grid') && !!document.querySelector('.cfdwb-trend-card.t-coef') && !!document.querySelector('.cfdwb-field-chart-box svg text')", 12000);
   await sleep(280);
   const axisEn = await ev(`(() => { const box = document.querySelector('.cfdwb-field-chart-box'); if (!box) return null; const texts = Array.from(box.querySelectorAll('svg text')).map(t => (t.textContent || '').trim()); return { present: true, texts, hasTime: texts.indexOf('Physical time t (s)') >= 0, hasZhTime: texts.indexOf('物理时间 t (s)') >= 0, hasLatest: texts.some(t => t.indexOf('Latest:') === 0), polys: box.querySelectorAll('svg polyline').length }; })()`);

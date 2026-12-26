@@ -19,8 +19,11 @@ work stays in the existing core/service functions:
 Safety gate for the legacy side-effectful tools: when the environment variable
 ``CFDAUTOPIPE_MCP_DISABLE_HEAVY`` is truthy (the DSH bundle sets it to ``1``), they
 return a structured ``needs_user_approval`` refusal and start no process/write.
-When the variable is unset, legacy behaviour is unchanged.  The new MCP 2.0 tools
-are pure read-only / pure calculation / dry-run planning and never launch anything.
+When the variable is unset, real solver execution still requires a per-run
+approval (``approve=True`` + ``approved_by`` or a verified ``approval_file``);
+omitting it returns ``approval_required`` and starts nothing.  The new MCP 2.0
+tools are pure read-only / pure calculation / dry-run planning and never launch
+anything.
 
 No LLM/advisor/chat tool is part of this server.  A missing ``mcp`` package
 leaves the import usable (``--list-tools`` reports nothing and ``main`` exits
@@ -312,10 +315,12 @@ if FastMCP is not None:
         Always carries ``converged`` and ``mesh_warnings`` so a caller cannot mistake a short test run for a
         validated aerodynamic result. ``CL``/``CD`` are None when the force report failed.
 
-        Optional per-run consent: ``approve=True`` with ``approved_by`` records a
-        caller-declared approval bound to the effective config/budget; or pass a
-        verified ``approval_file``. Without either, the heavy gate still applies
-        and a started run reports ``approval.status == "unrecorded"``.
+        Mandatory per-run consent for real execution: ``approve=True`` with
+        ``approved_by`` records a caller-declared approval bound to the
+        effective config/budget; or pass a verified ``approval_file``. Without
+        either, real execution returns ``status="approval_required"`` (with
+        ``approval_required=true`` and ``heavy_started=false``) and starts
+        nothing. Read-only planning tools never require approval.
 
         KNOWN LIMITS (disclosed on purpose): boundary layers are currently absent (BL=0), so viscous drag and
         separation are not trustworthy; the Prime mesher may also report "Volume search failed" while the volume
@@ -366,15 +371,23 @@ if FastMCP is not None:
                            "message": f"run not started: approval rejected: {exc}",
                            "heavy_started": False,
                            "approval": _run_approval.rejection_summary(exc)})
+            _solver_route = str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower()
+            if approval is None and _solver_route != "starccm":
+                _msg = _run_approval.APPROVAL_REQUIRED_MESSAGE
+                return _j({
+                    "ok": False, "success": False, "status": "approval_required",
+                    "code": "approval_required", "name": cfg.name,
+                    "message": _msg, "approval_required": True,
+                    "requires_user_confirmation": True, "heavy_started": False,
+                    "run_registered": False, "files": [],
+                    "approval": _run_approval.required_summary(_msg),
+                })
             run_id = uuid.uuid4().hex[:12]
 
             def _work() -> dict:
                 # Solver core never generates a report; MCP callers request it
                 # explicitly through the separate ``generate_report`` tool.
-                if approval is not None:
-                    rep = service.execute(cfg, auto_mesh=bool(auto_mesh), approval=approval)
-                else:
-                    rep = service.execute(cfg, auto_mesh=bool(auto_mesh))
+                rep = service.execute(cfg, auto_mesh=bool(auto_mesh), approval=approval)
                 _iters = rep.get("iterations")
                 if _iters is None:
                     for _f in (rep.get("files") or []):
@@ -411,7 +424,7 @@ if FastMCP is not None:
                 # Preserve the structured STAR-CCM+ / approval-required fields
                 # without changing the legacy Fluent result keys above.
                 for _extra_key in (
-                    "solver", "solver_label", "template", "status", "job_id",
+                    "solver", "solver_label", "template", "status", "code", "job_id",
                     "run_id", "run_dir", "approval_required",
                     "requires_user_confirmation", "heavy_started", "run_registered",
                     "plan", "preflight", "errors", "stop_reason", "readback_ok",

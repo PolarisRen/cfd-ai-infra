@@ -36,9 +36,16 @@ def run_ready(cfg, user_intent: str = "") -> dict:
     if not isinstance(cfg, SimulationConfig):
         cfg = SimulationConfig.from_dict(normalize_config(dict(cfg or {})))
     if str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower() == "starccm":
+        from cfdautopipe import starccm_generic as _starccm_generic
         from cfdautopipe import starccm_sphere as _starccm_sphere
 
-        spf = _starccm_sphere.preflight(cfg)
+        # Configs carrying geometry.parametric.starccm_generic use the generic
+        # config-driven driver; all other solver: starccm YAMLs keep the
+        # original built-in sphere path unchanged.
+        if _starccm_generic.is_generic_case(cfg):
+            spf = _starccm_generic.preflight(cfg)
+        else:
+            spf = _starccm_sphere.preflight(cfg)
         return {
             "ok": bool(spf.get("ok")),
             "errors": list(spf.get("errors") or []),
@@ -47,6 +54,8 @@ def run_ready(cfg, user_intent: str = "") -> dict:
             "solver": "starccm",
             "checks": dict(spf.get("checks") or {}),
             "executes_solver": False,
+            "template": spf.get("template"),
+            "mode": spf.get("mode"),
         }
     errors, warnings = [], []
 

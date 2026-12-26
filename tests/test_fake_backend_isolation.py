@@ -20,13 +20,19 @@ from cfdautopipe import solver_backend as SB  # noqa: E402
 from cfdautopipe.config import SimulationConfig  # noqa: E402
 
 
+def _approval_for(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="fake-backend-test", source="user_conversation")
+
+
 def test_fake_run_uses_isolated_memory_and_job_store_not_real_paths():
     real_db = ROOT / "projects" / "results_db.json"
     before = real_db.read_bytes() if real_db.is_file() else None
     with tempfile.TemporaryDirectory() as td:
         with isolated_env(td, CFDAUTOPIPE_FAKE_SCENARIO="steady_converge"):
             cfg = SimulationConfig.from_dict(base_config_dict(td, name="iso"))
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
             assert rep["success"] is True and rep["simulated"] is True
             memory_db = Path(td) / "dev-memory" / "results_db.json"
             assert memory_db.is_file(), list(Path(td).iterdir())
@@ -50,7 +56,7 @@ def test_simulated_results_never_count_as_verified_or_completion_marked():
     with tempfile.TemporaryDirectory() as td:
         with isolated_env(td, CFDAUTOPIPE_FAKE_SCENARIO="steady_converge"):
             cfg = SimulationConfig.from_dict(base_config_dict(td, name="gate"))
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
             assert rep["success"] is True
             assert rep["simulated"] is True
             snap = json.loads(Path(rep["snapshot_path"]).read_text(encoding="utf-8"))

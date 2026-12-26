@@ -2,26 +2,28 @@
 
 [English](DETAIL.en.md) | [简体中文](DETAIL.md)
 
-This is a native read-only React page inside the host window, not a standalone chat app and not an iframe. It obtains run progress, evidence, preflight, knowledge-map and artifact/environment information from the read-only local JSON service, always read-only: it does not execute computations, write files, or start/stop solvers. Actual running/solving is done by CFDAutoPipe MCP tools (execution interface) after the user approves a plan.
+This is a native React page inside the host window, not a standalone chat app and not an iframe. It obtains run progress, evidence, preflight, knowledge-map and artifact/environment information from the local JSON service. Display remains data read-only: it does not execute computations, write result files or start/stop solvers; the only write is the user's explicit confirmation of focus metrics, which atomically updates local `job_focus.json`. Actual running/solving is done by CFDAutoPipe MCP tools (execution interface) after the user approves a plan.
 
 ## Files and loading
 
 - `client.js`: page module in single-file module-loader format; depends only on the React provided by the host, with no build step and no new runtime dependencies.
-- `index.js`: host-side entry that attempts to start the read-only local service `python -m cfdautopipe.workbench_api` when the plugin loads, bound to `127.0.0.1:8765`; if the service is unavailable or exits, the UI shows an offline notice and a retry entry, without fabricating data.
+- `index.js`: host-side entry that attempts to start the local service `python -m cfdautopipe.workbench_api` when the plugin loads (read-only except the focus confirmation write), bound to `127.0.0.1:8765`; if the service is unavailable or exits, the UI shows an offline notice and a retry entry, without fabricating data.
 - `locale/zh.json`, `locale/en.json`: panel title and description (`meta.detail` points to this file).
 - `package.json`, `cordis.patch.yml`: host plugin manifest and insertion declaration.
 
-## Interface surface (read-only)
+## Interface surface (data read-only; only controlled write is focus confirmation)
 
-The client uses only the following local GET endpoints and one read-only preflight POST:
+The client uses only the following local GET endpoints and two controlled POSTs (read-only preflight and user-confirmed focus metrics):
 
 - `GET /api/health` (host service health check), `GET /api/overview` (environment, knowledge-base count overview, storage)
 - `GET /api/examples`, `GET /api/knowledge?limit=5&q=...`, `GET /api/knowledge/maps`, `GET /api/knowledge/maps/<id>`
 - `GET /api/jobs?...`, `GET /api/jobs/<id>` (run progress and details)
 - `GET /api/artifacts?limit=...` (whitelist artifact directory)
 - `POST /api/preflight` (only JSON `{ "yaml_path": "..." }`; read-only configuration-structure check)
+- `GET /api/job_focus/options` (read-only registered options and `max_metrics: 4`; no default preselection)
+- `POST /api/job_focus` (only JSON `{ "job_id" | "study_id", "metrics": [...], "note"?: "..." }`): exactly one existing object, 1-4 unique registered ids, allowlisted fields only; rejects illegal/cross-site origins, atomically writes local `job_focus.json`, starts no computation and writes no other files; non-allowlisted paths such as `/api/job_focus/confirm` remain 404
 
-The client contains no run, write, approve, cancel, retry, delete or arbitrary file-read endpoints. The public-edition UI does not display specific historical projects or dedicated acceptance cards, nor request related compatibility endpoints; compatibility routes the backend may retain for other deployments are not part of the public UI call surface, and public deployments should expose the read-only service with a minimal interface surface.
+The client contains no run, approve, cancel, retry, delete, arbitrary read/write or other write endpoints. The focus panel starts with nothing checked, disables confirmation until a selection exists, and POSTs only after an explicit click; failure or cancel keeps the placeholder and shows an error. The public-edition UI does not display specific historical projects or dedicated acceptance cards, nor request related compatibility endpoints; compatibility routes the backend may retain for other deployments are not part of the public UI call surface, and public deployments should expose the service with a minimal interface surface and the single local focus-confirmation write.
 
 ### Public frontend data whitelist (affects display only, does not change the backend)
 
@@ -29,7 +31,7 @@ The client contains no run, write, approve, cancel, retry, delete or arbitrary f
 - Map text: after reading, read-only text sanitization replaces local absolute paths with `[hidden]`; `source_paths` keep only repository-relative paths starting with `knowledge/`, `examples/`, `cases/`, `templates/`, `webui/`, `scripts/`. Paths not on the list are not displayed and are not disguised as new paths.
 - Overview and artifacts: the local data root, API root, environment installation root or raw list of knowledge topics returned by the API are not rendered; history-run summaries/record totals are not rendered. Artifact status maps only `done`/`failed`/`validated`/`invalid`; other statuses show a generic "recorded"; metrics show only `CL`/`CD`/`CM`/`iterations`/`units` and mesh node/face/element counts; absolute artifact paths show "local path hidden", and files show only the basename; unknown/acceptance-type metric fields are not displayed.
 - Job details: `log_tail` raw logs, `technical_ops` operation details, `raw_message_sanitized` raw error excerpts and raw stage messages are not rendered; local absolute paths in free text such as title, objective, plan limitations, cleanup notes and report errors are hidden. When these blocks are missing, the existing empty-state/degradation logic applies.
-- All of the above are frontend read-only display rules; they write no files and modify no API data; public deployments should still serve only public data, and frontend rules cannot replace data isolation.
+- All of the above are frontend data read-only display rules; they write no files and modify no API data. The only user-initiated write is the separate focus-confirmation POST described above; public deployments should still serve only public data, and frontend rules cannot replace data isolation.
 
 ## Data honesty
 
@@ -48,7 +50,12 @@ The client contains no run, write, approve, cancel, retry, delete or arbitrary f
 
 - `results.watch` in transient YAML supports scalar point probes such as pressure, velocity components/velocity magnitude and vorticity; invalid configuration reports an error at load time.
 - Real sampling is written to field history by the solving side and projected through job progress into `metrics.fields` on the detail page; the page draws multi-probe × multi-variable curves and latest values only from reported points, and shows the sampling failure count.
-- Currently only scalar point probes exist; line probes, slice/contour snapshots and live image export are not implemented. Offline tests use injected interface shapes to verify page rendering and configuration validation; sampling in real solves still requires separately authorized verification.
+- Currently only scalar point probes exist; line probes and live animation are not implemented. Offline tests use injected interface shapes to verify page rendering and configuration validation; sampling in real solves still requires separately authorized verification.
+
+## Default field slices and focus confirmation
+
+- Default terminal velocity/pressure slices appear in a collapsed read-only section of the detail results card: 2D one full-domain XY plane, 3D three orthogonal mid-planes, each with velocity magnitude and pressure. Only real API PNG URLs matching `/api/jobs/<job_id>/field_slices/<file>.png` are loaded when available/ok/partial; `not_sampled`/`disabled`/`unavailable`, missing data and load failures show explicit reasons without placeholder images or fabricated fields. STAR-CCM+ and drivers without sampling report `not_sampled` / `unsupported_starccm_field_slices`.
+- Focus metrics: unconfigured jobs show an explicit unconfirmed system-placeholder note rather than a project goal or user choice. The confirmation panel reads `/api/job_focus/options`, starts with no selection, requires the user to choose 1-4 metrics and click confirm, then sends `POST /api/job_focus`; success refreshes the job, while cancel/failure keeps the placeholder with an error. Accessibility includes keyboard focus, Escape close, native controls, `role=region`, `aria-live` and `role=alert`. The focus ledger is the only write and no computation, plan or other file is changed.
 
 ## Theme, language and layout
 

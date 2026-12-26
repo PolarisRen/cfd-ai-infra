@@ -29,13 +29,19 @@ def _run(td, scenario, *, name=None, **env_extra):
     env.update(env_extra)
     with isolated_env(td, **env):
         cfg = SimulationConfig.from_dict(base_config_dict(td, name=name))
-        rep = service.execute(cfg, backend="fake", auto_report=False)
+        rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
         return rep, cfg
 
 
 def _snapshot(rep):
     assert rep.get("snapshot_path"), rep
     return json.loads(Path(rep["snapshot_path"]).read_text(encoding="utf-8"))
+
+
+def _approval_for(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="fake-backend-test", source="user_conversation")
 
 
 def test_steady_converge_full_success_with_simulated_markers():
@@ -113,7 +119,7 @@ def test_timeout_scenario_hits_stall_guard_and_cleans_up():
                 td, name="timeout_case",
                 solve={"max_iterations": 5, "stall_timeout_sec": 1}))
             t0 = time.time()
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
             elapsed = time.time() - t0
         assert elapsed < 8.0, elapsed
         assert rep.get("success") is False, rep
@@ -140,7 +146,7 @@ def test_missing_zone_policy_fail_and_skip():
             })
             cfg = SimulationConfig.from_dict(data)
             assert cfg.boundary.missing_boundary_policy == "skip"
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
         assert rep.get("success") is True, rep
         assert rep.get("simulated") is True
         assert any("inlet" in str(w) for w in (rep.get("mesh_warnings") or [])), rep
@@ -157,7 +163,7 @@ def test_restart_reads_data_and_continues_physical_clock():
                 solve={"max_iterations": 2, "transient_time_step": 0.02,
                        "restart_file": str(data_file),
                        "convergence": {"residuals": 1e-4}}))
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
             fh_path = Path(cfg.output_dir) / "restart_case_force_history.json"
             fh = json.loads(fh_path.read_text(encoding="utf-8"))
         assert rep.get("success") is True, rep
@@ -177,7 +183,7 @@ def test_transient_scenario_via_service():
                 td, name="transient_case",
                 fluid={"time": "transient", "viscosity_model": "laminar"},
                 solve={"max_iterations": 4, "transient_time_step": 0.01}))
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
             assert rep.get("success") is True, rep
             assert rep.get("simulated") is True and rep.get("scenario") == "transient"
             fh = json.loads((Path(cfg.output_dir) / "transient_case_force_history.json")
@@ -208,7 +214,7 @@ def test_geometry_only_auto_mesh_then_solve():
                                           "area": 1.0, "length": 1.0}},
                 "solve": {"max_iterations": 10, "convergence": {"residuals": 1e-4}},
             })
-            rep = service.execute(cfg, backend="fake", auto_mesh=True, auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_mesh=True, auto_report=False)
         assert rep.get("success") is True, rep
         assert rep.get("simulated") is True
         assert cfg.case_file and Path(cfg.case_file).is_file(), cfg.case_file

@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 import cfdautopipe.service.solve as S              # noqa: E402
 import cfdautopipe.tools as T                       # noqa: E402
 import cfdautopipe.cli as cli                       # noqa: E402
+from cfdautopipe import run_approval as RA          # noqa: E402
 from cfdautopipe.config import SimulationConfig     # noqa: E402
 
 
@@ -69,7 +70,9 @@ def test_2_illegal_config_bad_config():
         cfg = SimulationConfig.from_dict({
             "name": "t", "output_dir": td, "geometry": {"file": "x"},
             "boundary": {"boundaries": {"in1": {"type": "velocity-inlet"}}}})
-        rep = S.execute(cfg)      # inlet without magnitude -> validation error
+        rep = S.execute(cfg, approval=RA.create_approval(
+            cfg, approved_by="test", source="user_conversation"))
+        # inlet without magnitude -> validation error
     assert rep["success"] is False and rep.get("status") == "bad_config", rep
     assert cli._classify_failure(rep) == cli.EXIT_CONFIG
 

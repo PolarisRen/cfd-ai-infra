@@ -39,14 +39,39 @@ CANCELLED = "cancelled"
 
 
 def build_command(yaml_path, *, python: str | None = None, auto_mesh: bool = True,
-                  backend: str = "auto") -> list:
-    """The argv for one run. A list, never a shell string: paths with spaces must survive."""
+                  backend: str = "auto", approve: bool = False,
+                  approved_by: str | None = None,
+                  approval_ref: str | None = None,
+                  approval_file: str | None = None) -> list:
+    """The argv for one run. A list, never a shell string: paths with spaces must survive.
+
+    Real execution is fail-closed: without ``approval_file`` or an explicit
+    ``approve=True`` + ``approved_by`` the command carries no approval and the
+    CLI refuses it (exit 2, no solver/run).  Callers must obtain user
+    confirmation first; this function never invents an approver.
+    """
     exe = python or sys.executable
     cmd = [exe, "-u", "-m", "cfdautopipe.cli", "run", str(yaml_path)]
     if auto_mesh:
         cmd.append("--auto-mesh")
     if backend and backend != "auto":
         cmd.extend(["--backend", str(backend)])
+    file_arg = str(approval_file).strip() if approval_file else ""
+    if file_arg:
+        if approve or approved_by or approval_ref:
+            raise ValueError(
+                "approval_file cannot be combined with approve/approved_by/approval_ref")
+        cmd.extend(["--approval-file", file_arg])
+    elif approve:
+        by = str(approved_by).strip() if approved_by is not None else ""
+        if not by:
+            raise ValueError("approve=True requires a non-empty approved_by")
+        cmd.extend(["--approve", "--approved-by", by])
+        ref = str(approval_ref).strip() if approval_ref is not None else ""
+        if ref:
+            cmd.extend(["--approval-ref", ref])
+    elif approved_by or approval_ref:
+        raise ValueError("approved_by/approval_ref require approve=True or approval_file")
     return cmd
 
 
@@ -201,8 +226,12 @@ def start_command(command, *, run_dir, out_dir=None, events_path=None, cwd=None)
 
 
 def start_yaml_run(yaml_path, *, run_dir, out_dir=None, events_path=None, cwd=None,
-                   python=None, auto_mesh=True, backend="auto") -> RunHandle:
+                   python=None, auto_mesh=True, backend="auto",
+                   approve=False, approved_by=None, approval_ref=None,
+                   approval_file=None) -> RunHandle:
     """Start one run through the CLI front door."""
     return RunHandle(build_command(yaml_path, python=python, auto_mesh=auto_mesh,
-                                   backend=backend),
+                                   backend=backend, approve=approve,
+                                   approved_by=approved_by, approval_ref=approval_ref,
+                                   approval_file=approval_file),
                      run_dir, out_dir, events_path, cwd=cwd)

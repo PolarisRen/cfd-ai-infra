@@ -98,6 +98,9 @@ def _no_call(*args, **kwargs):
 
 def _fake_success(log, *, active=None, sleep_s=0.0):
     def fake(cfg, auto_report=False, **kwargs):
+        approval = kwargs.get("approval")
+        assert isinstance(approval, dict), "batch must pass a per-case run_approval record"
+        assert approval["scope"]["case_name"] == cfg.name
         if active is not None:
             active["now"] += 1
             active["max"] = max(active["max"], active["now"])

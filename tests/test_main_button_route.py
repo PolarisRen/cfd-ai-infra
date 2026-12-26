@@ -30,10 +30,17 @@ def _patch(obj, name, val):
     return old, name, old
 
 
+def _approval(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="test", source="user_conversation")
+
+
 def test_geometry_only_returns_route_hint():
     with tempfile.TemporaryDirectory() as td:
         Path(td, "part.step").write_text("solid\n", encoding="utf-8")
-        rep = S.execute(_cfg(td), auto_mesh=False)
+        cfg = _cfg(td)
+        rep = S.execute(cfg, approval=_approval(cfg), auto_mesh=False)
         assert rep["success"] is False
         assert rep["status"] == "need_mesh_route"
         assert "网格决策链" in rep["message"] and "全链条" in rep["message"]
@@ -60,7 +67,9 @@ def test_auto_mesh_runs_chain_then_solves():
         M.run_mesh_chain = fake_chain
         S.run_fluent_plan = fake_plan
         try:
-            rep = S.execute(_cfg(td), auto_mesh=True, auto_report=False)
+            cfg = _cfg(td)
+            rep = S.execute(cfg, approval=_approval(cfg), auto_mesh=True,
+                            auto_report=False)
         finally:
             M.run_mesh_chain = saved_chain
             S.run_fluent_plan = saved_plan
@@ -71,7 +80,9 @@ def test_auto_mesh_runs_chain_then_solves():
 def test_facet_geometry_message():
     with tempfile.TemporaryDirectory() as td:
         Path(td, "part.stl").write_text("solid\n", encoding="utf-8")
-        rep = S.execute(_cfg(td, "part.stl"), auto_mesh=True, auto_report=False)
+        cfg = _cfg(td, "part.stl")
+        rep = S.execute(cfg, approval=_approval(cfg), auto_mesh=True,
+                        auto_report=False)
         assert rep["status"] == "facet_geometry"
         assert "面片" in rep["message"]
 

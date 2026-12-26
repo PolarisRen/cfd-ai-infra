@@ -1146,7 +1146,9 @@ def test_hook_disable_flags_and_explicit_override_and_no_report_priority():
         cfg.report.auto = True
         cfg.report.format = "md"
         args = SimpleNamespace(yaml="fake.yaml", backend="auto", auto_mesh=False,
-                               no_report=True, report_engine="report-context")
+                               no_report=True, report_engine="report-context",
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         fake_result = {"success": True, "message": "mocked solve ok",
                        "name": cfg.name, "files": ["keep.txt"],
                        "snapshot_path": str(snap_path)}
@@ -1157,6 +1159,7 @@ def test_hook_disable_flags_and_explicit_override_and_no_report_priority():
                 mock.patch.object(RS, "export_report_files",
                                   side_effect=AssertionError("context report must not run")):
             rc, stdout, stderr = _run_cli(["run", "--no-report",
+                                           "--approve", "--approved-by", "test",
                                            "--report-engine", "report-context", "fake.yaml"])
         assert rc == cli.EXIT_OK, (rc, stderr)
         summary = json.loads((out_cli / "clijob.result.json").read_text(encoding="utf-8"))
@@ -1396,7 +1399,9 @@ def test_cli_run_report_engine_legacy_default_and_opt_in_success_failure():
                 "name": "legacyjob", "files": ["keep.txt"],
                 "snapshot_path": str(snap_path)}
         args = SimpleNamespace(yaml="fake.yaml", backend="auto",
-                               auto_mesh=False, no_report=False)
+                               auto_mesh=False, no_report=False,
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", return_value=fake), \
                 mock.patch.object(RS, "export_report_files",
@@ -1426,7 +1431,9 @@ def test_cli_run_report_engine_legacy_default_and_opt_in_success_failure():
                     "name": "legacyjob", "files": ["keep.txt"],
                     "snapshot_path": str(snap_path)}
         args = SimpleNamespace(yaml="fake.yaml", backend="auto", auto_mesh=False,
-                               no_report=False, report_engine="legacy")
+                               no_report=False, report_engine="legacy",
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", return_value=fake_exp), \
                 mock.patch.object(RS, "export_report_files",
@@ -1455,7 +1462,9 @@ def test_cli_run_report_engine_legacy_default_and_opt_in_success_failure():
                    "name": "ctxjob", "files": ["keep.txt"],
                    "snapshot_path": str(snap_path)}
         args = SimpleNamespace(yaml="fake.yaml", backend="auto", auto_mesh=False,
-                               no_report=False, report_engine="report-context")
+                               no_report=False, report_engine="report-context",
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", return_value=fake_ok):
             rc, stdout, stderr = _capture_cmd(args)
@@ -1494,7 +1503,9 @@ def test_cli_run_report_engine_legacy_default_and_opt_in_success_failure():
         fake_fail = {"success": True, "message": "mocked solve ok",
                      "name": "ctxfailjob", "files": ["keep.txt"]}
         args = SimpleNamespace(yaml="fake.yaml", backend="auto", auto_mesh=False,
-                               no_report=False, report_engine="report-context")
+                               no_report=False, report_engine="report-context",
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", return_value=fake_fail), \
                 mock.patch.object(report, "write_report",
@@ -1523,7 +1534,9 @@ def test_cli_run_report_engine_legacy_default_and_opt_in_success_failure():
                     "name": "ctxexcjob", "files": ["keep.txt"],
                     "snapshot_path": str(snap_path)}
         args = SimpleNamespace(yaml="fake.yaml", backend="auto", auto_mesh=False,
-                               no_report=False, report_engine="report-context")
+                               no_report=False, report_engine="report-context",
+                               approve=True, approved_by="test",
+                               approval_ref=None, approval_file=None)
         with mock.patch.object(cli, "load_sim", return_value=cfg), \
                 mock.patch("cfdautopipe.service.execute", return_value=fake_exc), \
                 mock.patch.object(RS, "export_report_files",

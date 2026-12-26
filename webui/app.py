@@ -3045,6 +3045,34 @@ def index() -> None:
             async def on_run():
                 if state["is_running"] or not state["yaml_path"]:
                     return
+                draft = state.get("draft") if isinstance(state.get("draft"), dict) else {}
+                solve_d = draft.get("solve") if isinstance(draft.get("solve"), dict) else {}
+                geom_d = draft.get("geometry") if isinstance(draft.get("geometry"), dict) else {}
+                input_summary = draft.get("case_file") or geom_d.get("file") or "-"
+                summary = (
+                    f"工况：{draft.get('name') or '-'}\n"
+                    f"求解器：{draft.get('solver') or 'fluent'}\n"
+                    f"最大迭代：{solve_d.get('max_iterations', '-')}\n"
+                    f"停时/停滞超时：{solve_d.get('stall_timeout_sec', '-')} s\n"
+                    f"输入：{input_summary}")
+                with ui.dialog() as confirm_dlg, ui.card().classes("w-[32rem]"):
+                    ui.label("确认真实求解（需要明确同意）").classes("font-semibold")
+                    ui.label(summary).classes("text-xs whitespace-pre-line")
+                    ui.label(
+                        "确认后会记录本次批准并启动真实求解进程；只读 dry-run 不需要确认。"
+                    ).classes("text-xs text-gray-600")
+
+                    async def _confirm_run():
+                        confirm_dlg.close()
+                        await _launch_approved_run()
+
+                    ui.button("确认并开始", on_click=_confirm_run).props("color=primary")
+                    ui.button("取消", on_click=confirm_dlg.close).props("flat")
+                confirm_dlg.open()
+
+            async def _launch_approved_run():
+                if state["is_running"] or not state["yaml_path"]:
+                    return
                 try:
                     state["draft"] = params.set_path(
                         state.get("draft") or {}, "boundary.missing_boundary_policy",
@@ -3128,6 +3156,15 @@ def index() -> None:
                         _write_run_config, run_dir,
                         params.serialize(state.get("draft") or {}))
                     cfg = await run.io_bound(load_and_validate, str(cfg_path))
+                    from cfdautopipe import run_approval as _run_approval
+
+                    approval_record = _run_approval.create_approval(
+                        cfg, approved_by="webui-user-confirmed",
+                        source="user_conversation",
+                        approval_ref="webui-confirm-dialog")
+                    approval_path = Path(run_dir) / "run_approval.json"
+                    _run_approval.write_approval_file(approval_record, approval_path)
+                    approval_file = str(approval_path.resolve())
                     out_dir = str(cfg.output_dir)
                     name = cfg.name
                     events = Path(out_dir) / f"{name}.events.jsonl"
@@ -3160,7 +3197,7 @@ def index() -> None:
                     state["run"] = start_yaml_run(
                         cfg_path, run_dir=run_dir, out_dir=out_dir,
                         events_path=events, cwd=Path.cwd(), auto_mesh=True,
-                        backend=_backend)
+                        backend=_backend, approval_file=approval_file)
                 except Exception as exc:  # noqa: BLE001
                     state["is_running"] = False
                     state["run"] = None

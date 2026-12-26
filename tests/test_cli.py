@@ -4,10 +4,13 @@ Run: python tests/test_cli.py
 """
 import json
 import sys
+import tempfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from cfdautopipe import config as app_config
 from cfdautopipe import cli, demo
 
 
@@ -40,13 +43,25 @@ def test_dry_run_bundled_example():
 
 
 def test_demo_offline():
-    rep = demo.run_demo(offline=True)
-    assert rep["success"] and rep.get("offline")
-    snap = (demo.examples_dir().parent / "output" / "platform_naca"
-            / "env_snapshot.json")
-    assert snap.is_file()
-    data = json.loads(snap.read_text(encoding="utf-8"))
-    assert "python" in data and "packages" in data
+    """The offline demo writes artifacts only inside an isolated output dir."""
+    with tempfile.TemporaryDirectory() as td:
+        out_dir = Path(td) / "output" / "platform_naca"
+        real_load_sim = app_config.load_sim
+
+        def isolated_load_sim(path):
+            cfg = real_load_sim(path)
+            cfg.output_dir = str(out_dir)
+            return cfg
+
+        with mock.patch.object(app_config, "load_sim", side_effect=isolated_load_sim):
+            rep = demo.run_demo(offline=True)
+        assert rep["success"] and rep.get("offline")
+        files = [Path(f).resolve() for f in rep["files"]]
+        assert files and all(f.is_relative_to(out_dir.resolve()) for f in files), files
+        snap = out_dir / "env_snapshot.json"
+        assert snap.is_file()
+        data = json.loads(snap.read_text(encoding="utf-8"))
+        assert "python" in data and "packages" in data
 
 
 def test_demo_missing_example():

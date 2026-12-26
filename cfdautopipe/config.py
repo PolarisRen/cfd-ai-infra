@@ -17,6 +17,7 @@ import yaml
 
 from cfdautopipe.errors import ConfigError
 from cfdautopipe.field_watch import normalize_watch_config
+from cfdautopipe.field_slices import normalize_slice_config
 
 logger = logging.getLogger("cfdautopipe.config")
 
@@ -519,6 +520,12 @@ class ResultsConfig:
     #  "probes": [{"name": str, "x": float, "y": float, "z": float}]}
     # Validated fail-visible in from_dict; disabled/empty when not configured.
     watch: Dict[str, Any] = field(default_factory=dict)
+    # default live field slices at run end (see cfdautopipe.field_slices):
+    # {"enabled": true, "variables": ["velocity-magnitude", "pressure"],
+    #  "max_grid": 96, "center": null, "planes": null}
+    # Missing/None means the enabled default policy (2D -> 1 XY plane,
+    # 3D -> 3 orthogonal mid-domain planes); enabled: false opts out.
+    field_slices: Dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -620,6 +627,13 @@ class SimulationConfig:
                 results_raw.get("watch"),
                 dimension=cls._normalize_dimension(data.get("dimension", "3d")),
                 time_model=str(fluid_raw.get("time", "steady") or "steady"),
+            )
+        except ValueError as exc:
+            raise ConfigError(str(exc)) from exc
+        try:
+            _field_slices = normalize_slice_config(
+                results_raw.get("field_slices"),
+                dimension=cls._normalize_dimension(data.get("dimension", "3d")),
             )
         except ValueError as exc:
             raise ConfigError(str(exc)) from exc
@@ -733,6 +747,7 @@ class SimulationConfig:
                 force_zone_ids=[int(x) for x in
                                 (results_raw.get("force_zone_ids", []) or [])],
                 watch=_watch,
+                field_slices=_field_slices,
             ),
             report=ReportConfig(
                 auto=bool(report_raw.get("auto", True)),

@@ -43,6 +43,44 @@ def test_command_is_an_argv_list_with_auto_mesh():
     assert not build_command("x.yaml", python="py.exe", auto_mesh=False)[-1] == "--auto-mesh"
 
 
+def test_command_forwards_only_explicit_approval():
+    cmd = build_command("x.yaml", python="py.exe", auto_mesh=False)
+    assert not any(a in cmd for a in ("--approve", "--approved-by",
+                                      "--approval-ref", "--approval-file")), cmd
+    cmd2 = build_command("x.yaml", python="py.exe", auto_mesh=False,
+                         approve=True, approved_by="alice", approval_ref="R-1")
+    i = cmd2.index("--approve")
+    assert cmd2[i + 1:i + 3] == ["--approved-by", "alice"], cmd2
+    assert cmd2[i + 3:i + 5] == ["--approval-ref", "R-1"], cmd2
+    cmd3 = build_command("x.yaml", python="py.exe", auto_mesh=False,
+                         approval_file="a b/approval.json")
+    assert cmd3[-2:] == ["--approval-file", "a b/approval.json"], cmd3
+    for bad in ({"approve": True},
+                {"approved_by": "alice"},
+                {"approval_ref": "R-1"},
+                {"approve": True, "approved_by": "alice",
+                 "approval_file": "approval.json"}):
+        try:
+            build_command("x.yaml", **bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"incomplete/conflicting approval accepted: {bad}")
+
+
+def test_start_yaml_run_without_approval_is_refused_by_cli():
+    with tempfile.TemporaryDirectory() as td:
+        p = create_project("alpha", td)
+        run = new_run_dir(p)
+        h = start_yaml_run(Path("examples") / "naca0012_platform.yaml",
+                           run_dir=run, python=sys.executable, auto_mesh=False,
+                           cwd=Path(__file__).resolve().parent.parent)
+        _wait_status(h, FAILED, timeout=30)
+        assert h.exit_code == 2, (h.exit_code, list(h.lines)[-5:])
+        text = "\n".join(h.lines)
+        assert "approval required" in text.lower() or "approval_required" in text, text
+
+
 def test_stdout_lines_are_captured_in_order_and_once():
     with tempfile.TemporaryDirectory() as td:
         p = create_project("alpha", td)

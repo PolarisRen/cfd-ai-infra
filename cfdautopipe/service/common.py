@@ -262,6 +262,7 @@ def to_config_dict(cfg: SimulationConfig) -> Dict[str, Any]:
             "pressure_plane": cfg.results.pressure_plane,
             "force_zone_ids": cfg.results.force_zone_ids,
             "watch": cfg.results.watch,
+            "field_slices": cfg.results.field_slices,
         },
         "report": {"auto": cfg.report.auto, "format": cfg.report.format,
                    "language": cfg.report.language},

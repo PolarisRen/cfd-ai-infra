@@ -44,7 +44,8 @@ plugin for one host:
   control through the CLI subprocess; state comes from files/events/API.
 - **Read-only workbench API/UI** (`cfdautopipe/workbench_api.py`; optional host
   adapter under `integrations/`): progress, evidence, knowledge and artifacts
-  inspection without starting a solver.
+  inspection without starting a solver; the only controlled write is the user's
+  explicit confirmation of focus metrics.
 - **Optional host adapters** (`integrations/...`): for example
   `integrations/dsh/cfd-workbench-public/` is a DSH-host UI adapter only. It is
   not the whole project and does not define the core architecture.
@@ -112,13 +113,6 @@ direction, execution/approval/evidence chain and extension rules.
   the optional DSH workbench UI adapter under `integrations/dsh/cfd-workbench-public/`
   (hover help, formula explanations, run progress, knowledge/preflight and
   field-watch visualisation).
-- **Public read-only workbench UI refresh**: every read-only tab adds a
-  plain-language newcomer overview ("What is this page for / What can I do now /
-  Where to look first / Which results are not directly usable"), while
-  technical details and FAQs are collapsed by default with native `<details>`;
-  key notices and limits stay visible. The focus area marks unconfigured
-  metrics as system placeholders rather than a user choice. The public variant
-  still contains no internal ARL views or data.
 - **Offline engineering helpers**, including boundary-layer first-cell height
   estimation, capability discovery, workflow guidance and field-watch helpers.
 - **MCP integration points** so an external assistant can call read-only tools
@@ -176,20 +170,66 @@ direction, execution/approval/evidence chain and extension rules.
 - **Mesh-generation skill** ([skills/mesh_generation/SKILL.en.md](skills/mesh_generation/SKILL.en.md), [简体中文](skills/mesh_generation/SKILL.md)): external/internal fluid-domain choice, curvature capture, boundary layers, BOI and quality gates; pairs with the mesh-expert rules and `mesh_advisor`/`prime_mesh`.
 - **Offline tests and small examples** that do not require a running Fluent
   session.
+- **Mandatory per-run approval (v1.7.0)**: real runs through CLI `run`/`demo`,
+  the service layer, MCP `run_case`, batch execution and WebUI fail closed
+  without a valid per-run approval (`approve=True` + `approved_by`, or an
+  `approval_file` bound to the YAML/effective config/budget); they return
+  `approval_required` / `approval_rejected` / `approval_record_failed` and
+  start no solver, write no run log/result and register no run. WebUI shows a
+  confirmation dialog with the case/solver/budget summary and creates the
+  approval file only after the user confirms. `dry-run` / read-only planning
+  and the offline demo need no approval; the STAR-CCM+ entry keeps its own
+  plan/preflight-first gate.
+- **Default terminal velocity/pressure field slices (v1.7.0)**:
+  `cfdautopipe/field_slices.py` and `results.field_slices` are enabled by
+  default (`enabled: false` opts out). A 2D case samples one full XY plane; a
+  3D case samples three orthogonal mid-domain planes, exporting real terminal
+  `velocity-magnitude` and `pressure` PNG/JSON artifacts into the run summary,
+  progress projection and read-only `/api/jobs/<id>`. Missing data is reported
+  honestly as `unavailable`/`partial` with reasons, never as a fabricated PNG
+  or field; STAR-CCM+ reports `not_sampled` / `unsupported_starccm_field_slices`.
+  See [FieldSlices doc](docs/默认场切片_FieldSlices.md) (Chinese).
+- **User-confirmed focus metrics (v1.7.0)**: 22 registered metrics (including
+  `lift_to_drag`, `reattachment_length_ratio`, `max_mach`, `shock_position_xc`);
+  unconfigured jobs are labelled "system placeholder metrics (not confirmed by
+  user)". The panel loads `GET /api/job_focus/options`, starts with nothing
+  selected, and only on explicit confirmation sends `POST /api/job_focus`
+  (1-4 unique ids) to atomically update local `job_focus.json`. That endpoint
+  is the sole controlled write: loopback only, strict JSON field allowlist,
+  allowed-origin and CSRF checks; no run/write/other POST endpoints are exposed.
+- **STAR-CCM+ generic driver phase 1 (v1.7.0)**:
+  `cfdautopipe/starccm_generic.py` plus config-driven
+  `StarCCMGenericMacro.java` / `StarCCMGenericReadbackMacro.java` cover a
+  restricted configured subset of geometry/boundaries/mesh/physics (sphere and
+  self-built thin cylinder examples), reusing approval, lifecycle and readback
+  checks. `examples/starccm_generic_sphere.yaml` and
+  `examples/starccm_generic_cylinder.yaml` support offline `dry-run` / `plan`.
+  This is engineering-path smoke only (not converged, not validation-grade);
+  real runs still need local STAR-CCM+ 2306, a licence environment and user
+  approval. The previous `starccm_sphere` route is unchanged. See
+  [STAR-CCM+ generic driver doc](docs/STARCCM_Generic_Driver.md) (Chinese).
+- **Public read-only workbench UI refresh**: plain-language onboarding per
+  read-only tab with collapsible technical FAQ, Fluent / STAR-CCM+ filter
+  tabs, three-part job titles (physical problem-project-specific), STAR-CCM+
+  residual-key monitors, default page size 50, default field-slice panel and
+  focus-metric confirmation UI. The page is read-only except the confirmed
+  focus write and contains no internal ARL pages/data.
 
 ## Status (2026-12-26)
 
-This public **v1.6.0** tree passes the offline regression suite: **174 passed,
+This public **v1.7.0** tree passes the offline regression suite: **181 passed,
 1 explicit skip (real-solver layer not selected), 0 failed, 0 timed out**
-(2026-12-26 16:26, 80.8 s, 175 collected; recorded in `output/test_run.json`,
+(2026-12-26 20:37:14, 89.2 s, 182 collected; recorded in `output/test_run.json`,
 ignored by Git). The isolated headless-Edge public UI scenario passes
-**73 checks, 0 failures** with 5 screenshots and 6/6 UI test methods when a
-local React runtime is supplied; without the browser runtime or optional
-dependencies the affected browser/optional tests are explicitly skipped while
-static and Node-semantics tests still run. No real Fluent/Ansys solver is
-started by the tests or by planning/approval/runtime-estimate helpers; the
-STAR-CCM+ entry tests use a temporary placeholder launcher/licence environment
-and never start a real solver.
+**73 checks, 0 failures** with 5 screenshots when a local React runtime is
+supplied; the isolated field-slice/focus-confirmation scenario (20 checks) and
+focus-overview scenario (16 checks) also pass. Without the browser runtime or
+optional dependencies the affected browser/optional tests are explicitly
+skipped while static and Node-semantics tests still run. No real Fluent/Ansys
+solver is started by the tests or by planning/approval/runtime-estimate
+helpers; STAR-CCM+ generic/entry tests use a temporary placeholder
+launcher/licence environment, fake sessions and fake readback, and never start
+a real solver.
 
 See [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md) for public V&V
 methodology reading notes (DOIs/links only, no PDF originals, not a claim that
@@ -240,7 +280,7 @@ and its N channel remains unresolved.
 
 ## Interface: public read-only workbench (QA sample data)
 
-These screenshots come from the isolated headless-Edge browser QA of the public read-only workbench UI (`integrations/dsh/cfd-workbench-public/`). All job, batch, mesh, numeric and progress values shown are **QA fixture sample data, not solver results**; the UI is read-only, never starts or controls a solver, supports zh/en switching and explains formulas and limits in hover help. Provenance, dimensions and SHA-256 values: [docs/images/README.md](docs/images/README.md).
+These screenshots come from the isolated headless-Edge browser QA of the public workbench UI (`integrations/dsh/cfd-workbench-public/`). All job, batch, mesh, numeric and progress values shown are **QA fixture sample data, not solver results**; the UI is read-only apart from the single user-confirmed focus-metric write, never starts or controls a solver, supports zh/en switching and explains formulas and limits in hover help. Provenance, dimensions and SHA-256 values: [docs/images/README.md](docs/images/README.md).
 
 ![Public read-only workbench UI animation: hover-help formulas and dark theme (QA sample data)](docs/images/workbench_public_ui_qa.gif)
 

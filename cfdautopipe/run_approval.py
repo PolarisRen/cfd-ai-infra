@@ -16,9 +16,12 @@ integrity and binding:
 
 Design rule: this module never reads YAML.  Callers pass an already loaded
 ``SimulationConfig`` (``config.load_and_validate`` / ``load_sim`` is the one
-normalization entry).  Without a record, execution stays legacy-compatible and
-results explicitly say ``approval.status == "unrecorded"`` - no user approval
-is ever invented here.
+normalization entry).  Without a record, real execution must fail closed with
+``status == "approval_required"`` (no solver launch and no run registration);
+the legacy unapproved-run path is intentionally gone.  ``resolve_args`` still
+returns ``None`` when no approval options were supplied so callers can tell
+"not supplied" apart from "invalid" - ``None`` is never consent.  No user
+approval is ever invented here.
 """
 from __future__ import annotations
 
@@ -52,6 +55,15 @@ class ApprovalError(Exception):
     def to_dict(self) -> Dict[str, Any]:
         return {"ok": False, "code": self.code, "message": self.message,
                 "details": self.details}
+
+
+APPROVAL_REQUIRED_MESSAGE = (
+    "run not started: explicit per-run user approval is required for real "
+    "simulation execution. Show the case, budget and stop conditions to the "
+    "user; after confirmation pass approve=True/--approve with approved_by, "
+    "or a verified approval_file/--approval-file. Read-only dry-run/planning "
+    "needs no approval."
+)
 
 
 def _utc_now() -> datetime:
@@ -518,6 +530,24 @@ def rejection_summary(exc: ApprovalError) -> Dict[str, Any]:
             "code": exc.code, "message": exc.message}
 
 
+def required_summary(message: Optional[str] = None, *,
+                     code: str = "approval_required") -> Dict[str, Any]:
+    """Summary for a refusal where no approval record was supplied."""
+    text = str(message or APPROVAL_REQUIRED_MESSAGE)
+    return {
+        "status": "required",
+        "required": True,
+        "recorded": False,
+        "approval_id": None,
+        "approved_by": None,
+        "approved_at": None,
+        "approval_ref": None,
+        "record_sha256": None,
+        "code": code,
+        "message": text,
+    }
+
+
 def resolve_args(cfg: Any, *, approve: bool = False, approved_by: Any = None,
                  approval_ref: Any = None, approval_file: Any = None,
                  source: str = "cli", timeout_s: Optional[float] = None) -> Optional[Dict[str, Any]]:
@@ -525,7 +555,8 @@ def resolve_args(cfg: Any, *, approve: bool = False, approved_by: Any = None,
 
     * ``approval_file`` alone -> load/verify complete approval file (bound to cfg)
     * ``approve=True`` + ``approved_by`` -> create a fresh record (clock now)
-    * no approval options -> ``None`` (legacy-compatible, caller marks unrecorded)
+    * no approval options -> ``None`` (not supplied; real execution callers
+      must fail closed with ``approval_required``, never treat it as consent)
     * invalid combinations raise :class:`ApprovalError` (no record is created)
     """
     file_arg = str(approval_file).strip() if approval_file is not None else ""

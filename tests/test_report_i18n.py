@@ -367,7 +367,8 @@ class LegacyAndServiceLanguageTests(unittest.TestCase):
                                return_value={"success": True, "files": [], "message": ""}), \
                     mock.patch("cfdautopipe.report_hook.attach_optional_report",
                                side_effect=fake_hook):
-                rc = cli.main(["run", "--language", "zh", "fake.yaml"])
+                rc = cli.main(["run", "--language", "zh", "fake.yaml",
+                               "--approve", "--approved-by", "test"])
             self.assertEqual(rc, cli.EXIT_OK)
             self.assertEqual(captured.get("language"), "zh")
 

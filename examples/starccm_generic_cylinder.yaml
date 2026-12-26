@@ -1,0 +1,108 @@
+# STAR-CCM+ 2306 通用驱动示例：3D 薄片圆柱外流（层流，Re≈100 口径）
+#
+# 与 examples/starccm_generic_sphere.yaml 使用同一个 Python 驱动与同一个通用宏，
+# 只是 YAML（网格/物理/边界名/报告名/几何）不同 —— 宏内没有写死球或圆柱名字。
+# 几何：x[-10,30] y[-15,15] z[-0.1,0.1] m 减 z 轴圆柱 D=1 m；四外边界 symmetry。
+# 注意：这是准三维薄片 + 自建粗网格的工程路径 smoke，非验证级、非有限展长、非真正 2D。
+name: starccm_generic_cylinder
+solver: starccm
+dimension: 3d
+mesh_mode: manual
+
+geometry:
+  units: m
+  reference_length: 1.0
+  domain_type: with_farfield
+  parametric:
+    starccm_driver: generic
+    starccm_generic:
+      schema: starccm.generic.case.v1
+      project: starccm_generic_cylinder_smoke
+      description: "自建薄片圆柱 STL + Trimmer/Prism 粗网格层流 smoke（Re≈100 口径）"
+      input:
+        stl: ../cfdautopipe/starccm_assets/generic/inputs/cylinder_domain.stl
+        # part_name: cylinder_domain     # 缺省 = STL 文件名 stem
+      mesh:
+        operations: [resurfacer, trimmer, prism]
+        base_size_m: 0.2
+        prism:
+          layers: 3
+          total_thickness_m: 0.012
+          stretching: 1.2
+      reports:
+        force:
+          - name: CylinderForce
+            boundary: cylinder
+        coefficient:
+          - name: CylinderDragCoefficient
+            boundary: cylinder
+            reference_density: 1.0
+            reference_velocity: 1.0
+            reference_area_m2: 0.2
+      output:
+        sim_file: cylinder_generic.sim
+
+mesh:
+  method: auto
+  engine: auto
+  level: custom
+
+fluid:
+  model: pressure-based
+  viscosity_model: laminar
+  time: steady
+  density: 1.0
+  viscosity: 0.01
+  temperature: 293.15
+  operating_pressure: 0.0
+  energy: false
+
+boundary:
+  boundaries:
+    inlet:
+      type: velocity-inlet
+      magnitude: 1.0
+      direction: [1.0, 0.0, 0.0]
+    outlet:
+      type: pressure-outlet
+      gauge_pressure: 0.0
+    cylinder:
+      type: wall
+    symmetry_top:
+      type: symmetry
+    symmetry_bottom:
+      type: symmetry
+    symmetry_zplus:
+      type: symmetry
+    symmetry_zminus:
+      type: symmetry
+
+solve:
+  max_iterations: 200
+  monitors: [residuals, forces]
+  convergence:
+    chunk_iterations: 20
+    residual_target: 0.0001
+    force_rel_tol: 0.001
+    force_window_chunks: 4
+    max_wall_ms: 600000
+    solver_timeout_s: 900
+    readback_timeout_s: 180
+    realtime: true
+
+results:
+  forces: [cylinder]
+  reference:
+    velocity: 1.0
+    density: 1.0
+    area: 0.2
+    length: 1.0
+    lift_axis: y
+    drag_axis: x
+    moment_axis: z
+
+report:
+  auto: false
+  format: md
+
+output_dir: "../projects/starccm_generic_cylinder_smoke"

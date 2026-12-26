@@ -3,7 +3,8 @@
 The ledger is a small sidecar JSON file (``<data_root>/job_focus.json`` by
 default; override with ``CFDAUTOPIPE_JOB_FOCUS_FILE``).  It is deliberately
 separate from immutable ``job_meta.json``, progress events and result/snapshot
-evidence.  Only the controlled CLI in this module writes it:
+evidence.  Only the controlled CLI in this module and the single user-confirmed
+``POST /api/job_focus`` workbench endpoint write it:
 
     python -m cfdautopipe.job_focus set --job-id <job_id> --metrics lift,roll_moment
     python -m cfdautopipe.job_focus clear --job-id <job_id>
@@ -11,7 +12,12 @@ evidence.  Only the controlled CLI in this module writes it:
 
 Selectors ``--study-id`` / ``--trial-id`` are also accepted by ``set`` and
 ``clear`` so a focus list can be prepared before a future job appears.  The
-HTTP workbench API only reads this ledger; it never exposes a write endpoint.
+HTTP workbench API reads this ledger and exposes only that one controlled write
+endpoint for focus confirmation; all other endpoints are read-only and POSTs such
+as run/approve/cancel or other paths return 404.
+The separate run-derived ``<run_dir>/focus_metrics.json`` sidecar is written
+only by run/postprocess scripts via :func:`write_focus_metrics_sidecar`; the
+HTTP API only reads it as final-result evidence.
 
 Every displayed value is read from an existing real record (progress event
 samples, reconstructed metrics, or final result/snapshot artifacts).  Missing
@@ -37,6 +43,8 @@ FOCUS_CONFIG_VERSION = 1
 FOCUS_SCHEMA_VERSION = "workbench.job_focus.v1"
 FOCUS_REGISTRY_VERSION = 1
 FOCUS_FILENAME = "job_focus.json"
+FOCUS_METRICS_FILENAME = "focus_metrics.json"
+FOCUS_METRICS_SCHEMA = "cfdautopipe.focus_metrics.v1"
 MAX_METRICS = 4
 MAX_CONFIG_BYTES = 1024 * 1024
 MAX_ARTIFACT_BYTES = 8 * 1024 * 1024
@@ -200,6 +208,42 @@ _SPECS: Sequence[Dict[str, Any]] = (
         "availability_en": "Per-step live if reported, otherwise final extraction/result",
         "note_zh": "机体坐标系总力 Z 分量；不等同于风轴侧向力 side。",
         "note_en": "Body-axis total force Z component; not the wind-axis side force.",
+    },
+    {
+        "id": "lift_to_drag", "label_zh": "升阻比 L/D", "label_en": "Lift-to-drag ratio",
+        "unit": "1", "category": "coefficient", "timing": "live_step_or_final_result",
+        "source_field": "CL/CD（终态 result/snapshot 的 CL、CD；活动任务用真实事件 CL、CD）",
+        "availability_zh": "终态优先由最终 artifact 的真实 CL/CD 计算；活动任务可用真实事件 CL、CD 计算；CD 为 0 或缺失时不可用",
+        "availability_en": "At terminal state computed from real CL/CD in the final artifact, if present; active jobs may use real event CL/CD; unavailable when CD is zero or missing",
+        "note_zh": "由同一来源层级的真实 CL、CD 相除得到；CD 为 0 时不计算，绝不用 0 或无穷大填充。",
+        "note_en": "Real CL divided by real CD from the same source tier; never computed when CD is zero and never filled with zero or infinity.",
+    },
+    {
+        "id": "reattachment_length_ratio", "label_zh": "再附着长度 RL/h", "label_en": "Reattachment length RL/h",
+        "unit": "1", "category": "coefficient", "timing": "final_result",
+        "source_field": "result.rl_from_tauw_probes[-1]",
+        "availability_zh": "仅终态：Bull BFS 真实壁面剪切应力（tau_w）QoI 探针给出的 RL/h 序列最后一个数值；历史运行没有该字段时不可用",
+        "availability_en": "Final result only: last value of the real wall shear stress (tau_w) QoI probe series for Bull BFS RL/h; unavailable when an older run lacks the field",
+        "note_zh": "再附着长度除以台阶高度 h；取真实探针序列最新值，不插值、不编造；qoi_stable 等结果元数据不改变取值来源。",
+        "note_en": "Reattachment length normalized by step height h; takes the latest real probe value without interpolation or invention; result metadata such as qoi_stable does not change the value source.",
+    },
+    {
+        "id": "max_mach", "label_zh": "最大 Mach", "label_en": "Maximum Mach",
+        "unit": "1", "category": "coefficient", "timing": "final_result",
+        "source_field": "focus_metrics.json:max_mach / result.max_mach (field_mach_number.csv 的 mach-number 列最大值)",
+        "availability_zh": "仅终态：优先读取 run 目录只读派生 sidecar focus_metrics.json 的 max_mach（由最终场导出 CSV 的 mach-number 列取最大值）；缺失时不可用",
+        "availability_en": "Final result only: prefers max_mach in the run-directory read-only focus_metrics.json sidecar (maximum of the mach-number column in the final exported field CSV); unavailable when absent",
+        "note_zh": "从最终导出的真实节点 Mach 场取值，不用来流 Mach、初始段或旧 run 的值替代。",
+        "note_en": "Maximum of the real final exported nodal Mach field; never substituted with freestream Mach, an earlier segment, or another run.",
+    },
+    {
+        "id": "shock_position_xc", "label_zh": "上表面激波位置 x/c", "label_en": "Upper-surface shock location x/c",
+        "unit": "1", "category": "coefficient", "timing": "final_result",
+        "source_field": "focus_metrics.json:shock_position_xc / result.shock_position_xc (postprocess_summary.json cp.evaluation_vs_reference.shock_upper_from_Cp.x_over_c)",
+        "availability_zh": "仅终态：优先读取 run 目录只读派生 sidecar focus_metrics.json 的 shock_position_xc（后处理由上表面 Cp 正梯度检测得到的 x/c）；缺失时不可用",
+        "availability_en": "Final result only: prefers shock_position_xc in the run-directory read-only focus_metrics.json sidecar (upper-surface x/c from Cp positive-gradient detection in postprocess); unavailable when absent",
+        "note_zh": "上表面激波位置由真实终态上表面 Cp 分布后处理检测，不插值或猜测；缺测时不填 0。",
+        "note_en": "Upper-surface shock location comes from postprocessing the real final upper-surface Cp distribution; never interpolated, guessed, or zero-filled when missing.",
     },
 )
 
@@ -402,6 +446,84 @@ def _atomic_write_json(path: Path, payload: Mapping[str, Any]) -> None:
                 tmp.unlink()
             except OSError:
                 pass
+
+
+def write_focus_metrics_sidecar(run_dir: os.PathLike[str] | str,
+                                metrics: Mapping[str, Any], *,
+                                job_id: Optional[str] = None,
+                                generated_at: Any = None) -> Path:
+    """Write the read-only-derived ``focus_metrics.json`` sidecar in a run dir.
+
+    This helper is for run/postprocess scripts (never for the read-only HTTP
+    API).  It writes only the new sidecar file atomically and never touches an
+    existing ``result.json`` / ``run.json`` / case/data artifact.  Each metric
+    entry records the real value plus source, derivation, source SHA-256 and
+    timestamp; an unavailable metric is stored as ``null``.
+    """
+    run_path = Path(run_dir).expanduser()
+    try:
+        if run_path.is_symlink() or not run_path.is_dir():
+            raise FocusConfigError("focus metrics sidecar target must be an existing non-symlink run directory")
+    except OSError as exc:
+        raise FocusConfigError(f"focus metrics sidecar target is unreadable: {type(exc).__name__}") from exc
+    if not isinstance(metrics, Mapping):
+        raise FocusConfigError("focus metrics sidecar metrics must be a mapping")
+    stamp = _now_iso(generated_at)
+    clean_metrics: Dict[str, Any] = {}
+    for raw_id, entry in metrics.items():
+        mid = str(raw_id or "").strip()
+        if mid not in METRIC_REGISTRY:
+            raise FocusConfigError(f"unknown metric id for focus metrics sidecar: {raw_id!r}")
+        if entry is None:
+            clean_metrics[mid] = None
+            continue
+        if not isinstance(entry, Mapping):
+            raise FocusConfigError(f"focus metrics sidecar entry for {mid} must be an object or null")
+        raw_value = entry.get("value")
+        if raw_value is None:
+            clean_metrics[mid] = None
+            continue
+        val = _finite(raw_value)
+        if val is None:
+            raise FocusConfigError(f"focus metrics sidecar value for {mid} must be a finite number or null")
+        source = entry.get("source")
+        derivation = entry.get("derivation")
+        source_sha = entry.get("source_sha256")
+        for name, text in (("source", source), ("derivation", derivation),
+                           ("source_sha256", source_sha)):
+            if not isinstance(text, str) or not text.strip():
+                raise FocusConfigError(f"focus metrics sidecar entry for {mid} needs non-empty {name}")
+        item: Dict[str, Any] = {
+            "value": float(val),
+            "source": source.strip(),
+            "derivation": derivation.strip(),
+            "source_sha256": source_sha.strip().lower(),
+            "generated_at": _now_iso(entry.get("generated_at") or generated_at),
+        }
+        for key in ("source_bytes", "source_rows"):
+            got = _opt_int(entry.get(key))
+            if got is not None:
+                item[key] = got
+        for key in ("secondary_source", "secondary_source_sha256", "note"):
+            got = entry.get(key)
+            if isinstance(got, str) and got.strip():
+                item[key] = got.strip()
+        clean_metrics[mid] = item
+    doc: Dict[str, Any] = {
+        "schema": FOCUS_METRICS_SCHEMA,
+        "generated_at": stamp,
+        "metrics": clean_metrics,
+    }
+    if isinstance(job_id, str) and job_id.strip():
+        doc["job_id"] = job_id.strip()
+    target = run_path / FOCUS_METRICS_FILENAME
+    try:
+        if target.is_symlink():
+            raise FocusConfigError("focus metrics sidecar path must not be a symlink")
+    except OSError as exc:
+        raise FocusConfigError(f"focus metrics sidecar path is unreadable: {type(exc).__name__}") from exc
+    _atomic_write_json(target, doc)
+    return target
 
 
 def _now_iso(now: Any = None) -> str:
@@ -763,6 +885,7 @@ class _FocusResolver:
         self._meta_cache: Dict[str, Optional[Mapping[str, Any]]] = {}
         self._art_cache: Dict[str, Dict[str, Any]] = {}
         self._recon_index: Optional[Dict[str, Path]] = None
+        self._project_runs_index: Optional[Dict[str, Path]] = None
 
     def _default_store_dir(self) -> Path:
         from cfdautopipe.job_progress import resolve_store_dir
@@ -810,6 +933,66 @@ class _FocusResolver:
             self._recon_index = index
         return self._recon_index.get(job_id)
 
+    def _project_run_dir(self, job_id: str) -> Optional[Path]:
+        """Find a lifecycle project run directory by its recorded ``job_id``.
+
+        ``RunLifecycle`` writes ``projects/<project>/runs/<run>/run.json`` with
+        the job id even when the run lives outside ``data_root`` (in which case
+        ``trial_output_ref`` cannot be a data-root-relative path).  This is a
+        generic read-only lookup; it does not assume any project or solver name.
+        """
+        if not job_id:
+            return None
+        if self._project_runs_index is None:
+            index: Dict[str, Path] = {}
+            roots: List[Path] = []
+            for base in (ROOT / "projects", self.data_root / "projects",
+                         self.data_root.parent / "projects"):
+                try:
+                    root = base.resolve()
+                except Exception:  # noqa: BLE001
+                    continue
+                if root in roots:
+                    continue
+                try:
+                    if not root.is_dir() or root.is_symlink():
+                        continue
+                except OSError:
+                    continue
+                roots.append(root)
+            for root in roots:
+                try:
+                    projects = sorted(root.iterdir(), key=lambda p: p.name)
+                except OSError:
+                    continue
+                for project in projects:
+                    try:
+                        if not project.is_dir() or project.is_symlink():
+                            continue
+                        runs = project / "runs"
+                        if not runs.is_dir() or runs.is_symlink():
+                            continue
+                        run_dirs = sorted(runs.iterdir(), key=lambda p: p.name)
+                    except OSError:
+                        continue
+                    for run_dir in run_dirs:
+                        try:
+                            if not run_dir.is_dir() or run_dir.is_symlink():
+                                continue
+                        except OSError:
+                            continue
+                        doc = _read_json_cached(run_dir / "run.json", limit=1024 * 1024)
+                        if not isinstance(doc, Mapping):
+                            continue
+                        jid = doc.get("job_id")
+                        if not isinstance(jid, str) or not jid.strip():
+                            continue
+                        if not _safe_under(run_dir, root):
+                            continue
+                        index.setdefault(jid.strip(), run_dir)
+            self._project_runs_index = index
+        return self._project_runs_index.get(job_id)
+
     def _run_dir_from_meta(self, meta: Optional[Mapping[str, Any]]) -> Optional[Path]:
         if not isinstance(meta, Mapping):
             return None
@@ -848,18 +1031,41 @@ class _FocusResolver:
         run_dir = self._run_dir_from_meta(meta)
         if run_dir is None and job_id:
             run_dir = self._recon_run_dir(job_id)
+        if run_dir is None and job_id:
+            run_dir = self._project_run_dir(job_id)
         snapshot: Any = None
         result: Any = None
+        focus_metrics: Any = None
         if run_dir is not None and run_dir.is_dir() and not run_dir.is_symlink():
             sp = _find_single_file(run_dir, "_snapshot.json")
             rp = _find_single_file(run_dir, "_result.json")
+            if rp is None:
+                # RunLifecycle writes the canonical final result as ``result.json``
+                # (its sibling ``<name>.result.json`` is a summary).  Prefer the
+                # canonical file and never accept a symlink.
+                canonical = run_dir / "result.json"
+                try:
+                    if canonical.is_file() and not canonical.is_symlink() \
+                            and _safe_under(canonical, run_dir):
+                        rp = canonical
+                except OSError:
+                    rp = None
             if sp is not None:
                 got = _read_json_cached(sp, limit=MAX_ARTIFACT_BYTES)
                 snapshot = got if isinstance(got, Mapping) else None
             if rp is not None:
                 got = _read_json_cached(rp, limit=MAX_ARTIFACT_BYTES)
                 result = got if isinstance(got, Mapping) else None
-        out = {"meta": meta, "run_dir": run_dir, "snapshot": snapshot, "result": result}
+            fp_sidecar = run_dir / FOCUS_METRICS_FILENAME
+            try:
+                if fp_sidecar.is_file() and not fp_sidecar.is_symlink() \
+                        and _safe_under(fp_sidecar, run_dir):
+                    got = _read_json_cached(fp_sidecar, limit=MAX_ARTIFACT_BYTES)
+                    focus_metrics = got if isinstance(got, Mapping) else None
+            except OSError:
+                focus_metrics = None
+        out = {"meta": meta, "run_dir": run_dir, "snapshot": snapshot, "result": result,
+               "focus_metrics": focus_metrics}
         self._art_cache[job_id] = out
         return out
 
@@ -1123,7 +1329,169 @@ class _FocusResolver:
             if got is not None:
                 return hit(got[0], got[1])
             return None
+
+        if metric_id == "reattachment_length_ratio":
+            probes = res.get("rl_from_tauw_probes") if isinstance(res, Mapping) else None
+            if not isinstance(probes, (list, tuple)) or not probes:
+                return None
+            # The registry contract is the last entry of the real probe list
+            # (not an earlier probe and not an interpolated/derived substitute).
+            val = _finite(probes[-1])
+            if val is None:
+                return None
+            return hit(val, "result.rl_from_tauw_probes[-1]")
         return None
+
+    def _events_coefficient_pair(self, detail: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+        """Real event CL/CD pair used only to derive the lift-to-drag ratio."""
+        cl = self._events_candidate(detail, "CL")
+        cd = self._events_candidate(detail, "CD")
+        if cl is None or cd is None:
+            return None
+        cl_val, cd_val = _finite(cl.get("value")), _finite(cd.get("value"))
+        if cl_val is None or cd_val is None:
+            return None
+        cl_iter = _opt_int(cl.get("iteration"))
+        cd_iter = _opt_int(cd.get("iteration"))
+        live = (cl.get("source_stage") == "live_step" or cd.get("source_stage") == "live_step")
+        if live:
+            iters = [i for i in (cl_iter, cd_iter) if i is not None and i > 0]
+            iteration = max(iters) if iters else None
+            stage = "live_step"
+        else:
+            iteration = None
+            stage = "final_extraction"
+        return {
+            "cl": float(cl_val), "cd": float(cd_val),
+            "cl_field": str(cl.get("source_field") or "events CL"),
+            "cd_field": str(cd.get("source_field") or "events CD"),
+            "stage": stage, "iteration": iteration,
+            "at": cd.get("at") or cl.get("at"),
+        }
+
+    def _final_coefficient_pair(self, detail: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+        """CL/CD from final artifacts for the derived L/D metric.
+
+        The existing CL/CD registry resolution is left untouched; this helper
+        only adds the real final-result top-level ``CL``/``CD`` (NACA/RAE
+        custom-runner result files) and lowercase ``forces.cl/cd`` /
+        ``final_forces.cl/cd`` layouts after the established final fields.
+        """
+        arts = self._artifacts(detail)
+        snap = arts.get("snapshot") if isinstance(arts.get("snapshot"), Mapping) else None
+        res = arts.get("result") if isinstance(arts.get("result"), Mapping) else None
+        if snap is None and res is None:
+            return None
+        found: Dict[str, Tuple[float, str]] = {}
+        for mid in ("CL", "CD"):
+            fin = self._final_candidate(detail, mid)
+            if fin is not None:
+                val = _finite(fin.get("value"))
+                if val is not None:
+                    found[mid] = (val, str(fin.get("source_field") or f"final {mid}"))
+                    continue
+            hit: Optional[Tuple[float, str]] = None
+            if isinstance(res, Mapping):
+                val = _finite(res.get(mid))
+                if val is not None:
+                    hit = (val, f"result.{mid}")
+                if hit is None:
+                    for block_name in ("forces", "final_forces"):
+                        block = res.get(block_name)
+                        if not isinstance(block, Mapping):
+                            continue
+                        for key in (mid.lower(), mid):
+                            val = _finite(block.get(key))
+                            if val is not None:
+                                hit = (val, f"result.{block_name}.{key}")
+                                break
+                        if hit is not None:
+                            break
+            if hit is None:
+                return None
+            found[mid] = hit
+        return {
+            "cl": float(found["CL"][0]), "cd": float(found["CD"][0]),
+            "cl_field": found["CL"][1], "cd_field": found["CD"][1],
+            "stage": "final_result", "iteration": None,
+            "at": _artifact_time(res, snap, detail),
+        }
+
+    def _focus_sidecar_metric(self, detail: Mapping[str, Any],
+                              metric_id: str) -> Optional[Dict[str, Any]]:
+        """Read one numeric metric from the run-directory focus sidecar only."""
+        arts = self._artifacts(detail)
+        doc = arts.get("focus_metrics") if isinstance(arts, Mapping) else None
+        if not isinstance(doc, Mapping):
+            return None
+        metrics = doc.get("metrics")
+        if not isinstance(metrics, Mapping) or metric_id not in metrics:
+            return None
+        entry = metrics.get(metric_id)
+        if not isinstance(entry, Mapping):
+            return None
+        val = _finite(entry.get("value"))
+        if val is None:
+            return None
+        source_field = f"{FOCUS_METRICS_FILENAME}:{metric_id}"
+        src = entry.get("source")
+        if isinstance(src, str):
+            text = src.strip()
+            safe_source = bool(text) and len(text) <= 320 and "\\" not in text \
+                and text[1:2] != ":" and str(self.data_root) not in text \
+                and str(ROOT) not in text
+            if safe_source:
+                try:
+                    safe_source = not Path(text).is_absolute()
+                except Exception:  # noqa: BLE001
+                    safe_source = False
+            if safe_source:
+                source_field += f" ({text})"
+        stamp = entry.get("generated_at") or doc.get("generated_at")
+        at = stamp.strip() if isinstance(stamp, str) and stamp.strip() else None
+        return {"value": float(val), "iteration": None, "at": at,
+                "source_stage": "final_result", "source_field": source_field}
+
+    def _result_scalar_candidate(self, detail: Mapping[str, Any],
+                                 keys: Sequence[str]) -> Optional[Dict[str, Any]]:
+        """Generic fallback: exact numeric top-level keys in the final result."""
+        arts = self._artifacts(detail)
+        res = arts.get("result") if isinstance(arts, Mapping) else None
+        snap = arts.get("snapshot") if isinstance(arts, Mapping) else None
+        if not isinstance(res, Mapping):
+            return None
+        at = _artifact_time(res, snap if isinstance(snap, Mapping) else None, detail)
+        for key in keys:
+            val = _finite(res.get(key))
+            if val is not None:
+                return {"value": val, "iteration": None, "at": at,
+                        "source_stage": "final_result",
+                        "source_field": f"result.{key}"}
+        return None
+
+    def _lift_to_drag_candidate(self, detail: Mapping[str, Any], *,
+                                active: bool) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        """Derive L/D from a real same-tier CL/CD pair (never zero-filled)."""
+        ev = self._events_coefficient_pair(detail)
+        fin = self._final_coefficient_pair(detail)
+        order = (ev, fin) if active else (fin, ev)
+        for pair in order:
+            if pair is None:
+                continue
+            cl_val, cd_val = pair["cl"], pair["cd"]
+            if cd_val == 0.0:
+                return None, "not_applicable"
+            value = cl_val / cd_val
+            if not math.isfinite(value):
+                return None, "not_applicable"
+            return {
+                "value": float(value),
+                "iteration": pair.get("iteration") if pair.get("stage") == "live_step" else None,
+                "at": pair.get("at"),
+                "source_stage": pair.get("stage"),
+                "source_field": f"CL/CD ({pair['cl_field']} ÷ {pair['cd_field']})",
+            }, None
+        return None, ("awaiting_final_result" if active else "not_reported")
 
     @staticmethod
     def _stage_labels(source_stage: str, iteration: Optional[int]) -> Tuple[str, str]:
@@ -1228,6 +1596,50 @@ class _FocusResolver:
                 return self._metric_item(spec, None, missing_reason="not_reported")
             return self._metric_item(spec, None,
                                      missing_reason="not_applicable" if reconstructed else "not_reported")
+
+        # RL/h is a final-state QoI only: active jobs never display a value from
+        # events or a partial artifact; legacy terminal runs without the probe
+        # field remain explicitly unavailable (never zero or interpolated).
+        if metric_id == "reattachment_length_ratio":
+            if active:
+                return self._metric_item(spec, None, missing_reason="awaiting_final_result")
+            side = self._focus_sidecar_metric(detail, metric_id)
+            if side is not None:
+                return self._metric_item(spec, side)
+            fin = self._final_candidate(detail, metric_id)
+            if fin is not None:
+                return self._metric_item(spec, fin)
+            return self._metric_item(spec, None, missing_reason="not_reported")
+
+        # L/D is derived from a real same-tier CL/CD pair: terminal jobs prefer
+        # the final artifact, active jobs prefer real events, with a real
+        # fallback to the other tier when one is absent.  CD==0 is unavailable.
+        if metric_id == "lift_to_drag":
+            if not active:
+                side = self._focus_sidecar_metric(detail, metric_id)
+                if side is not None:
+                    return self._metric_item(spec, side)
+            cand, reason = self._lift_to_drag_candidate(detail, active=active)
+            if cand is not None:
+                return self._metric_item(spec, cand)
+            return self._metric_item(spec, None,
+                                     missing_reason=reason or ("awaiting_final_result" if active else "not_reported"))
+
+        # Final-only derived QoIs: a validated sidecar in the run directory is
+        # authoritative; exact numeric result fields are an honest fallback.
+        # No estimate is made from unrelated fields when both are absent.
+        if metric_id in ("max_mach", "shock_position_xc"):
+            if active:
+                return self._metric_item(spec, None, missing_reason="awaiting_final_result")
+            side = self._focus_sidecar_metric(detail, metric_id)
+            if side is not None:
+                return self._metric_item(spec, side)
+            keys = (("max_mach", "max_mach_number") if metric_id == "max_mach"
+                    else ("shock_position_xc", "shock_upper_x_over_c"))
+            cand = self._result_scalar_candidate(detail, keys)
+            if cand is not None:
+                return self._metric_item(spec, cand)
+            return self._metric_item(spec, None, missing_reason="not_reported")
 
         # Cx is contractually final-raw-only: active jobs always report the
         # unified awaiting-final state, and terminal jobs never fall back to
@@ -1440,9 +1852,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
 
 __all__ = [
     "FOCUS_CONFIG_VERSION", "FOCUS_SCHEMA_VERSION", "FOCUS_REGISTRY_VERSION",
-    "FOCUS_FILENAME", "MAX_METRICS", "DEFAULT_METRIC_IDS", "METRIC_REGISTRY",
+    "FOCUS_FILENAME", "FOCUS_METRICS_FILENAME", "FOCUS_METRICS_SCHEMA",
+    "MAX_METRICS", "DEFAULT_METRIC_IDS", "METRIC_REGISTRY",
     "METRIC_IDS", "FocusConfigError", "registry_rows", "focus_file_path",
     "load_config", "normalise_entry", "validate_metrics", "validate_note",
+    "write_focus_metrics_sidecar",
     "set_focus", "clear_focus", "resolve_focus_for_job",
     "attach_focus_to_jobs_payload", "main",
 ]

@@ -140,12 +140,14 @@ def execute(
     ``auto_report`` is deprecated and ignored here: report generation is an
     outer CLI/WebUI/MCP or explicit-report concern.
 
-    ``approval`` is an optional per-run consent record from
-    :mod:`cfdautopipe.run_approval`.  When supplied it is hash/scope verified
-    against ``cfg`` BEFORE any log/output write; a rejected record returns
-    ``status=approval_rejected`` without launching anything.  When omitted the
-    legacy behaviour is unchanged and the returned result explicitly carries
-    ``approval.status == "unrecorded"`` (never a fabricated approval).
+    ``approval`` is the mandatory per-run consent record for real Fluent
+    execution (created/loaded by :mod:`cfdautopipe.run_approval`).  It is
+    hash/scope verified against ``cfg`` BEFORE any log/output write; a missing
+    record returns ``status=approval_required`` and a rejected/mismatched
+    record returns ``status=approval_rejected`` - in both cases without
+    launching a solver, writing run artifacts/logs, or registering a run.
+    STAR-CCM+ keeps its existing module-level gate (which also returns the
+    detailed plan/preflight on refusal).  Read-only planning is ``dry-run``.
     """
     import time as _time
     import uuid
@@ -156,6 +158,7 @@ def execute(
                                             ensure_run_logfile)
     from cfdautopipe.run_snapshot import now_iso as _now_iso
 
+    solver_route = str(cfg.solver or "fluent").strip().lower()
     approval_record: Optional[Dict[str, Any]] = None
     approval_artifact: Optional[str] = None
     if approval is not None:
@@ -164,28 +167,47 @@ def execute(
         except _run_approval.ApprovalError as exc:
             return {"success": False, "status": "approval_rejected", "name": cfg.name,
                     "message": f"run not started: approval rejected [{exc.code}] {exc}",
+                    "ok": False, "code": exc.code, "approval_required": True,
+                    "requires_user_confirmation": True, "heavy_started": False,
+                    "run_registered": False,
                     "approval": _run_approval.rejection_summary(exc), "files": []}
         try:
             approval_artifact = _run_approval.write_approval_artifact(approval_record, cfg)
         except _run_approval.ApprovalError as exc:
             return {"success": False, "status": "approval_rejected", "name": cfg.name,
                     "message": f"run not started: approval artifact rejected [{exc.code}] {exc}",
+                    "ok": False, "code": exc.code, "approval_required": True,
+                    "requires_user_confirmation": True, "heavy_started": False,
+                    "run_registered": False,
                     "approval": _run_approval.rejection_summary(exc), "files": []}
         except OSError as exc:
             return {"success": False, "status": "approval_record_failed", "name": cfg.name,
                     "message": f"run not started: could not persist approval record: {exc}",
+                    "ok": False, "code": "approval_artifact_write_failed",
+                    "approval_required": True, "requires_user_confirmation": True,
+                    "heavy_started": False, "run_registered": False,
                     "approval": {"status": "rejected", "required": True, "recorded": False,
                                  "code": "approval_artifact_write_failed", "message": str(exc)},
                     "files": []}
+    elif solver_route != "starccm":
+        # P0-1 fail-closed default: no per-run approval means no Fluent launch,
+        # no run log/event/snapshot and no run registration.  Only dry-run /
+        # read-only planning is allowed without approval.
+        msg = _run_approval.APPROVAL_REQUIRED_MESSAGE
+        return {"success": False, "ok": False, "status": "approval_required",
+                "code": "approval_required", "name": cfg.name, "message": msg,
+                "approval_required": True, "requires_user_confirmation": True,
+                "heavy_started": False, "run_registered": False, "files": [],
+                "approval": _run_approval.required_summary(msg)}
 
     # STAR-CCM+ built-in sphere route: same approval gate/store as Fluent, but
     # dispatch to the verified custom run_lifecycle runner.  Without approval it
     # returns approval_required + plan/preflight and registers nothing.
-    if str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower() == "starccm":
-        from cfdautopipe import starccm_sphere as _starccm_sphere
-
-        res = _starccm_sphere.run_case(
-            cfg, approval=approval_record, approval_artifact=approval_artifact)
+    if solver_route == "starccm":  # built-in sphere or opt-in starccm_generic block
+        from cfdautopipe import starccm_generic as _sg, starccm_sphere as _ss
+        _mod = _sg if _sg.is_generic_case(cfg) else _ss
+        res = _mod.run_case(cfg, approval=approval_record,
+                            approval_artifact=approval_artifact)
         if isinstance(res, dict):
             res.setdefault("approval", _run_approval.approval_summary(
                 approval_record, artifact_path=approval_artifact))
@@ -1506,6 +1528,8 @@ def run_fluent_plan(cfg: SimulationConfig,
     _scenario = _selection.scenario if _simulated else None
     out_root = Path(cfg.output_dir)
     out_root.mkdir(parents=True, exist_ok=True)
+    _slice_step: Any = None
+    _slice_time: Any = None
     sess = None
     files: List[str] = []
     trans: List[str] = []
@@ -1872,6 +1896,8 @@ def run_fluent_plan(cfg: SimulationConfig,
                 _fh["finished_at"] = _now_iso()
                 _fh["wall_s"] = round(_time.monotonic() - _t_steps, 3)
                 _flush_history(_fh_path, _fh, final=True)
+                _slice_step = _steps_done
+                _slice_time = _fh.get("final_time_s")
                 _fw_path = None
                 if _watch is not None:
                     try:
@@ -2090,6 +2116,32 @@ def run_fluent_plan(cfg: SimulationConfig,
             _write_meta(res_meta)
             res_meta_written = True
             break
+        # Default live field slices (opt-out via results.field_slices.enabled):
+        # final-state velocity-magnitude + pressure on 1 (2D) / 3 orthogonal
+        # (3D) mid-domain planes.  Sampled while the solver session is alive;
+        # failures are written as unavailable with reasons and never fail the run.
+        field_slices_summary = None
+        try:
+            from cfdautopipe.field_slices import FieldSliceRecorder
+
+            _slice_rec = FieldSliceRecorder(cfg, out_root)
+            if _slice_rec.enabled:
+                _slice_rec.capture(sess, step=_slice_step, time_s=_slice_time)
+                field_slices_summary = _slice_rec.public_summary()
+                if _slice_rec.path is not None and _slice_rec.path.is_file():
+                    files.append(str(_slice_rec.path))
+                for _slice_png in _slice_rec.png_paths():
+                    if _slice_png.is_file():
+                        files.append(str(_slice_png))
+                if field_slices_summary.get("status") != "sampled":
+                    logger.info("field slices status=%s errors=%s",
+                                field_slices_summary.get("status"),
+                                "; ".join(str(e.get("error") or "")
+                                          for e in (field_slices_summary.get("errors") or [])[:3]))
+            else:
+                field_slices_summary = _slice_rec.public_summary()
+        except Exception as _slice_exc:  # noqa: BLE001 - field slices are best-effort
+            logger.info("field slices skipped: %s: %s", type(_slice_exc).__name__, _slice_exc)
         files = list(dict.fromkeys(files))  # drop duplicates (plan + post-processing)
         ok = not failed
         steps = [{"tool": r.get("step", {}).get("tool", "?"),
@@ -2111,6 +2163,8 @@ def run_fluent_plan(cfg: SimulationConfig,
                   # continued,但"算的是错的物理"必须账面可辨
                   "config_warnings": config_warnings,
                   "steps": steps, "files": files}
+        if field_slices_summary is not None:
+            report["field_slices"] = field_slices_summary
         if contour_failures:
             logger.warning("contour export partial failure: %s",
                            "; ".join(contour_failures))
@@ -2584,8 +2638,18 @@ def run_case_series(
     cases: Sequence[SimulationConfig],
     log_line: Optional[Any] = None,
     resume: bool = False,
+    *,
+    approve: bool = False,
+    approved_by: Optional[str] = None,
+    approval_ref: Optional[str] = None,
+    source: str = "cli",
 ) -> List[Dict[str, Any]]:
     """Run a sweep of cases sequentially and collect per-case reports.
+
+    Real execution is fail-closed: without ``approve=True`` + ``approved_by``
+    every case's ``execute`` call has no approval and returns
+    ``status=approval_required`` (no solver, no completion marker).  With them,
+    a fresh hash/scope-bound approval record is created per case.
 
     ``resume=False`` by DEFAULT (idempotent clean run). When True, a case whose
     VALID completion marker + products exist is SKIPPED (never re-run); a case
@@ -2595,6 +2659,17 @@ def run_case_series(
     completion) and logs the abort point.
     """
     from cfdautopipe.errors import looks_like_license
+
+    if approve or approved_by or approval_ref:
+        from cfdautopipe import run_approval as _run_approval
+
+        if not approve:
+            raise _run_approval.ApprovalError(
+                "approved_by/approval_ref require explicit approve=True",
+                "approval_not_declared")
+        if not isinstance(approved_by, str) or not approved_by.strip():
+            raise _run_approval.ApprovalError(
+                "approve=True requires approved_by NAME", "missing_approved_by")
 
     reports: List[Dict[str, Any]] = []
     total = len(cases)
@@ -2614,7 +2689,15 @@ def run_case_series(
         if log_line is not None:
             log_line(f"[{idx}/{total}] {case.name} ...")
         try:
-            rep = execute(case, auto_report=False)  # batch: no per-case report
+            if approve:
+                from cfdautopipe import run_approval as _run_approval
+
+                rec = _run_approval.create_approval(
+                    case, approved_by=str(approved_by), source=source,
+                    approval_ref=approval_ref)
+                rep = execute(case, auto_report=False, approval=rec)
+            else:
+                rep = execute(case, auto_report=False)  # batch: no per-case report
         except Exception as exc:  # noqa: BLE001
             rep = {"success": False, "message": str(exc), "name": case.name,
                    "files": []}

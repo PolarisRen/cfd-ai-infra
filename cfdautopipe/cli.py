@@ -4,7 +4,7 @@ Usage::
 
     python -m cfdautopipe demo                 # bundled example, end-to-end
     python -m cfdautopipe demo --offline       # artifacts only, no ANSYS
-    python -m cfdautopipe run examples/pipe_flow.yaml
+    python -m cfdautopipe run examples/pipe_flow.yaml --approve --approved-by NAME
     python -m cfdautopipe detect
     python -m cfdautopipe dry-run examples/pipe_flow.yaml
     python -m cfdautopipe report-export RUN_DIR_OR_SNAPSHOT.json --out report.md
@@ -49,7 +49,8 @@ _ENV_HINTS = (
 def _classify_failure(report: dict) -> int:
     """Map a failed report to ``EXIT_ENV`` or ``EXIT_RUN``."""
     status = str(report.get("status") or report.get("error") or "").lower()
-    if status == "bad_config":
+    if status in ("bad_config", "approval_required", "approval_rejected",
+                  "approval_record_failed"):
         return EXIT_CONFIG
     if status in ("need_install", "need_license", "env"):
         return EXIT_ENV
@@ -103,16 +104,21 @@ def cmd_dry_run(args: argparse.Namespace) -> int:
         return EXIT_CONFIG
 
     if str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower() == "starccm":
+        from cfdautopipe import starccm_generic
         from cfdautopipe import starccm_sphere
 
         try:
-            pf = starccm_sphere.preflight(cfg)
-            plan_doc = starccm_sphere.plan(cfg)
+            # Opt-in generic driver (geometry.parametric.starccm_generic);
+            # legacy solver: starccm YAMLs still use the built-in sphere path.
+            _mod = starccm_generic if starccm_generic.is_generic_case(cfg) else starccm_sphere
+            pf = _mod.preflight(cfg)
+            plan_doc = _mod.plan(cfg)
         except Exception as exc:  # noqa: BLE001
             print(f"STAR-CCM+ preflight error: {type(exc).__name__}: {exc}", file=sys.stderr)
             return EXIT_CONFIG
         print(f"dry-run for STAR-CCM+ simulation '{cfg.name}' (NO solver launched)")
-        print(f"  solver/template : starccm / {plan_doc.get('template')}")
+        print(f"  solver/template : starccm / {plan_doc.get('template')}"
+              + (f" (mode={plan_doc.get('mode')})" if plan_doc.get("mode") else ""))
         print(f"  geometry        : {plan_doc.get('geometry')}")
         print(f"  mesh            : {plan_doc.get('mesh', {}).get('summary')}")
         print(f"  physics         : {plan_doc.get('physics')}")
@@ -198,7 +204,7 @@ def result_summary(report: dict, cfg) -> dict:
     return out
 
 def cmd_run(args: argparse.Namespace) -> int:
-    """Execute the full pipeline (delegates to the shared service layer)."""
+    """Execute the full pipeline (requires explicit approval; delegates to service)."""
     from cfdautopipe import service
     from cfdautopipe import run_approval
 
@@ -220,10 +226,21 @@ def cmd_run(args: argparse.Namespace) -> int:
         print(f"approval error: [{exc.code}] {exc}", file=sys.stderr)
         return EXIT_CONFIG
 
+    if approval is None:
+        # P0-1 fail-closed default: clicking/typing `run` without approval must
+        # not reach the service's solver path, write a result summary, or
+        # register anything.  Read-only planning is `dry-run`.
+        msg = run_approval.APPROVAL_REQUIRED_MESSAGE
+        print(f"approval required [approval_required]: {msg}", file=sys.stderr)
+        print("hint: --approve --approved-by NAME [--approval-ref REF] or "
+              "--approval-file FILE; create one with "
+              "`cfdautopipe approve-run YAML --approved-by NAME --out FILE`",
+              file=sys.stderr)
+        return EXIT_CONFIG
+
     exec_kwargs = {"backend": args.backend,
                    "auto_mesh": bool(getattr(args, "auto_mesh", False))}
-    if approval is not None:
-        exec_kwargs["approval"] = approval
+    exec_kwargs["approval"] = approval
     report = service.execute(cfg, **exec_kwargs)
     if isinstance(report, dict) and "approval" not in report:
         # e.g. an injected fake service in tests; never invent an approved status.
@@ -405,10 +422,16 @@ def _cmd_estimate_runtime(args: argparse.Namespace) -> int:
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
-    """Run the bundled example end-to-end (``--offline`` skips ANSYS)."""
+    """Run the bundled example end-to-end (``--offline`` skips ANSYS/approval)."""
     from cfdautopipe import demo
 
-    report = demo.run_demo(offline=args.offline, iterations=args.iterations)
+    report = demo.run_demo(
+        offline=args.offline, iterations=args.iterations,
+        approve=bool(getattr(args, "approve", False)),
+        approved_by=getattr(args, "approved_by", None),
+        approval_ref=getattr(args, "approval_ref", None),
+        approval_file=getattr(args, "approval_file", None),
+        source="cli")
     if (isinstance(report, dict) and report.get("success")
             and not bool(getattr(args, "offline", False))):
         # Optional auto report is an outer CLI concern; offline demo remains
@@ -852,7 +875,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_run.add_argument(
         "--approve", action="store_true",
-        help="record a per-run approval bound to this YAML/config/budget "
+        help="REQUIRED for real execution unless --approval-file is given: "
+             "record a per-run approval bound to this YAML/config/budget "
              "(requires --approved-by; does not bypass any operator gate)")
     p_run.add_argument(
         "--approved-by", default=None,
@@ -862,8 +886,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="optional approval reference/ticket recorded with --approve")
     p_run.add_argument(
         "--approval-file", default=None,
-        help="verified approval JSON (from `approve-run`) bound to this exact "
-             "YAML/effective config/budget; cannot be combined with --approve")
+        help="REQUIRED alternative to --approve: verified approval JSON (from "
+             "`approve-run`) bound to this exact YAML/effective config/budget; "
+             "cannot be combined with --approve")
     p_run.set_defaults(func=cmd_run)
 
     p_demo = sub.add_parser("demo", help="run the bundled example end-to-end")
@@ -881,6 +906,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--language", "--lang", dest="language", choices=["zh", "en"], default=None,
         help="report language override (default: report.language from YAML, else zh)",
     )
+    p_demo.add_argument(
+        "--approve", action="store_true",
+        help="REQUIRED for the real (non-offline) demo unless --approval-file is "
+             "given: record a per-run approval (requires --approved-by)")
+    p_demo.add_argument(
+        "--approved-by", default=None,
+        help="approver identity recorded with --approve (caller-declared, not SSO)")
+    p_demo.add_argument(
+        "--approval-ref", default=None,
+        help="optional approval reference/ticket recorded with --approve")
+    p_demo.add_argument(
+        "--approval-file", default=None,
+        help="verified approval JSON bound to the bundled demo config/budget")
     p_demo.set_defaults(func=cmd_demo)
 
     p_report = sub.add_parser(

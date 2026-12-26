@@ -1495,7 +1495,16 @@ def run_batch_record(record: Any, *, record_path: Any = None, state_path: Any = 
                 },
                 "study_progress": {**counts, "cases": _state_case_summaries(cases_state)},
             }
-            rep = execute_fn(cfg, auto_report=False)
+            # The batch-level approval gate above is not enough for the shared
+            # service entry: mint a per-case run_approval record bound to the
+            # effective config (including output_dir/budget overrides) so the
+            # existing service.execute hash/scope check stays intact.
+            from cfdautopipe import run_approval as _run_approval
+
+            case_approval = _run_approval.create_approval(
+                cfg, approved_by=str(approval.get("approved_by") or ""),
+                source="cli", approval_ref=approval.get("approval_ref"))
+            rep = execute_fn(cfg, auto_report=False, approval=case_approval)
             if not isinstance(rep, Mapping):
                 rep = {"success": False, "errored": True,
                        "message": f"execute returned non-mapping {type(rep).__name__}", "files": []}

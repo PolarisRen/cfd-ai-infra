@@ -63,13 +63,19 @@ def _wait_run(handle, timeout=30.0):
     raise AssertionError(f"run did not finish in {timeout}s; status={handle.status}")
 
 
+def _approval_for(cfg):
+    from cfdautopipe import run_approval as RA
+
+    return RA.create_approval(cfg, approved_by="fake-backend-test", source="user_conversation")
+
+
 def test_cli_run_mock_generates_simulated_artifacts_and_report():
     with tempfile.TemporaryDirectory() as td:
         with isolated_env(td, CFDAUTOPIPE_FAKE_SCENARIO="steady_converge"):
             yaml_path = _yaml_for(td)
             proc = subprocess.run(
                 [sys.executable, "-m", "cfdautopipe.cli", "run", str(yaml_path),
-                 "--backend", "mock"],
+                 "--backend", "mock", "--approve", "--approved-by", "test"],
                 cwd=str(ROOT), capture_output=True, text=True,
                 encoding="utf-8", errors="replace", timeout=120,
                 env=_env_for(td))
@@ -97,7 +103,7 @@ def test_cli_report_export_marks_simulated_snapshot_and_manifest():
             yaml_path = _yaml_for(td)
             proc = subprocess.run(
                 [sys.executable, "-m", "cfdautopipe.cli", "run", str(yaml_path),
-                 "--backend", "fake", "--no-report"],
+                 "--backend", "fake", "--no-report", "--approve", "--approved-by", "test"],
                 cwd=str(ROOT), capture_output=True, text=True,
                 encoding="utf-8", errors="replace", timeout=120,
                 env=_env_for(td))
@@ -137,7 +143,8 @@ def test_webui_runner_success_and_summary_mark_simulated():
             events = run_dir / "cli_fake.events.jsonl"
             handle = webui_runner.start_yaml_run(
                 yaml_path, run_dir=run_dir, out_dir=run_dir,
-                events_path=events, cwd=ROOT, auto_mesh=False, backend="mock")
+                events_path=events, cwd=ROOT, auto_mesh=False, backend="mock",
+                approve=True, approved_by="test")
             status = _wait_run(handle)
             events_seen = handle.take_events()
             lines = list(handle.lines)
@@ -169,7 +176,8 @@ def test_webui_runner_cancel_long_fake_scenario():
             events = run_dir / "cancel_fake.events.jsonl"
             handle = webui_runner.start_yaml_run(
                 yaml_path, run_dir=run_dir, out_dir=run_dir,
-                events_path=events, cwd=ROOT, auto_mesh=False, backend="fake")
+                events_path=events, cwd=ROOT, auto_mesh=False, backend="fake",
+                approve=True, approved_by="test")
             deadline = time.time() + 15
             started = time.time()
             while time.time() < deadline:
@@ -196,7 +204,7 @@ def test_legacy_report_and_report_context_mark_simulated():
             from cfdautopipe import service
 
             cfg = SimulationConfig.from_dict(base_config_dict(td, name="rpt"))
-            rep = service.execute(cfg, backend="fake", auto_report=False)
+            rep = service.execute(cfg, approval=_approval_for(cfg), backend="fake", auto_report=False)
             assert rep["success"] is True
             md_zh = build_report(cfg, lang="zh")
             md_en = build_report(cfg, lang="en")

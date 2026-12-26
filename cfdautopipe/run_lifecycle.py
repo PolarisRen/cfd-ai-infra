@@ -512,6 +512,32 @@ class _ForceHistoryTailer:
 # lifecycle
 # ---------------------------------------------------------------------------
 
+def field_slices_driver_name(cfg: Any) -> str:
+    """Driver label for explicit field-slice summaries (incl. STAR template).
+
+    Lives outside ``field_slices.py`` so reading the reserved
+    ``geometry.parametric`` config subtree does not open a new consumer gate
+    for that reserved field in the static config classifier.
+    """
+    from cfdautopipe import field_slices as FS
+
+    base = FS.solver_driver_name(cfg)
+    if base != "starccm":
+        return base
+    try:
+        param = getattr(getattr(cfg, "geometry", None), "parametric", None)
+        param = param if isinstance(param, Mapping) else {}
+        driver = str(param.get("starccm_driver") or "").strip().lower()
+        if driver == "generic" or "starccm_generic" in param:
+            return "starccm_generic"
+        if "starccm_sphere" in param or "starccm_template" in param \
+                or param.get("builtin") is True:
+            return "starccm_sphere"
+    except Exception:  # noqa: BLE001
+        pass
+    return "starccm"
+
+
 class RunLifecycle:
     """One run's registration, live UI reporting, and terminal bookkeeping."""
 
@@ -631,6 +657,13 @@ class RunLifecycle:
         self._log_tail_fp: Optional[tuple] = None
         self._tailer = _ForceHistoryTailer()
         self._force_history_path: Optional[Path] = None
+        # Default live field slices (see cfdautopipe.field_slices): captured by
+        # runners/scripts through capture_field_slices() while the solver
+        # session is alive; otherwise finish() publishes an explicit
+        # not_sampled/unsupported marker (never a fabricated image).
+        self._field_slices_summary: Optional[Dict[str, Any]] = None
+        self._field_slices_files: List[str] = []
+        self._field_slices_captured = False
         self._lock = threading.RLock()
         self._stop_evt = threading.Event()
         self._thread: Optional[threading.Thread] = None
@@ -1443,6 +1476,57 @@ class RunLifecycle:
         text = str(reason) if reason else str(merged.get("reason") or "cancelled")
         return self.finish(merged, status="cancelled", error=text)
 
+    def capture_field_slices(self, sess: Any, *, step: Any = None,
+                             time_s: Any = None, iteration: Any = None,
+                             sampler: Optional[Callable[..., Dict[str, Any]]] = None,
+                             ) -> Dict[str, Any]:
+        """Best-effort default speed/pressure slice capture for this run.
+
+        Call this while the live Fluent session is still open (before
+        ``sess.exit()`` / ``procguard.GUARD.close(sess)``).  Writes
+        ``<run_dir>/<name>_field_slices.json`` plus PNGs, records the summary
+        and files for ``finish``/``succeed``, and never raises for sampling
+        failures (they are recorded as ``status='unavailable'`` + errors).
+        STAR-CCM+ runners do not call this: ``finish`` publishes an explicit
+        ``not_sampled`` / ``unsupported_starccm_field_slices`` marker instead.
+        """
+        from types import SimpleNamespace
+
+        from cfdautopipe import field_slices as FS
+
+        out_dir = (self.run_dir if self.run_dir is not None
+                   else Path(str(getattr(self.cfg, "output_dir", ".") or ".")))
+        cfg_obj = self.cfg
+        if cfg_obj is None:
+            cfg_obj = SimpleNamespace(name=self.name or "run", dimension="3d",
+                                      output_dir=str(out_dir), results=None)
+        driver = field_slices_driver_name(cfg_obj)
+        try:
+            payload = FS.capture_runner_field_slices(
+                cfg_obj, sess, out_dir, step=step, time_s=time_s,
+                iteration=iteration, sampler=sampler)
+            summary = dict(payload.get("summary") or {})
+            summary.setdefault("driver", driver)
+            files = list(dict.fromkeys(str(p) for p in (payload.get("files") or []) if p))
+            with self._lock:
+                self._field_slices_summary = summary
+                self._field_slices_files = files
+                self._field_slices_captured = True
+            return summary
+        except Exception as exc:  # noqa: BLE001 - capture must never fail a run
+            summary = FS.not_sampled_summary(
+                driver, "unavailable:runner_capture_error",
+                dimension=str(getattr(cfg_obj, "dimension", "3d") or "3d"))
+            summary["status"] = "unavailable"
+            summary["policy"] = "unavailable"
+            summary["errors"] = [{"stage": "runner_adapter",
+                                  "error": f"{type(exc).__name__}: {exc}"[:300]}]
+            with self._lock:
+                self._field_slices_summary = summary
+                self._field_slices_files = []
+                self._field_slices_captured = True
+            return summary
+
     def finish(self, result: Optional[Mapping[str, Any]] = None, *,
                status: Optional[str] = None, error: Optional[str] = None) -> Dict[str, Any]:
         """Finalize exactly once (files, approval-independent registration)."""
@@ -1480,6 +1564,37 @@ class RunLifecycle:
                 raw["error"] = error
             if status is None and error and raw.get("success") is not True:
                 status = "failed"
+            field_slices_publish: Optional[Dict[str, Any]] = None
+            try:
+                from cfdautopipe import field_slices as FS
+
+                explicit = raw.get("field_slices")
+                if isinstance(explicit, Mapping):
+                    fs_summary = dict(explicit)
+                elif isinstance(self._field_slices_summary, Mapping):
+                    fs_summary = dict(self._field_slices_summary)
+                else:
+                    solver_name = str(getattr(self.cfg, "solver", "fluent")
+                                      or "fluent").strip().lower()
+                    dim = str(getattr(self.cfg, "dimension", "3d") or "3d")
+                    driver = field_slices_driver_name(self.cfg)
+                    if solver_name.startswith("starccm") or solver_name in (
+                            "star-ccm", "star-ccm+"):
+                        fs_summary = FS.not_sampled_summary(
+                            driver, "unsupported_starccm_field_slices",
+                            dimension=dim, supported=False)
+                    else:
+                        fs_summary = FS.not_sampled_summary(
+                            driver, "runner_did_not_capture_field_slices",
+                            dimension=dim, supported=True)
+                raw["field_slices"] = fs_summary
+                if self._field_slices_files:
+                    fl_raw = raw.get("files") if isinstance(raw.get("files"), (list, tuple)) else []
+                    raw["files"] = list(dict.fromkeys(
+                        [str(x) for x in fl_raw if x] + list(self._field_slices_files)))
+                field_slices_publish = fs_summary
+            except Exception as exc:  # noqa: BLE001
+                self._note_error(f"field slices finalize skipped: {type(exc).__name__}: {exc}")
             outcome = self._resolve_status(raw, status)
             success = outcome == "completed"
             last_stage = (self.current_stage
@@ -1578,6 +1693,14 @@ class RunLifecycle:
                         emitted += 1
 
             artifacts = self._collect_artifacts(final)
+            if isinstance(field_slices_publish, Mapping):
+                try:
+                    from cfdautopipe.field_slices import publish_slices_to_writer
+
+                    publish_slices_to_writer(self._writer, self.run_dir,
+                                             field_slices_publish, ts=now)
+                except Exception as exc:  # noqa: BLE001
+                    self._note_error(f"field slices progress publish skipped: {type(exc).__name__}: {exc}")
             if success:
                 converged = final.get("converged") is True
                 self._safe_writer(

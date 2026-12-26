@@ -135,46 +135,52 @@ def _write_arl_stage(runs_dir, rel, elapsed, iterations=600):
 
 
 # ---------------------------------------------------------------------------
-# 1. no fabricated approval + legacy behaviour
+# 1. no fabricated approval + fail-closed default
 # ---------------------------------------------------------------------------
-def test_unapproved_run_is_unrecorded_and_legacy_call_shape_is_kept():
+def test_unapproved_run_is_refused_without_side_effects_and_cli_fails_closed():
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)
         cfg, _yaml = _make_cfg(td)
         calls = []
         with mock.patch.object(solve_mod, "_execute_impl", _fake_impl(calls)):
             res = service.execute(cfg)
-        assert res["success"] is True and calls == ["case_a"], (res, calls)
+        assert res["success"] is False and res["ok"] is False, res
+        assert res["status"] == "approval_required" and res["code"] == "approval_required"
+        assert res["approval_required"] is True
+        assert res["requires_user_confirmation"] is True
+        assert res["heavy_started"] is False and res["run_registered"] is False
+        assert calls == [], "unapproved execution reached _execute_impl"
         appr = res["approval"]
-        assert appr["status"] == "unrecorded", appr
-        assert appr["required"] is False and appr["recorded"] is False
+        assert appr["status"] == "required", appr
+        assert appr["required"] is True and appr["recorded"] is False
         assert appr["approved_by"] is None and appr["approved_at"] is None
         assert appr["record_sha256"] is None
-        assert "does not claim user approval" in appr["message"]
-        assert not list(Path(cfg.output_dir).glob("*.approval.json"))
+        assert "approval" in appr["message"].lower()
+        assert list(Path(cfg.output_dir).iterdir()) == [], "refusal wrote run artifacts"
 
-        # CLI without approval flags: unchanged service call (no approval kwarg),
-        # explicit unrecorded status in the summary JSON and text output.
+        # CLI without approval flags: refuse before calling service or writing a
+        # result summary; dry-run/planning remains the read-only front door.
         cfg2, yaml2 = _make_cfg(td, "case_cli")
-        captured = {}
-
-        def fake_execute(c, **kwargs):
-            captured.update(kwargs)
-            return {"success": True, "message": "mock ok", "name": c.name, "files": []}
-
         args = SimpleNamespace(yaml=str(yaml2), backend="auto", auto_mesh=False,
-                               no_report=True)
+                               no_report=True, approve=False, approved_by=None,
+                               approval_ref=None, approval_file=None)
         out, err = io.StringIO(), io.StringIO()
         with mock.patch.object(cli, "load_sim", return_value=cfg2), \
-                mock.patch.object(service, "execute", side_effect=fake_execute), \
+                mock.patch.object(service, "execute",
+                                  side_effect=AssertionError("must not run")), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             rc = cli.cmd_run(args)
-        assert rc == cli.EXIT_OK, (rc, err.getvalue())
-        assert "approval" not in captured, captured
-        summary = json.loads((Path(cfg2.output_dir) / "case_cli.result.json")
-                             .read_text(encoding="utf-8"))
-        assert summary["approval"]["status"] == "unrecorded"
-        assert "approval: unrecorded" in out.getvalue()
+        assert rc == cli.EXIT_CONFIG, (rc, err.getvalue())
+        assert "approval required" in err.getvalue().lower()
+        assert "approval_required" in err.getvalue()
+        assert "approve=True" in err.getvalue()
+        assert list(Path(cfg2.output_dir).iterdir()) == []
+
+        # The helper still never fabricates consent when asked for a summary.
+        summary = A.approval_summary(None)
+        assert summary["status"] == "unrecorded" and summary["required"] is False
+        assert summary["recorded"] is False and summary["record_sha256"] is None
+        assert "does not claim user approval" in summary["message"]
 
 
 # ---------------------------------------------------------------------------

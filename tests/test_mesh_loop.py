@@ -98,6 +98,7 @@ def test_no_progress_on_identical_parameters_stops():
 
 def test_default_generate_uses_the_real_mesher_signature():
     """Measured bug: it passed cfg=..., which mesh_geometry does not accept -> every generate failed."""
+    import tempfile
     import types
 
     from cfdautopipe import fluent_mesh
@@ -117,14 +118,19 @@ def test_default_generate_uses_the_real_mesher_signature():
 
     fluent_mesh.mesh_geometry = fake
     try:
-        cfg = types.SimpleNamespace(
-            name="case1", dimension="3d", output_dir="out",
-            geometry=types.SimpleNamespace(file="C:/g/a.scdoc", units="mm"),
-            mesh=types.SimpleNamespace(target_size=1.0))
-        params = {"target_size": 1.0, "growth_rate": 1.2, "inflation_layers": 28,
-                  "method": "auto", "bl_first_height": 0.001, "bl_growth": 1.15,
-                  "bl_walls": ["w1"]}
-        out = mesh_loop._default_generate(cfg, params)
+        with tempfile.TemporaryDirectory() as td:
+            cfg = types.SimpleNamespace(
+                name="case1", dimension="3d", output_dir=td,
+                geometry=types.SimpleNamespace(file="C:/g/a.scdoc", units="mm"),
+                mesh=types.SimpleNamespace(target_size=1.0))
+            params = {"target_size": 1.0, "growth_rate": 1.2, "inflation_layers": 28,
+                      "method": "auto", "bl_first_height": 0.001, "bl_growth": 1.15,
+                      "bl_walls": ["w1"]}
+            out = mesh_loop._default_generate(cfg, params)
+            expected = (Path(td) / "mesh" / "case1" / "case1.msh.h5").resolve()
+            assert Path(out).resolve() == expected, out
+            assert Path(out).is_file(), out
+            assert Path(out).resolve().is_relative_to(Path(td).resolve())
     finally:
         fluent_mesh.mesh_geometry = original
     assert out.endswith(".msh.h5"), out
@@ -173,6 +179,7 @@ def test_default_evaluate_never_concatenates_a_Path_and_a_str():
 
 
 def test_a_mesher_failure_is_reported_as_generate_failed_not_unverified():
+    import tempfile
     import types
 
     from cfdautopipe import fluent_mesh
@@ -181,20 +188,21 @@ def test_a_mesher_failure_is_reported_as_generate_failed_not_unverified():
     original = fluent_mesh.mesh_geometry
     fluent_mesh.mesh_geometry = lambda *a, **k: {"success": False, "message": "license"}
     try:
-        cfg = types.SimpleNamespace(name="c", dimension="3d", output_dir="out",
-                                    geometry=types.SimpleNamespace(file="x.scdoc", units="mm"),
-                                    mesh=types.SimpleNamespace(target_size=1.0))
-        try:
-            mesh_loop._default_generate(cfg, {"target_size": 1.0})
-        except RuntimeError as exc:
-            assert "license" in str(exc), exc
-        else:
-            raise AssertionError("a failed mesher must raise")
-        res = mesh_loop.run_mesh_loop(
-            cfg, ["origin-airfoil_upper"], max_rounds=1,
-            params={"target_size": 1.0},
-            generate=lambda p: (_ for _ in ()).throw(RuntimeError("license")))
-        assert res["status"] == "generate_failed", res
+        with tempfile.TemporaryDirectory() as td:
+            cfg = types.SimpleNamespace(name="c", dimension="3d", output_dir=td,
+                                        geometry=types.SimpleNamespace(file="x.scdoc", units="mm"),
+                                        mesh=types.SimpleNamespace(target_size=1.0))
+            try:
+                mesh_loop._default_generate(cfg, {"target_size": 1.0})
+            except RuntimeError as exc:
+                assert "license" in str(exc), exc
+            else:
+                raise AssertionError("a failed mesher must raise")
+            res = mesh_loop.run_mesh_loop(
+                cfg, ["origin-airfoil_upper"], max_rounds=1,
+                params={"target_size": 1.0},
+                generate=lambda p: (_ for _ in ()).throw(RuntimeError("license")))
+            assert res["status"] == "generate_failed", res
     finally:
         fluent_mesh.mesh_geometry = original
 

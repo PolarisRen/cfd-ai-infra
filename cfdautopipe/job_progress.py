@@ -206,7 +206,9 @@ def sanitize_text(value: Any, *, max_len: int = 600) -> str:
 
 
 def _jsonable(value: Any, depth: int = 0) -> Any:
-    if depth > 8:
+    # Deep enough for job -> metrics -> field_slices -> slices -> variables ->
+    # per-variable png metadata (bounded depth; still guards pathological data).
+    if depth > 12:
         return None
     if value is None or isinstance(value, (str, bool, int)):
         return value
@@ -399,6 +401,227 @@ def _normalize_case_summaries(raw: Any) -> List[Dict[str, Any]]:
     return out
 
 
+def infer_job_solver(source: Optional[Mapping[str, Any]] = None) -> str:
+    """Classify a job as ``starccm`` or ``fluent`` from explicit/derived metadata.
+
+    Additive read-only classification: an explicit ``solver`` wins when it names
+    STAR-CCM+; otherwise owner_label / study_id / case fields are checked for
+    ``starccm`` / ``star-ccm``.  Legacy jobs without any marker default to
+    ``fluent`` so old API consumers keep working.
+    """
+    src = source if isinstance(source, Mapping) else {}
+    pieces = [src.get("solver"), src.get("owner_label"), src.get("study_id"),
+              src.get("case_id"), src.get("case_label")]
+    hay = " ".join("" if v is None else str(v) for v in pieces).lower()
+    hay = hay.replace("_", "-").replace(" ", "")
+    if "starccm" in hay or "star-ccm" in hay:
+        return "starccm"
+    return "fluent"
+
+
+_TITLE_STUDY_MAP: Dict[str, Dict[str, str]] = {
+    "bull2013_bfs_2d": {
+        "zh": "二维后台阶分离流（Re=132,000）",
+        "en": "2D backward-facing step separation flow (Re=132,000)",
+    },
+    "rae2822_2d": {
+        "zh": "RAE2822 二维跨音速翼型",
+        "en": "RAE2822 2D transonic airfoil",
+    },
+    "naca0012_2d": {
+        "zh": "NACA 0012 二维翼型 SST",
+        "en": "NACA 0012 2D airfoil SST",
+    },
+    "starccm_sphere_3d": {
+        "zh": "三维球体外流",
+        "en": "3D sphere external flow",
+    },
+    "starccm_cylinder_3d": {
+        "zh": "三维圆柱外流",
+        "en": "3D cylinder external flow",
+    },
+}
+
+
+def _title_clean(value: Any) -> str:
+    if value is None:
+        return ""
+    s = str(value).replace("\r", " ").replace("\n", " ")
+    return re.sub(r"\s+", " ", s).strip()[:300]
+
+
+def _title_dedupe(value: Any) -> str:
+    """Clean whitespace and collapse adjacent duplicate title segments."""
+    s = _title_clean(value)
+    if not s:
+        return ""
+    parts = [p.strip() for p in re.split(r"\s*(?:·|—|\||\s-\s)\s*", s) if p.strip()]
+    out: List[str] = []
+    for p in parts:
+        if out and out[-1].casefold() == p.casefold():
+            continue
+        out.append(p)
+    return " · ".join(out) if out else s
+
+
+def _title_problem(study_id: Any, fallback: Any) -> Dict[str, str]:
+    sid = _title_clean(study_id).lower()
+    if sid in _TITLE_STUDY_MAP:
+        return dict(_TITLE_STUDY_MAP[sid])
+    if sid.startswith("cylinder2d_re100"):
+        return {"zh": "二维圆柱绕流 Re=100", "en": "2D cylinder flow Re=100"}
+    for key, val in _TITLE_STUDY_MAP.items():
+        if sid.startswith(key):
+            return dict(val)
+    fb = _title_dedupe(fallback)
+    return {"zh": fb, "en": fb}
+
+
+def _title_iter_text(job: Mapping[str, Any]) -> str:
+    n = _opt_int(job.get("iterations_completed"))
+    if n is None:
+        n = _opt_int(job.get("iterations_budget"))
+    if n is None:
+        prog = job.get("progress")
+        if isinstance(prog, Mapping):
+            n = _opt_int(prog.get("target"))
+    return (str(n) + " iter") if n is not None and n > 0 else ""
+
+
+def _title_detail(job: Mapping[str, Any]) -> str:
+    sid = _title_clean(job.get("study_id")).lower()
+    title = _title_clean(job.get("study_title"))
+    case_label = _title_clean(job.get("case_label"))
+    case_id = _title_clean(job.get("case_id"))
+    name = _title_clean(job.get("name"))
+    hay = " ".join([title, case_label, case_id, name]).lower()
+    iter_text = _title_iter_text(job)
+
+    if sid.startswith("bull2013_bfs_2d"):
+        run = ""
+        m = re.search(r"\(([^()]+)\)\s*$", title)
+        if m:
+            run = _title_clean(m.group(1))
+        if not run:
+            for src in (case_label, case_id):
+                low = src.lower()
+                if low.startswith("bull2013_bfs_2d_"):
+                    tail = src[len("bull2013_bfs_2d_"):]
+                    tail = re.sub(r"_(?:kepsilon|k-epsilon|swf|komega|k-omega|sa)(?:_.*)?$", "", tail, flags=re.I)
+                    run = tail.strip("_")
+                    if run:
+                        break
+        model = ""
+        if "k-epsilon" in hay or "kepsilon" in hay or "k epsilon" in hay:
+            model = ("standard k-epsilon + SWF"
+                     if ("swf" in hay or "wall function" in hay or "wall-function" in hay)
+                     else "standard k-epsilon")
+        elif "k-omega" in hay or "komega" in hay or "k omega" in hay:
+            model = "SST k-omega" if "sst" in hay else "k-omega"
+        elif re.search(r"(?:^|[_\s-])sa(?:[_\s-]|$)", hay):
+            model = "SA"
+        parts = [p for p in (run, model, iter_text) if p]
+        if parts:
+            return " · ".join(parts)
+
+    if sid.startswith("rae2822_2d"):
+        parts: List[str] = []
+        m = re.search(r"\bcase\s*([0-9]+)\b", hay, re.I)
+        if m:
+            parts.append("Case " + m.group(1))
+        m = re.search(r"\bm\s*=\s*([0-9.]+)", hay, re.I)
+        if m:
+            parts.append("M=" + m.group(1))
+        m = re.search(r"(?:α|alpha)\s*=\s*([0-9.]+)\s*(?:°|deg)?", hay, re.I)
+        if m:
+            parts.append("α=" + m.group(1) + "°")
+        if iter_text:
+            parts.append(iter_text)
+        if parts:
+            return " · ".join(parts)
+
+    if sid.startswith("naca0012_2d"):
+        parts = []
+        m = re.search(r"(?:α|alpha)\s*=\s*([0-9.]+)\s*(?:°|deg)?", hay, re.I)
+        if m:
+            parts.append("α=" + m.group(1) + "°")
+        if "sst" in hay:
+            parts.append("SST k-ω" if ("k-ω" in hay or "k-omega" in hay or "komega" in hay) else "SST")
+        run = ""
+        for src in (case_label, case_id):
+            low = src.lower()
+            if low.startswith("naca0012_2d_sst_"):
+                run = src[len("naca0012_2d_sst_"):]
+                break
+        if run:
+            parts.append(run)
+        if iter_text:
+            parts.append(iter_text)
+        if parts:
+            return " · ".join(parts)
+
+    if sid.startswith("cylinder2d_re100"):
+        run = ""
+        for src in (case_label, case_id):
+            low = src.lower()
+            if low.startswith("cylinder2d_re100_"):
+                run = src[len("cylinder2d_re100_"):]
+                break
+        parts = [p for p in (run, iter_text) if p]
+        if parts:
+            return " · ".join(parts)
+
+    if sid.startswith("starccm_sphere_3d") or sid.startswith("starccm_cylinder_3d"):
+        run = case_label or case_id or name
+        if run.lower() in (sid, title.lower()):
+            run = ""
+        parts = [p for p in (run, iter_text) if p]
+        if parts:
+            return " · ".join(parts)
+
+    # Unknown project: clean run label/case label plus real iteration count if present.
+    run = ""
+    for src in (case_label, case_id, name):
+        if src and src.lower() not in (sid, title.lower()):
+            run = src
+            break
+    parts = [p for p in (run, iter_text) if p]
+    return " · ".join(parts)
+
+
+def build_job_title_parts(job: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+    """Return structured title parts: localized physical problem, project id, detail."""
+    src = job if isinstance(job, Mapping) else {}
+    study_id = _title_clean(src.get("study_id") or src.get("case_id") or src.get("job_id"))
+    fallback = _title_clean(src.get("study_title") or src.get("name") or src.get("case_label")
+                            or src.get("case_id") or study_id)
+    problem = _title_problem(study_id, fallback)
+    project = study_id or _title_clean(src.get("case_id") or src.get("job_id"))
+    detail = _title_detail(src)
+    return {"problem": problem, "project": project, "detail": detail}
+
+
+def job_display_title(parts: Optional[Mapping[str, Any]], lang: str = "zh") -> str:
+    """Join title parts as ``problem · project · detail`` with duplicate segments removed."""
+    p = parts if isinstance(parts, Mapping) else {}
+    prob = p.get("problem")
+    key = "en" if str(lang).lower().startswith("en") else "zh"
+    if isinstance(prob, Mapping):
+        first = _title_clean(prob.get(key) or prob.get("zh") or prob.get("en") or "")
+    else:
+        first = _title_clean(prob)
+    project = _title_clean(p.get("project"))
+    detail = _title_clean(p.get("detail"))
+    out: List[str] = []
+    for seg in (first, project, detail):
+        if not seg:
+            continue
+        if any(x.casefold() == seg.casefold() for x in out):
+            continue
+        out.append(seg)
+    return " · ".join(out)
+
+
 def _normalize_job_meta(raw: Mapping[str, Any], *, job_id: str, created_at: str,
                         clock: Optional[Callable[[], Any]] = None) -> Dict[str, Any]:
     route = str(raw.get("route") or "B").upper()
@@ -428,6 +651,7 @@ def _normalize_job_meta(raw: Mapping[str, Any], *, job_id: str, created_at: str,
         "case_total": _opt_int(raw.get("case_total")),
         "mesh": _norm_mesh(raw.get("mesh")),
         "owner_label": sanitize_text(raw.get("owner_label") or "", max_len=160) or None,
+        "solver": infer_job_solver(raw),
         "created_at": str(raw.get("created_at") or created_at),
         "approval": _normalize_approval(raw.get("approval")),
         "budget_summary": _jsonable(raw.get("budget_summary")) if isinstance(raw.get("budget_summary"), Mapping) else {},
@@ -675,6 +899,20 @@ class ProgressWriter:
         if iteration is not None:
             payload["iteration"] = _opt_int(iteration)
         return self._emit("sample_batch", payload, ts=ts)
+
+    def field_slices(self, payload: Optional[Mapping[str, Any]] = None,
+                     *, ts: Any = None) -> Optional[Dict[str, Any]]:
+        """Publish the bounded latest field-slice summary (metadata + PNG refs).
+
+        Numeric grids stay in the run's ``*_field_slices.json`` artifact; this
+        event only carries the whitelisted, size-bounded summary so the 16 KB
+        progress line limit is never approached.  Invalid/empty payloads emit
+        nothing (no fabricated fields).
+        """
+        cleaned = _clean_slice_summary(payload)
+        if not cleaned:
+            return None
+        return self._emit("field_slices", {"field_slices": cleaned}, ts=ts)
 
     def warning(self, code: str, message: str, *, severity: str = "warning",
                 stage: Optional[str] = None, ts: Any = None) -> Optional[Dict[str, Any]]:
@@ -974,6 +1212,256 @@ def _clean_field_payload(raw: Any) -> Dict[str, Any]:
     src = sanitize_text(raw.get("sampling_source") or "", max_len=120)
     if src:
         out["sampling_source"] = src
+    return out
+
+
+_SLICE_STATUSES = ("sampled", "partial", "unavailable", "disabled", "not_sampled")
+_SLICE_PNG_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.png$")
+_SLICE_PNG_URL_RE = re.compile(r"^/api/jobs/[A-Za-z0-9][A-Za-z0-9_.-]{0,79}/field_slices/[A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.png$")
+
+
+def _clean_slice_png(raw: Any) -> Optional[Dict[str, Any]]:
+    """Whitelist one PNG reference (relative artifact file and/or loopback API URL)."""
+    if not isinstance(raw, Mapping):
+        return None
+    out: Dict[str, Any] = {}
+    rel = raw.get("file")
+    if isinstance(rel, str) and len(rel) <= 200 and "/" in rel and ".." not in rel \
+            and "\\" not in rel:
+        base = rel.rsplit("/", 1)[-1]
+        if _SLICE_PNG_NAME_RE.match(base) and rel.startswith("field_slices/"):
+            out["file"] = sanitize_text(rel, max_len=200)
+    url = raw.get("url")
+    if isinstance(url, str) and _SLICE_PNG_URL_RE.match(url):
+        out["url"] = url[:260]
+    sha = raw.get("sha256")
+    if isinstance(sha, str) and re.fullmatch(r"[A-Fa-f0-9]{64}", sha):
+        out["sha256"] = sha
+    nb = _opt_int(raw.get("bytes"))
+    if nb is not None and 0 <= nb <= 8 * 1024 * 1024:
+        out["bytes"] = nb
+    return out or None
+
+
+def _clean_slice_bounds(raw: Any) -> Optional[Dict[str, List[float]]]:
+    if not isinstance(raw, Mapping):
+        return None
+    out: Dict[str, List[float]] = {}
+    for axis in ("x", "y", "z", "u", "v"):
+        pair = raw.get(axis)
+        if isinstance(pair, (list, tuple)) and len(pair) == 2:
+            lo, hi = _finite(pair[0]), _finite(pair[1])
+            if lo is not None and hi is not None and lo <= hi:
+                out[axis] = [lo, hi]
+    return out or None
+
+
+def _clean_slice_summary(raw: Any) -> Dict[str, Any]:
+    """Whitelist/bound one field-slices summary (metadata + stats + PNG refs only).
+
+    Numeric grids are deliberately NOT accepted here; they belong to the
+    ``*_field_slices.json`` artifact.  Missing/garbled payloads return ``{}``
+    so a forged/incomplete event can never claim sampled fields.
+    """
+    if not isinstance(raw, Mapping):
+        return {}
+    out: Dict[str, Any] = {}
+    status = str(raw.get("status") or "")
+    if status in _SLICE_STATUSES:
+        out["status"] = status
+    for key in ("available", "enabled", "supported"):
+        if isinstance(raw.get(key), bool):
+            out[key] = raw[key]
+    for key, max_len in (("schema", 80), ("dimension", 8), ("policy", 60),
+                         ("driver", 40),
+                         ("center_source", 40), ("surface_unit", 20),
+                         ("sampled_at", 40), ("sampling_source", 120),
+                         ("reason", 240), ("config_error", 240)):
+        if isinstance(raw.get(key), str) and raw[key].strip():
+            out[key] = sanitize_text(raw[key], max_len=max_len)
+    dim = raw.get("dimension")
+    if isinstance(dim, str) and dim.strip().lower() in ("2d", "3d"):
+        out["dimension"] = dim.strip().lower()
+    for key in ("step", "iteration", "max_grid", "sample_count"):
+        iv = _opt_int(raw.get(key))
+        if iv is not None and 0 <= iv <= 100000000:
+            out[key] = iv
+    ts = _finite(raw.get("time_s"))
+    if ts is not None:
+        out["time_s"] = ts
+    center = raw.get("center")
+    if isinstance(center, (list, tuple)) and len(center) == 3:
+        cs = [_finite(c) for c in center]
+        if all(c is not None for c in cs):
+            out["center"] = [float(c) for c in cs]  # type: ignore[arg-type]
+    bounds = _clean_slice_bounds(raw.get("bounds"))
+    if bounds:
+        out["bounds"] = bounds
+    vars_in = raw.get("variables")
+    if isinstance(vars_in, (list, tuple)):
+        vs = [sanitize_text(v, max_len=80) for v in list(vars_in)[:24] if isinstance(v, str)]
+        vs = [v for v in vs if v]
+        if vs:
+            out["variables"] = vs
+    units_in = raw.get("units")
+    if isinstance(units_in, Mapping):
+        us: Dict[str, str] = {}
+        for k, v in list(units_in.items())[:24]:
+            ks = sanitize_text(k, max_len=80) if isinstance(k, str) else ""
+            vs_u = sanitize_text(v, max_len=30) if isinstance(v, str) else ""
+            if ks and vs_u:
+                us[ks] = vs_u
+        if us:
+            out["units"] = us
+    art = raw.get("artifact")
+    if isinstance(art, Mapping):
+        aout: Dict[str, Any] = {}
+        fn = art.get("file")
+        if isinstance(fn, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.json", fn):
+            aout["file"] = fn
+        sha = art.get("sha256")
+        if isinstance(sha, str) and re.fullmatch(r"[A-Fa-f0-9]{64}", sha):
+            aout["sha256"] = sha
+        nb = _opt_int(art.get("bytes"))
+        if nb is not None and 0 <= nb <= 128 * 1024 * 1024:
+            aout["bytes"] = nb
+        if aout:
+            out["artifact"] = aout
+    slices_in = raw.get("slices")
+    if isinstance(slices_in, (list, tuple)):
+        slices: List[Dict[str, Any]] = []
+        for sl in list(slices_in)[:12]:
+            if not isinstance(sl, Mapping):
+                continue
+            item: Dict[str, Any] = {}
+            sid = sl.get("id")
+            if isinstance(sid, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,39}", sid):
+                item["id"] = sid
+            else:
+                continue
+            axis = sl.get("axis")
+            if axis in ("x", "y", "z"):
+                item["axis"] = axis
+            if sl.get("plane") in ("xy", "yz", "zx"):
+                item["plane"] = sl.get("plane")
+            normal = sl.get("normal")
+            if isinstance(normal, (list, tuple)) and len(normal) == 3:
+                ns = [_finite(x) for x in normal]
+                if all(x is not None for x in ns):
+                    item["normal"] = [float(x) for x in ns]  # type: ignore[arg-type]
+            pos = _finite(sl.get("position"))
+            if pos is not None:
+                item["position"] = pos
+            item["unit"] = sanitize_text(sl.get("unit") or "m", max_len=20) or "m"
+            st = str(sl.get("status") or "")
+            item["status"] = st if st in ("ok", "partial", "unavailable") else "unavailable"
+            axes = sl.get("axes")
+            if isinstance(axes, Mapping):
+                ax_out = {k: axes.get(k) for k in ("u", "v", "normal")
+                          if axes.get(k) in ("x", "y", "z")}
+                if len(ax_out) == 3:
+                    item["axes"] = ax_out
+            if sl.get("reason"):
+                item["reason"] = sanitize_text(sl.get("reason"), max_len=300)
+            sb = sl.get("bounds")
+            if isinstance(sb, Mapping):
+                ub = _clean_slice_bounds(sb)
+                if ub:
+                    item["bounds"] = ub
+            for key in ("nx", "ny", "sample_count", "binned_count"):
+                iv = _opt_int(sl.get(key))
+                if iv is not None and 0 <= iv <= 10000000:
+                    item[key] = iv
+            vars_map = sl.get("variables")
+            if isinstance(vars_map, Mapping):
+                vout: Dict[str, Any] = {}
+                for vname, vinfo in list(vars_map.items())[:8]:
+                    if not isinstance(vname, str) or not isinstance(vinfo, Mapping):
+                        continue
+                    vn = sanitize_text(vname, max_len=80)
+                    if not vn:
+                        continue
+                    ve: Dict[str, Any] = {}
+                    if isinstance(vinfo.get("unit"), str):
+                        ve["unit"] = sanitize_text(vinfo.get("unit"), max_len=30) or None
+                    if isinstance(vinfo.get("available"), bool):
+                        ve["available"] = vinfo["available"]
+                    for key in ("min", "max", "mean"):
+                        fv = _finite(vinfo.get(key))
+                        if fv is not None:
+                            ve[key] = fv
+                    for key in ("sample_count", "binned_count"):
+                        iv = _opt_int(vinfo.get(key))
+                        if iv is not None and 0 <= iv <= 100000000:
+                            ve[key] = iv
+                    png = _clean_slice_png(vinfo.get("png"))
+                    if png is not None:
+                        ve["png"] = png
+                    for key in ("reason", "png_reason"):
+                        if vinfo.get(key):
+                            ve[key] = sanitize_text(vinfo.get(key), max_len=240)
+                    if ve:
+                        vout[vn] = ve
+                if vout:
+                    item["variables"] = vout
+            pngs_in = sl.get("pngs")
+            if isinstance(pngs_in, Mapping):
+                pout: Dict[str, Any] = {}
+                for vname, pref in list(pngs_in.items())[:8]:
+                    if not isinstance(vname, str):
+                        continue
+                    vn = sanitize_text(vname, max_len=80)
+                    pr = _clean_slice_png(pref)
+                    if vn and pr is not None:
+                        pout[vn] = pr
+                if pout:
+                    item["pngs"] = pout
+            slices.append(item)
+        for item in slices:
+            has_var = any(isinstance(v, Mapping) and v.get("available") is True
+                          for v in (item.get("variables") or {}).values())
+            if item.get("status") in ("ok", "partial") and not has_var:
+                item["status"] = "unavailable"
+                item["reason"] = str(item.get("reason") or "no sampled variable data")[:300]
+        if slices:
+            out["slices"] = slices
+    errs_in = raw.get("errors")
+    if isinstance(errs_in, (list, tuple)):
+        errs: List[Dict[str, Any]] = []
+        for e in list(errs_in)[:12]:
+            if not isinstance(e, Mapping):
+                continue
+            msg = sanitize_text(e.get("error") or e.get("message") or "", max_len=300)
+            if not msg:
+                continue
+            ent: Dict[str, Any] = {"error": msg}
+            for key in ("stage", "slice", "variable"):
+                sv = sanitize_text(e.get(key) or "", max_len=60)
+                if sv:
+                    ent[key] = sv
+            errs.append(ent)
+        if errs:
+            out["errors"] = errs
+    # A summary without any ok/partial slice carrying an available variable can
+    # only be an explicit unavailable/disabled marker; never promote it.
+    if out.get("status") in ("sampled", "partial"):
+        has_sampled = any(
+            isinstance(item, Mapping) and item.get("status") in ("ok", "partial")
+            and any(isinstance(v, Mapping) and v.get("available") is True
+                    for v in (item.get("variables") or {}).values())
+            for item in (out.get("slices") or [])
+        )
+        if not has_sampled:
+            out["status"] = "unavailable"
+            out["available"] = False
+        else:
+            out["available"] = True
+    if out.get("status") in ("disabled", "unavailable", "not_sampled"):
+        out["available"] = False
+    # UI contract: slices is always a list for explicit terminal markers too.
+    if out.get("status") in ("unavailable", "disabled", "not_sampled") or "slices" in raw:
+        if not isinstance(out.get("slices"), list):
+            out["slices"] = []
     return out
 
 
@@ -1606,6 +2094,8 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
     field_source: Optional[str] = None
     field_sampling_source: Optional[str] = None
     field_sample_count = 0
+    field_slices_latest: Optional[Dict[str, Any]] = None
+    field_slices_updated: Optional[str] = None
     events = list(events_result.get("events") or [])
     case_progress_override = meta.get("study_progress")
     iterations_completed = _opt_int(meta.get("iterations_completed"))
@@ -1876,6 +2366,14 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
                 "truncated": bool(raw_lt.get("truncated")),
                 "total_returned": len(clean_lt),
             }
+            continue
+        if ev_type == "field_slices":
+            cleaned_slices = _clean_slice_summary(ev.get("field_slices"))
+            if cleaned_slices and (cleaned_slices.get("slices")
+                                   or cleaned_slices.get("status")
+                                   in ("unavailable", "disabled", "not_sampled")):
+                field_slices_latest = cleaned_slices
+                field_slices_updated = ts
             continue
         if ev_type == "heartbeat":
             last_hb = ts
@@ -2170,6 +2668,26 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
     if not field_series:
         fields_metric["reason"] = ("only_field_sample_errors" if field_errors
                                    else "no_field_samples")
+    if field_slices_latest is not None:
+        field_slices_metric: Dict[str, Any] = dict(field_slices_latest)
+        # UI contract: metrics.field_slices.slices is always a list, including
+        # explicit not_sampled/disabled/unavailable markers with zero slices.
+        if not isinstance(field_slices_metric.get("slices"), list):
+            field_slices_metric["slices"] = []
+        field_slices_metric["available"] = any(
+            isinstance(s, Mapping) and s.get("status") in ("ok", "partial")
+            and any(isinstance(v, Mapping) and v.get("available") is True
+                    for v in (s.get("variables") or {}).values())
+            for s in (field_slices_metric.get("slices") or [])
+        )
+        field_slices_metric["updated_at"] = field_slices_updated
+    else:
+        # Old/legacy jobs and runs without slice sampling are never fabricated
+        # into having a field; they carry an explicit not-sampled marker.
+        field_slices_metric = {
+            "available": False, "status": "not_sampled", "slices": [],
+            "reason": "no_field_slices_event", "updated_at": None,
+        }
 
     # Report/postprocess independent defaults.
     if meta.get("report_requested") and report.get("status") == "not_requested":
@@ -2292,6 +2810,7 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
         "study_id": sanitize_text(meta.get("study_id") or job_id, max_len=160),
         "study_title": sanitize_text(meta.get("study_title") or job_id, max_len=300),
         "route": str(meta.get("route") or "B"),
+        "solver": infer_job_solver(meta),
         "goal_summary": goal_summary,
         "owner_label": meta.get("owner_label"),
         "case_id": sanitize_text(meta.get("case_id") or job_id, max_len=160),
@@ -2326,7 +2845,8 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
         "plan": plan,
         "stages": stages,
         "metrics": {"residuals": residual_metric, "forces": forces_metric,
-                    "moments": moments_metric, "fields": fields_metric},
+                    "moments": moments_metric, "fields": fields_metric,
+                    "field_slices": field_slices_metric},
         "log_tail": log_tail,
         "warnings": warnings,
         "artifacts": artifacts,
@@ -2340,6 +2860,10 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
         "bad_lines": int(events_result.get("bad_lines") or 0),
         "events_truncated": bool(events_result.get("truncated", False)),
     }
+    title_parts = build_job_title_parts(job)
+    job["title_parts"] = title_parts
+    job["display_title"] = job_display_title(title_parts, "zh")
+    job["display_title_en"] = job_display_title(title_parts, "en")
     # Fail-closed final gate: never let a raw/forged grade bypass evidence rules.
     if status in ("failed", "cancelled"):
         job["outcome"]["grade"] = "none"
@@ -2355,7 +2879,8 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
 
 
 SUMMARY_KEYS = (
-    "job_id", "study_id", "study_title", "route", "goal_summary", "owner_label",
+    "job_id", "study_id", "study_title", "route", "solver", "title_parts", "display_title",
+    "display_title_en", "goal_summary", "owner_label",
     "case_id", "case_label", "case_index", "case_total", "status", "display_state",
     "stage", "outcome", "progress", "heartbeat", "started_at", "updated_at",
     "finished_at", "elapsed_s", "mesh", "warnings_count", "error", "cleanup",
@@ -2373,6 +2898,9 @@ def job_summary_from_detail(detail: Mapping[str, Any]) -> Dict[str, Any]:
 def _empty_error_summary(job_id: str, read_error: str) -> Dict[str, Any]:
     return {
         "job_id": job_id, "study_id": job_id, "study_title": job_id, "route": "B",
+        "solver": "fluent",
+        "title_parts": build_job_title_parts({"job_id": job_id, "study_id": job_id, "study_title": job_id}),
+        "display_title": job_id, "display_title_en": job_id,
         "goal_summary": None, "owner_label": None, "case_id": job_id, "case_label": None,
         "case_index": 1, "case_total": 1, "status": "unknown", "display_state": "unknown",
         "stage": None,
@@ -2970,6 +3498,10 @@ def _reconstruct_job(run_dir: Path, route_root: Path, data_root: Path, *,
         "case_label": sanitize_text(trial_id, max_len=240),
         "case_index": 1, "case_total": 1,
         "mesh": mesh, "owner_label": None,
+        "solver": infer_job_solver({"solver": result_raw.get("solver") or snapshot_raw.get("solver"),
+                                    "study_id": study_id,
+                                    "case_id": str(snap_case.get("case_id") or trial_id),
+                                    "case_label": trial_id}),
         "created_at": started_at or (datetime.fromtimestamp(run_dir.stat().st_mtime, tz=timezone.utc).isoformat(timespec="seconds")),
         "approval": {"required": False, "approved_at": None, "approved_by": None, "approval_ref": None},
         "budget_summary": plan["budget"],
@@ -3517,5 +4049,5 @@ __all__ = [
     "validate_job_id", "new_job_id", "resolve_store_dir", "default_stale_after_s",
     "atomic_write_json", "sanitize_text", "sanitize_log_lines", "tail_log_file",
     "read_progress_events", "project_job_detail", "job_summary_from_detail",
-    "list_jobs", "get_job",
+    "list_jobs", "get_job", "infer_job_solver", "build_job_title_parts", "job_display_title",
 ]

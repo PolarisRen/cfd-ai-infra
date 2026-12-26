@@ -8,20 +8,43 @@ Run: python tests/test_demo.py
 """
 import os
 import sys
+import tempfile
 import time
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from cfdautopipe import config as app_config
 from cfdautopipe import demo, service
 
 
+def _isolated_demo():
+    """Temporary output dir for the bundled demo; never touch repo output/."""
+    td = tempfile.TemporaryDirectory()
+    out_dir = Path(td.name) / "output" / "platform_naca"
+    real_load_sim = app_config.load_sim
+
+    def isolated_load_sim(path):
+        cfg = real_load_sim(path)
+        cfg.output_dir = str(out_dir)
+        return cfg
+
+    return td, out_dir, mock.patch.object(
+        app_config, "load_sim", side_effect=isolated_load_sim)
+
+
 def test_demo_offline_generates_artifacts():
-    rep = demo.run_demo(offline=True)
-    assert rep["success"] and rep["offline"]
-    names = [Path(f).name for f in rep["files"]]
-    assert "env_snapshot.json" in names
-    assert any(n.endswith(".jou") for n in names)
+    td, out_dir, load_patch = _isolated_demo()
+    with td, load_patch:
+        rep = demo.run_demo(offline=True)
+        assert rep["success"] and rep["offline"]
+        files = [Path(f).resolve() for f in rep["files"]]
+        assert files and all(f.is_relative_to(out_dir.resolve()) for f in files), files
+        names = [f.name for f in files]
+        assert "env_snapshot.json" in names
+        assert any(n.endswith(".jou") for n in names)
+        assert (out_dir / "env_snapshot.json").is_file()
 
 
 def test_demo_online_calls_execute():
@@ -35,8 +58,10 @@ def test_demo_online_calls_execute():
         return {"success": True, "message": "fake solve", "files": ["out.dat"]}
 
     service.execute = fake_execute
+    td, out_dir, load_patch = _isolated_demo()
     try:
-        rep = demo.run_demo(offline=False)
+        with td, load_patch:
+            rep = demo.run_demo(offline=False, approve=True, approved_by="test")
     finally:
         service.execute = orig
     assert calls, "demo 未调用 service.execute（非离线路径没有真跑）"
@@ -44,6 +69,8 @@ def test_demo_online_calls_execute():
     # offline artifacts are merged in front of the solve outputs
     assert rep["files"][-1] == "out.dat"
     assert any(str(f).endswith(".jou") for f in rep["files"])
+    assert all(Path(f).resolve().is_relative_to(out_dir.resolve())
+               for f in rep["files"] if str(f) != "out.dat")
 
 
 def test_demo_iterations_override():
@@ -55,8 +82,11 @@ def test_demo_iterations_override():
         return {"success": True, "message": "", "files": []}
 
     service.execute = fake_execute
+    td, _out_dir, load_patch = _isolated_demo()
     try:
-        demo.run_demo(offline=False, iterations=7)
+        with td, load_patch:
+            demo.run_demo(offline=False, iterations=7,
+                          approve=True, approved_by="test")
     finally:
         service.execute = orig
     assert seen["iters"] == 7
@@ -68,7 +98,10 @@ def test_demo_real_slow():
         print("slow demo test skipped (set CFDAUTOPIPE_SLOW=1 to run)")
         return
     t0 = time.time()
-    rep = demo.run_demo(offline=False, iterations=10)
+    td, _out_dir, load_patch = _isolated_demo()
+    with td, load_patch:
+        rep = demo.run_demo(offline=False, iterations=10,
+                            approve=True, approved_by="test")
     dt = time.time() - t0
     print(f"real demo: success={rep.get('success')} in {dt:.0f}s")
     assert rep.get("success"), rep.get("message")

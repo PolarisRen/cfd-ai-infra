@@ -26,6 +26,7 @@ workspace / centralized data root.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -729,6 +730,7 @@ class GenericRunProgress:
                 ok = m.get("success") is True
                 self._sync_force_history(ts=now, force=True)
                 self._sync_field_history(ts=now, force=True)
+                self._publish_field_slices(m, ts=now)
                 if self._stage is not None:
                     if ok:
                         self._close_stage("done", "run finished")
@@ -792,3 +794,25 @@ class GenericRunProgress:
                                elapsed_s=elapsed, finished_at=now, ts=now)
         except Exception as exc:  # noqa: BLE001
             logger.info("job_progress finalize skipped: %s: %s", type(exc).__name__, exc)
+
+    def _publish_field_slices(self, result: Any = None, *, ts: Optional[str] = None) -> None:
+        """Copy rendered slice PNGs into the job store and publish the summary.
+
+        Only bounded metadata/stats travel in the progress event; the numeric
+        grids stay in the run's ``*_field_slices.json`` artifact.  A PNG URL is
+        added only when the real file was copied and (if recorded) its SHA-256
+        matches.  Failures leave the URL absent; nothing is fabricated.
+        """
+        w = self.writer
+        if w is None or not isinstance(result, Mapping):
+            return
+        summary = result.get("field_slices")
+        if not isinstance(summary, Mapping):
+            return
+        try:
+            from cfdautopipe import field_slices as FS
+
+            out_dir = Path(str(getattr(self._cfg, "output_dir", "") or "")).resolve()
+            FS.publish_slices_to_writer(w, out_dir, summary, ts=ts)
+        except Exception as exc:  # noqa: BLE001 - progress projection is best-effort
+            logger.info("field slices progress publish skipped: %s: %s", type(exc).__name__, exc)

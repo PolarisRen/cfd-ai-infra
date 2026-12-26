@@ -1,0 +1,115 @@
+# STAR-CCM+ 2306 通用驱动示例：外流球体（内置 shape + SST k-omega）
+#
+# 这份 YAML 走「通用 STAR-CCM+ 驱动」：同一个 Python 驱动 + 同一个配置驱动 Java 宏
+# （StarCCMGenericMacro.java / StarCCMGenericReadbackMacro.java）。
+# - 标记：geometry.parametric.starccm_generic（schema: starccm.generic.case.v1）
+# - 物理/边界/预算/参考量复用标准 config 节（dimension/fluid/boundary/solve/results）
+# - STAR 专用设置（输入、网格操作、报告名）放在 starccm_generic 块里
+# - 旧的内置球体专用路径（examples/starccm_sphere_3d.yaml，无该块）保持不变
+#
+# 先 dry-run/preflight 查看计划；真正运行需要用户确认后带审批（approve=True）。
+# 未确认时不会启动 STAR-CCM+。短跑仅工程路径 smoke，非验证级。
+name: starccm_generic_sphere
+solver: starccm
+dimension: 3d
+mesh_mode: manual
+
+geometry:
+  units: m
+  reference_length: 0.2
+  domain_type: with_farfield
+  parametric:
+    starccm_driver: generic
+    starccm_generic:
+      schema: starccm.generic.case.v1
+      project: starccm_generic_sphere_smoke
+      description: "内置球体模板（1.5x0.8x0.8 m 箱减 r=0.1 m 球）经通用宏的工程路径 smoke"
+      input:
+        builtin_shape: sphere_external      # 或 stl: ../path/to/domain.stl
+        # part_name: fluid_domain_v2        # 缺省 = STL 文件名 stem
+      mesh:
+        operations: [resurfacer, trimmer, prism]
+        base_size_m: 0.05
+        prism:
+          layers: 4
+          total_thickness_m: 0.008
+          stretching: 1.2
+      reports:
+        force:
+          - name: SphereForce
+            boundary: sphere_wall
+        coefficient:
+          - name: SphereDragCoefficient
+            boundary: sphere_wall
+            reference_density: 1.18415
+            reference_velocity: 0.5
+            reference_area_m2: 0.031415926535897934
+      output:
+        sim_file: sphere_generic.sim
+
+mesh:
+  method: auto
+  engine: auto
+  level: coarse
+
+fluid:
+  model: pressure-based
+  viscosity_model: k-omega-sst
+  time: steady
+  density: 1.18415
+  viscosity: 1.85508e-5
+  temperature: 298.15
+  operating_pressure: 0.0
+  energy: false
+
+boundary:
+  boundaries:
+    inlet:
+      type: velocity-inlet
+      magnitude: 0.5
+      direction: [1.0, 0.0, 0.0]
+      # SST 入口湍流参数缺省即 0.01 / 10.0；也可在此显式写
+      # turbulence_intensity: 0.01 与 turbulent_viscosity_ratio: 10.0
+    outlet:
+      type: pressure-outlet
+      gauge_pressure: 0.0
+    sphere_wall:
+      type: wall
+    walls_ymin:
+      type: symmetry
+    walls_ymax:
+      type: symmetry
+    walls_zmin:
+      type: symmetry
+    walls_zmax:
+      type: symmetry
+
+solve:
+  max_iterations: 200
+  monitors: [residuals, forces]
+  convergence:
+    chunk_iterations: 25
+    residual_target: 0.0001
+    force_rel_tol: 0.001
+    force_window_chunks: 4
+    max_wall_ms: 240000
+    solver_timeout_s: 300
+    readback_timeout_s: 150
+    realtime: true
+
+results:
+  forces: [sphere_wall]
+  reference:
+    velocity: 0.5
+    density: 1.18415
+    area: 0.031415926535897934
+    length: 0.2
+    lift_axis: y
+    drag_axis: x
+    moment_axis: z
+
+report:
+  auto: false
+  format: md
+
+output_dir: "../projects/starccm_generic_sphere_smoke"
