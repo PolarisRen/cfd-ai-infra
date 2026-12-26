@@ -4,7 +4,7 @@
 
 本目录是公开知识库的入口：**问题库 + 配方/解法库 + 被引用的公开证据**。
 
-当前公开种子：**6 张问题卡、8 张配方卡**；被引用的公开证据文件在 `evidence/`。卡片状态以各自 `catalog.yaml`、校验输出和卡片内容为准：问题卡均为 `draft`，配方卡为 `draft`/`proposed`/`diagnostic_only`，**0 个 `reviewed` / 0 个 `verified`**。
+当前公开种子：**8 张问题卡、10 张配方卡**（共 44 条已核验证据 ID）；被引用的公开证据文件在 `evidence/`。卡片状态以各自 `catalog.yaml`、校验输出和卡片内容为准：问题卡均为 `draft`，配方卡为 `draft`/`proposed`/`diagnostic_only`，**0 个 `reviewed` / 0 个 `verified`**。新增卡片覆盖二维 NACA 0012 高 Re 定常 RANS 基准/诊断流程与三维薄展向圆柱网格质量/Poly-Hexcore Watertight 经验（仅内部网格试作，非验证级）。
 
 > 公开仓库只包含被公开种子卡引用的证据子集；完整内部证据库、PDF/外部全文与未公开材料不在本仓库分发。
 

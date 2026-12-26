@@ -239,6 +239,8 @@ async function run() {
   const copyProbe = await ev(`(() => { const root = document.querySelector('.cfdwb-root'); const t = ((root && root.textContent) || '').replace(/\\s+/g, ' '); return { hasGeneric: /左右均可|left or right/i.test(t), hasOldZh: /右\\s*Alt|右侧\\s*Alt|仅左侧\\s*Alt/.test(t), hasOldEn: /(Right Alt|right Alt|Only right Alt)/i.test(t) }; })()`);
   check('help_copy_uses_generic_alt_not_right_only', !!copyProbe && copyProbe.hasGeneric === true && copyProbe.hasOldZh === false && copyProbe.hasOldEn === false, copyProbe);
   check('panel_overflow_y_auto', !!init && init.overflowY === 'auto', init && init.overflowY);
+  const onbInit = await ev(`(() => { const g = document.querySelector('[data-onb-guide="tasks"]'); const f = g ? g.querySelector('details[data-onb-faq="page"]') : null; return { exists: !!g, text: g ? g.innerText : '', faqOpen: f ? f.open : null }; })()`);
+  check('onboarding_tasks_guide_visible_and_faq_collapsed', onbInit.exists && onbInit.text.indexOf('这页是做什么的') >= 0 && onbInit.text.indexOf('我现在能做什么') >= 0 && onbInit.text.indexOf('哪些结果还不能直接用') >= 0 && onbInit.faqOpen === false, onbInit);
   await shot('01_initial.png');
 
   const hTab = await hover('#cfdwb-tab-tasks');
@@ -450,6 +452,8 @@ async function run() {
   check('artifacts_environment_tab_renders_catalog', assetsInfo.visible && assetsInfo.hasArtifact && assetsInfo.hasMetrics && assetsInfo.hasEnv, assetsInfo);
   const assetsPrivate = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const txt = p ? (p.textContent || '') : ''; const badMarkers = ['qa_private', 'PRIVATE_RECORD_MARKER', 'PRIVATE_TOPIC_MARKER', 'private_value', 'private_value2', 'private_flag', 'private_status']; return { bad: badMarkers.filter(x => txt.indexOf(x) >= 0), hasHiddenPath: txt.indexOf('本地路径已隐藏') >= 0, hasRecorded: txt.indexOf('已记录') >= 0 }; })()`);
   check('overview_artifacts_hide_private_records_and_local_paths', assetsPrivate && assetsPrivate.bad.length === 0 && assetsPrivate.hasHiddenPath && assetsPrivate.hasRecorded, assetsPrivate);
+  const onbAssets = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const g = document.querySelector('[data-onb-guide="assets"]'); const folds = [...p.querySelectorAll('details')]; const plains = [...p.querySelectorAll('.cfdwb-artifact .cfdwb-onb-plain')].map(x => x.textContent.trim()); const envFold = p.querySelector('details[data-onb-fold="env"]'); return { guide: !!g, text: g ? g.textContent : '', allClosed: folds.length > 0 && folds.every(x => !x.open), envClosed: !envFold || !envFold.open, plainsLen: plains.length, plainsOk: plains.length > 0 && plains.every(x => x.length > 8) }; })()`);
+  check('onboarding_assets_guide_and_default_folds', onbAssets.guide && onbAssets.text.indexOf('这页是做什么的') >= 0 && onbAssets.allClosed && onbAssets.envClosed && onbAssets.plainsOk, onbAssets);
   await ev(`(() => { document.getElementById('cfdwb-tab-tasks').click(); return true; })()`);
   await waitFor("!document.getElementById('cfdwb-panel-tasks').hidden");
   await sleep(150);
@@ -471,6 +475,8 @@ async function run() {
   await hover('.cfdwb-brand-name');
   const enFb = await state();
   check('english_fallback_copy', enFb.current === 'fallback:text' && enFb.title.length >= 2 && /CFDAutoPipe/.test(enFb.body), { title: enFb.title, current: enFb.current });
+  const enOnb = await ev(`(() => { const g = document.querySelector('[data-onb-guide="tasks"]'); const f = g ? g.querySelector('details[data-onb-faq="page"]') : null; return { text: g ? g.textContent : '', faqOpen: f ? f.open : null }; })()`);
+  check('english_onboarding_guide_renders', enOnb.text.indexOf('What is this page for?') >= 0 && enOnb.text.indexOf('What can I do now') >= 0 && enOnb.text.indexOf('Which results') >= 0 && enOnb.faqOpen === false, enOnb);
 
 
   // ===== Independent Chinese / English toggle acceptance =====
@@ -680,6 +686,15 @@ async function run() {
     forbid.every(m => storageJson.indexOf(m) < 0) && storageJson.indexOf(':/') < 0 &&
     String(detailEnBody).indexOf('qa_private') < 0 && String(detailEnBody).indexOf('PRIVATE_') < 0;
   check('language_switch_exposes_no_internal_data', storageSafe, { keys: storageKeys, storage, leaks });
+
+  // Each first-level tab shows its own plain-language guide; disclosure FAQs stay collapsed.
+  const onbTabs = [];
+  for (const id of ['tasks', 'archive', 'knowledge', 'maps', 'assets']) {
+    await ev(`(() => { const b = document.getElementById('cfdwb-tab-' + ${JSON.stringify(id)}); if (b) b.click(); return true; })()`); await sleep(90);
+    onbTabs.push(await ev(`(() => { const g = document.querySelector('[data-onb-guide]'); const faq = g ? g.querySelector('details[data-onb-faq="page"]') : null; return { tab: g ? g.getAttribute('data-onb-guide') : '', text: g ? g.textContent : '', faqOpen: faq ? faq.open : null }; })()`));
+  }
+  await ev(`(() => { const b = document.getElementById('cfdwb-tab-tasks'); if (b) b.click(); return true; })()`); await sleep(90);
+  check('onboarding_every_tab_has_guide_and_collapsed_faq', onbTabs.map(x => x.tab).join(',') === 'tasks,archive,knowledge,maps,assets' && onbTabs.every(x => x.text.indexOf('这页是做什么的') >= 0 && x.text.indexOf('我现在能做什么') >= 0 && x.text.indexOf('先看哪几处') >= 0 && x.text.indexOf('什么时候再展开细节') >= 0 && x.text.indexOf('哪些结果还不能直接用') >= 0 && x.faqOpen === false), onbTabs);
 
   // Every API request from the page must be a local GET.
   const badReq = report.apiRequests.filter((r) => r.method !== 'GET' || r.url.indexOf('127.0.0.1:8765/api/') !== 0);

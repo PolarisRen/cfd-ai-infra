@@ -1,0 +1,42 @@
+# presets/incomp_laminar_transient.yaml —— 二维不可压层流瞬态基线
+#
+# 继承：common_numerics.yaml（空间二阶离散/残差目标/结果保存基线）
+# 依据：docs/计算设置_二维圆柱Re100.md §1、§2、§4（2026-12-26 时点的基线；该文档
+#       明确“尚未完成网格无关性和完全周期统计，不是验证通过文档”），以及
+#       examples/cylinder2d_re100.yaml、cfdautopipe/service/solve.py 瞬态 driver。
+#
+# 字段归属：
+# - fluid.model/viscosity_model/time/energy/operating_pressure、solve 的瞬态控制、
+#   PISO、每步内迭代、unsteady-2nd-order 属于本场景；
+# - density / viscosity（Re、介质）属于算例覆盖，不写死在这里；
+# - results.reference / forces / 边界名属于算例（网格相关的 zone 名不能进通用模板）。
+extends: common_numerics.yaml
+
+fluid:
+  model: pressure-based
+  viscosity_model: laminar          # 层流：无湍流模型
+  time: transient
+  energy: false                     # 不可压层流基线不打开能量方程
+  # 外流不可压常用压力基准（配 gauge_pressure=0 的出口）；算例可覆盖
+  operating_pressure: 0.0
+
+solve:
+  # 官方 runner 的瞬态语义（service/solve.py 逐时间步 driver）：
+  # solve.max_iterations = 物理时间步数 N（不是内迭代总数！）；
+  # 每次推进 1 步、每步最多 max_iter_per_time_step 次内迭代。
+  # 600 步 × 0.05 s = 30 s 物理时间是 Re=100 圆柱的起步基线，不是通用常数：
+  # 其他 Re/尺度按脱落周期 T=D/(St·U) 与所需统计窗口覆盖这两项。
+  max_iterations: 600
+  transient_time_step: 0.05
+  # 新场（无 .dat）用 hybrid；从已有 .dat 续算的算例必须覆盖为 auto/none 并给
+  # solve.restart_file（否则会重新初始化并覆盖恢复的流场，见圆柱饱和算例）。
+  initialize: hybrid
+  p_v_coupling: PISO               # 瞬态压力-速度耦合（不要带进稳态 RANS 模板）
+  pyfluent_overrides:
+    # Fluent 二阶时间离散（examples/cylinder2d_re100.yaml 已在用并被测试锁定的路径）
+    "solution.methods.transient_formulation": "unsteady-2nd-order"
+    # 每步内迭代上限：service/solve.py 从同一节点读取；读不到时缺省 20。
+    # 20 是圆柱文档的稳妥初选基线（10 vs 20 的短窗口对比见该文档 §2.3）。
+    "solution.run_calculation.transient_controls.max_iter_per_time_step": 20
+  # solve.convergence.residuals=1e-5 继承自 common_numerics；它是每步内迭代的
+  # 残差目标，瞬态还须看每步残差和周期饱和（残差达标 ≠ 统计收敛）。

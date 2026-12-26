@@ -8,6 +8,7 @@ Usage::
     python -m cfdautopipe detect
     python -m cfdautopipe dry-run examples/pipe_flow.yaml
     python -m cfdautopipe report-export RUN_DIR_OR_SNAPSHOT.json --out report.md
+    python -m cfdautopipe inspect-case CASE_OR_RUN_DIR [--json]   # read-only case/project info
     python -m cfdautopipe orphans              # list leftover Fluent processes
     python -m cfdautopipe batch-run STUDY_BUNDLE --out batch.json   # plan/preflight only
     python -m cfdautopipe batch-run batch.json --execute --approve --approved-by NAME
@@ -100,6 +101,34 @@ def cmd_dry_run(args: argparse.Namespace) -> int:
     except ConfigError as exc:
         print(f"config error: {exc}", file=sys.stderr)
         return EXIT_CONFIG
+
+    if str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower() == "starccm":
+        from cfdautopipe import starccm_sphere
+
+        try:
+            pf = starccm_sphere.preflight(cfg)
+            plan_doc = starccm_sphere.plan(cfg)
+        except Exception as exc:  # noqa: BLE001
+            print(f"STAR-CCM+ preflight error: {type(exc).__name__}: {exc}", file=sys.stderr)
+            return EXIT_CONFIG
+        print(f"dry-run for STAR-CCM+ simulation '{cfg.name}' (NO solver launched)")
+        print(f"  solver/template : starccm / {plan_doc.get('template')}")
+        print(f"  geometry        : {plan_doc.get('geometry')}")
+        print(f"  mesh            : {plan_doc.get('mesh', {}).get('summary')}")
+        print(f"  physics         : {plan_doc.get('physics')}")
+        print(f"  realtime        : {plan_doc['parameters']['realtime']}")
+        print(f"  budget/stop     : max_iterations={plan_doc['parameters']['max_iterations']}, "
+              f"chunk={plan_doc['parameters']['chunk_iterations']}, "
+              f"residual_target={plan_doc['parameters']['residual_target']}, "
+              f"force_rel_tol={plan_doc['parameters']['force_rel_tol']}, "
+              f"max_wall_ms={plan_doc['parameters']['max_wall_ms']}")
+        print(f"  preflight       : {'OK' if pf.get('ok') else 'FAILED'}")
+        for err in (pf.get("errors") or []):
+            print(f"    ERROR: {err}")
+        for warn in (pf.get("warnings") or []):
+            print(f"    WARNING: {warn}")
+        print("  approval        : required before any real run (no solver started)")
+        return EXIT_OK if pf.get("ok") else EXIT_CONFIG
 
     latest = detect_latest()
     print(f"dry-run for simulation '{cfg.name}'")
@@ -762,6 +791,18 @@ def _cmd_starccm_probe(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_inspect_case(args: argparse.Namespace) -> int:
+    """Read-only case / project inspection (``cfdautopipe.case_inspection.v1``).
+
+    Delegates to :mod:`cfdautopipe.case_inspect`.  Static reading is the
+    default (h5py / metadata parsing, no licence required); ``--app`` is the
+    explicit opt-in for a live read-only reopen and never saves or iterates.
+    """
+    from cfdautopipe.case_inspect import run_cli
+
+    return run_cli(args)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="cfdautopipe", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -1021,6 +1062,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_starccm.add_argument(
         "--json", action="store_true", help="print structured JSON only")
     p_starccm.set_defaults(func=cmd_starccm_probe)
+
+    p_inspect = sub.add_parser(
+        "inspect-case",
+        help="read-only inspect a .sim/.cas/.cas.h5/.dat.h5/.msh/.msh.h5/.h5/.stl/.step/.scdocx "
+             "file or project run directory (no solver, hashes before/after)")
+    p_inspect.add_argument(
+        "path",
+        help="case/simulation/geometry file or project run directory "
+             "(directories with runs/ resolve to the latest run)")
+    p_inspect.add_argument("--json", action="store_true",
+                           help="print only the structured cfdautopipe.case_inspection.v1 JSON")
+    p_inspect.add_argument("--timeout-s", dest="timeout_s", type=float, default=60.0,
+                           help="worker wall-clock timeout in seconds (default 60; killed on timeout)")
+    p_inspect.add_argument("--app", dest="app", action="store_true",
+                           help="explicit opt-in: also reopen in the real app (licence + time; "
+                                "never saves, never iterates, never runs user macros)")
+    p_inspect.add_argument("--no-app", dest="app", action="store_false",
+                           help="static-only mode (default)")
+    p_inspect.add_argument("--app-engine", dest="app_engine",
+                           choices=["auto", "fluent", "starccm"], default="auto",
+                           help="application used with --app (default auto by format)")
+    p_inspect.add_argument("--data", dest="data_file", default=None,
+                           help="optional Fluent companion .dat/.dat.h5 (default: auto-discover)")
+    p_inspect.add_argument("--companion", action="append", default=[],
+                           help="optional companion file(s); hashed and recorded only")
+    p_inspect.add_argument("--out", default=None,
+                           help="optional path to write the JSON result (must not be a source file)")
+    p_inspect.add_argument("--no-bounds", dest="compute_bounds", action="store_false",
+                           help="skip static node/vertex bounding-box computation")
+    p_inspect.set_defaults(func=cmd_inspect_case, app=False, compute_bounds=True)
 
     return parser
 

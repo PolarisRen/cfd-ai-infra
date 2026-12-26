@@ -1,7 +1,7 @@
 # 社区问题库索引：只收录“问题是什么”（what），不写某一种解法。
 # 求解方法写到 knowledge/recipes/（一题可多配方）；文献证据仍在 knowledge/evidence/；本地算例在 cases/。
 schema: cfdautopipe.community.problems.catalog.v1
-updated: '2026-12-23'
+updated: '2026-12-26'
 status_enum: [proposed, draft, reviewed, verified, deprecated]
 status_labels:
   proposed: 提议（线索/待整理）
@@ -135,3 +135,40 @@ problems:
     related_cases: []
     related_recipes: [m107-axisym-zero-yaw-rans-ferfouri2025]
     updated: '2026-12-23'
+  - id: naca0012-2d-re6m-rans-benchmark
+    title: "二维 NACA 0012 翼型高 Re 定常 RANS（M=0.15, Re=6e6）：升阻力与表面量基准"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: benchmark
+    domain: [fluid_mechanics, aerodynamics, external_flow, airfoil, compressible_flow, rans]
+    summary: >-
+      NASA TMR 2DN00 对应的二维、可压缩（近似不可压）NACA 0012 高 Re 定常 RANS 问题：M=0.15、Re=6e6（按弦长）、
+      T≈300 K、全湍流边界层，考察 α=0°/10°（TMR 另列 15°）的 CL、CD 与表面 Cp/Cf。
+      TMR SSTm/SA 结果与 Ladson 数字化实验是外部参考，不是本库验收阈值；现有内部计算为单套 53,094 单元网格的
+      diagnostic 记录，不构成 validation。
+    file: knowledge/problems/cards/naca0012-2d-re6m-rans-benchmark.yaml
+    related_evidence:
+      - NASA-TMR-NACA0012-2D-001
+      - NASA-TMR-NACA0012-2D-002
+      - NASA-TMR-NACA0012-2D-003
+      - NASA-TMR-NACA0012-2D-004
+    related_cases: []
+    related_recipes: [naca0012-2d-re6m-sst-workflow]
+    updated: '2026-12-26'
+  - id: cylinder3d-thin-span-mesh-quality
+    title: "三维薄展向圆柱（0.2D z-对称切片）网格质量与边界层完整性（内部试作）"
+    status: draft
+    status_label: 草稿/待评审
+    problem_type: method
+    domain: [fluid_mechanics, external_flow, cylinder, mesh_generation, boundary_layer, thin_span_slice]
+    summary: >-
+      三维薄展向圆柱绕流网格的生成与质量选型：z∈[-0.1,0.1] m（0.2D，z=±0.1 m 为 symmetry 的准三维切片，
+      不是完整有限展长圆柱）；几何来自 SpaceClaim 原生流体域。内部 quality_round 对比旧 tetra+旧 BOI 基线
+      （290,838 cells，OQ 0.1023/skew 0.8977/AR 25.74）与 Poly-Hexcore/tetra/Hexcore + 旧盒/平滑椭圆 BOI 的
+      有界试作；当前仅 A（Poly-Hexcore+旧 BOI，77,810 polyhedron cells）作为候选网格，其 30 步 bounded smoke
+      已由另一工作流完成（仅边界/过渡算法可运行性，不是物理验证），A 仍不是生产网格或验证结论。
+    file: knowledge/problems/cards/cylinder3d-thin-span-mesh-quality.yaml
+    related_evidence: []
+    related_cases: []
+    related_recipes: [cylinder3d-polyhexcore-watertight-workflow]
+    updated: '2026-12-26'

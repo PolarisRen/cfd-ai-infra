@@ -10,7 +10,7 @@
 
 ## 当前种子问题（均为待评审草稿，不是已验证结论）
 
-当前 **6 张种子问题卡均为 `draft`（0 `reviewed`、0 `verified`）**；种子数量与状态以 [catalog.yaml](catalog.yaml) 和校验输出为准，卡片数值/引用细节以已核验 EV-ID 与审计结果为准。
+当前 **8 张问题卡均为 `draft`（0 `reviewed`、0 `verified`）**；数量与状态以 [catalog.yaml](catalog.yaml) 和校验输出为准，卡片数值/引用细节以已核验 EV-ID 与审计结果为准。
 
 | 问题 `id` | 标题 | 状态 | 关联证据 EV | 关联本地 case | 关联配方 |
 |---|---|---|---|---|---|
@@ -20,6 +20,8 @@
 | [`simple-test-geometry-generation`](cards/simple-test-geometry-generation.yaml) | 简单测试几何的程序化生成：封闭圆柱、开口圆柱与 T 形三通/开口壳 | `draft` 草稿/待评审 | 无（通用方法，无文献证据） | 无 | 通用参数化生成方法 `test-geometry-procedural-generation`（draft；未运行/未验收） |
 | [`gci-three-grid-discretization-uncertainty`](cards/gci-three-grid-discretization-uncertainty.yaml) | 三套网格离散误差与 GCI 报告：观测阶、外推误差与迭代收敛（Celik et al. 2008 流程） | `draft` 草稿/待评审 | Celik et al. 2008（`CELIK-GCI-001`–`014`） | 无 | GCI 三网格后处理文献方法 `gci-three-grid-postprocessing-celik2008`（draft；未在本库实现/复跑） |
 | [`m107-axisymmetric-zero-yaw-drag`](cards/m107-axisymmetric-zero-yaw-drag.yaml) | 155 mm M107 零攻角阻力（Mach 0.5–3.0）：二维轴对称定常 RANS 基准 | `draft` 草稿/待评审 | Ferfouri et al. 2025（`FERFOURI-2025-001`–`004`） | 无 | 二维轴对称定常 RANS 文献方法 `m107-axisym-zero-yaw-rans-ferfouri2025`（draft；未复跑） |
+| [`naca0012-2d-re6m-rans-benchmark`](cards/naca0012-2d-re6m-rans-benchmark.yaml) | 二维 NACA 0012 翼型高 Re 定常 RANS（M=0.15, Re=6e6）：升阻力与表面量基准 | `draft` 草稿/待评审 | NASA TMR 2DN00（`NASA-TMR-NACA0012-2D-001`–`004`） | 无（内部单网格诊断记录未登记为 case） | Fluent SST k-ω 单网格诊断流程 `naca0012-2d-re6m-sst-workflow`（diagnostic_only；非验证结论） |
+| [`cylinder3d-thin-span-mesh-quality`](cards/cylinder3d-thin-span-mesh-quality.yaml) | 三维薄展向圆柱（0.2D z-对称切片）网格质量与边界层完整性（内部试作） | `draft` 草稿/待评审 | 无（内部网格试作，非外部证据） | 无（未登记为 case） | Watertight 网格调优 `cylinder3d-polyhexcore-watertight-workflow`（diagnostic_only；网格质量试作，A 另有 30 步 bounded smoke，仅算法可运行性、非物理验证） |
 
 > 所有种子卡 `license: CC-BY-4.0`、`authors: ["PolarisRen"]`、`reviewed_by: []`：内容/文档许可为 CC-BY-4.0（代码/脚本 GPL-3.0-or-later）；评审人待用户/领域志愿者确认。种子卡里的文献数值均来自已核验 `knowledge/evidence/` 的 EV-ID；未核验的来源/私有数据不写入。
 

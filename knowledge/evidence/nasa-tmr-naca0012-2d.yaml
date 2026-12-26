@@ -1,0 +1,82 @@
+schema: cfdautopipe.knowledge.evidence.v1
+source_id: NASA-TMR-NACA0012-2D
+items:
+- id: NASA-TMR-NACA0012-2D-001
+  claim: 'NASA TMR 的 2DN00 二维 NACA 0012 验证算例规定：在可压缩代码中按 M=0.15 运行（“essentially incompressible”），弦长雷诺数 Re=6 million，边界层在翼型大部分区域为全湍流，入口湍流量应报告；为减小远场边界影响，提供网格的远场距翼型近 500 个弦长，否则应使用远场点涡边界修正。'
+  quote: 'The turbulent NACA 0012 airfoil case should be run at essentially incompressible conditions (the recommendation here is to run M = 0.15 in compressible CFD codes). The Reynolds number per chord is Re = 6 million. Boundary layers should be fully turbulent over most of the airfoil. Inflow conditions for the turbulence variables should be reported. To minimize issues associated with effect of the farfield boundary (which can particularly influence drag and lift levels at high lift conditions), the farfield boundary in the grids provided have been located almost 500 chords away from the airfoil. Otherwise, a "farfield point vortex" boundary condition correction should be employed [...]'
+  quote_note: '从 NASA TMR 公开页面（见 locator.url）的 HTML 文本层抽取；HTML 实体已解码，空白折叠，省略处以 [...] 标出。'
+  locator:
+    section: '2DN00: 2D NACA 0012 Airfoil Validation Case — conditions/farfield paragraph'
+    url: 'https://tmbwg.github.io/turbmodels/naca0012_val.html'
+  support: direct
+  topics:
+  - naca-0012
+  - airfoil
+  - two-dimensional
+  - re-6-million
+  - mach-0_15
+  - fully-turbulent
+  - farfield-boundary
+  scope: 'NASA TMR 对 2DN00 算例的推荐入口条件与远场处理；不规定本项目必须采用哪一种湍流模型或网格。'
+  confidence: high
+  caveats: '页面推荐 M=0.15 是针对可压缩 CFD 代码；若使用不可压缩求解器，须单独说明近似并核对参考条件。'
+  status: verified
+  checked: '2026-12-25'
+- id: NASA-TMR-NACA0012-2D-002
+  claim: 'TMR 的二维 NACA 0012 几何不是原始钝尾缘定义，而是把原始 0012 公式延伸到 x=1.008930411365 的尖尾缘位置后按该长度缩放，使 EOF 在 chord=1 闭合；相对弦长最大厚度约 11.894%，页面提供了一套坐标点文件。'
+  quote: 'For the purposes of this validation, the definition of the NACA 0012 airfoil is slightly altered from the original definition so that the airfoil closes at chord=1 with a sharp trailing edge. To do this, the exact NACA 0012 formula [...] is used to create an airfoil between x=0 and x=1.008930411365 (the T.E. is sharp at this location). Then the airfoil is scaled down by 1.008930411365. Thus, the resulting airfoil is a perfect scaled copy of the 0012, with maximum thickness of approximately 11.894% relative to its chord [...] The revised definition is: y= +- 0.594689181*[0.298222773*sqrt(x) - 0.127125232*x - 0.357907906*x 2 + 0.291984971*x 3 - 0.105174606*x 4 ]. A set of surface points that have been defined using this altered formula are provided here [...]'
+  quote_note: '从本地 NASA TMR HTML 文本层抽取；数学上标 HTML 标签已转成普通文本，引文中以 x 2/x 3/x 4 表示原文上标；省略处以 [...] 标出。'
+  locator:
+    section: '2DN00 — altered NACA 0012 geometry paragraph'
+    url: 'https://tmbwg.github.io/turbmodels/naca0012_val.html'
+  support: direct
+  topics:
+  - naca-0012
+  - airfoil-geometry
+  - trailing-edge
+  - coordinate-file
+  scope: 'TMR 2DN00 的修正几何及其与原始 NACA 0012 的关系；用于选择一致的坐标来源，不能混用不同尾缘定义。'
+  confidence: high
+  caveats: '页面自身注明：2014-06-23 前提供的旧公式有末位系数笔误，旧网格在 x=1 强制闭合；更细的 Numerical Analysis 页面已用修正公式。应使用当前坐标文件并在验证报告中记录几何来源。'
+  status: verified
+  checked: '2026-12-25'
+- id: NASA-TMR-NACA0012-2D-003
+  claim: 'TMR 2DN00 页把升力系数随攻角、阻力系数随升力系数、以及 α=0°/10°/15° 的表面 Cp 和 Cf 分布列为对比量；页面同时提醒，高攻角接近失速时二维实验极难实现，实验结果存在三维影响，因此这些实验数据应按该限制使用。'
+  quote: 'The quantities of interest for comparison are as follows: Lift coefficient (C L ) vs. angle of attack (alpha) (for 0 &lt; alpha &lt; a max ) Drag coefficient (C D ) vs. C L (for 0 &lt; alpha &lt; a max ) Surface pressure coefficient (C p ) vs. x/c (for alpha = 0, 10, 15) Surface skin friction coefficient (C f ) vs. x/c (for alpha = 0, 10, 15) where a max is the maximum angle of attack at which the CFD yields steady-state results with no force oscillations. There are experimental data available for validation, but it should be recognized that two-dimensional experiments are extremely difficult to achieve, particularly at higher angles of attack approaching stall. Therefore, the experimental data provided here should be used with that in mind. There are no known surface skin friction data available for this case for validation; however, CFD predictions of this quantity are still of interest.'
+  quote_note: '从本地 NASA TMR HTML 文本层抽取；HTML 实体已解码，空白折叠；无省略。'
+  locator:
+    section: '2DN00 — quantities of interest / experimental-data caveat'
+    url: 'https://tmbwg.github.io/turbmodels/naca0012_val.html'
+  support: direct
+  topics:
+  - naca-0012
+  - validation-metrics
+  - stall
+  - surface-pressure
+  - skin-friction
+  - cfd-benchmark
+  scope: 'TMR 2DN00 的推荐对比量和实验数据限制；不能把其下全部实验曲线当作严格二维真值，尤其接近失速。'
+  confidence: high
+  caveats: '页面明确说没有已知的 Cf 实验数据可用于验证；Cf 只能作为 CFD 之间/模型间对比的观测量，不是实验验证量。'
+  status: verified
+  checked: '2026-12-25'
+- id: NASA-TMR-NACA0012-2D-004
+  claim: 'NASA TMR 提供的 Ladson 数字化升阻力数据文件头部明确写有 Re=6 million、M=0.15、transition tripped，并分 80/120/180 grit 三种 tripping 区域；其中 80 grit 在 α≈10.12° 为 CL=1.0707、CD=0.01201，在 α≈15.26° 为 CL=1.5129、CD=0.01900。'
+  quote: '# Data from Ladson, NASA TM 4074, 1988 # Re=6 million, with transition tripped # M=0.15 variables="alpha, deg","cl","cd" zone, t="80 grit" ... 10.12  1.0707  .01201 [...] 15.26  1.5129  .01900'
+  quote_note: '从 NASA TMR 公开数据文件 CLCD_Ladson_expdata.dat（见 locator.url）抽取；空白折叠，省略处以 [...] 标出；SHA-256=78cd2f6aa4968e80f44cbf6c96f699bd9c6e45681d958ec528a10cf72ed23357。'
+  locator:
+    section: 'CLCD_Ladson_expdata.dat header and 80-grit rows'
+    url: 'https://tmbwg.github.io/turbmodels/NACA0012_validation/CLCD_Ladson_expdata.dat'
+  support: direct
+  topics:
+  - naca-0012
+  - ladson-1988
+  - lift-coefficient
+  - drag-coefficient
+  - transition-tripping
+  - experimental-data
+  scope: 'TMR 对 Ladson 1988 曲线的数字化数值；80 grit 是固定转捩的一种条件，不等价于全湍流自由转捩。'
+  confidence: high
+  caveats: 'TMR 页面说数据是从 Ladson 曲线数字化；本卡直接读的是 TMR 数据文件，未核验 Ladson 原 PDF 表格本身。引用数值时必须写明 grit/trip 条件和数据来源；其他 grit 区域数值不同（例如 120 grit α=10.10° CL=1.0775, CD=0.01175）。'
+  status: verified
+  checked: '2026-12-25'

@@ -21,6 +21,8 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 | **核对证据与边界** | [图源、统计量、哈希与限制](docs/images/README.md)——包括为什么这次单网格运行不是验证级结果。 |
 | **看看只读界面** | [公开工作台 UI 动图](docs/images/workbench_public_ui_qa.gif)——带公式排版的悬停帮助、限制说明与深色主题（浏览器 QA 示例数据，不是求解器结果）。另见[教程索引](docs/tutorials/README.md)与[公开 UI README](integrations/dsh/cfd-workbench-public/README.md)（独立的 `中文 / English` 切换与只读脱敏边界）。 |
 | **更新或规划 STAR-CCM+** | [安全更新指南](docs/UPDATING.md)（[English](docs/UPDATING.en.md)）与 [STAR-CCM+ 2306 离线适配计划](docs/STARCCM_2306_ADAPTER_PLAN.md)（[English](docs/STARCCM_2306_ADAPTER_PLAN.en.md)）。 |
+| **体验 STAR-CCM+ 内置球体算例** | [球体配置示例](examples/starccm_sphere_3d.yaml)（`solver: starccm`，固定 6,964 单元粗网格，仅工程路径体验、非验证级；需用户明确批准和本机许可）。 |
+| **了解 V&V 方法学与只读读回** | [CFD V&V 方法学参考资料](docs/CFD_VV_METHODOLOGY.md) 与 [只读案例信息读回 MVP](docs/只读案例信息读回_MVP.md)。 |
 
 > **想转发这个演示？** 图片与 GIF 采用 CC-BY-4.0（署名：*CFDAutoPipe contributors，维护者 PolarisRen*），请连同限制说明一起转发。[推广素材包](docs/PROMOTION.md)（[English](docs/PROMOTION.en.md)）提供素材链接、短帖/长帖草稿与安全措辞。
 
@@ -42,25 +44,34 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 ## 包含什么
 
 - **确定性执行辅助**：配置校验、规划、网格/求解器适配、运行快照、结构化结果和报告导出。
+- **计算设置预设**（`cfdautopipe/presets.py`、`presets/`、`examples/cylinder2d_re100_preset.yaml`）：通过 YAML 顶层 `extends` 做“基础数值基线 → 场景模板 → 算例覆盖”的递归合并；支持 `null` 删除继承键、严格字段校验、来源追踪与 resolved 配置/基线哈希（`load_preset_sim`、`resolve_preset_file`、`write_resolved_config`）。内置 `common_numerics`、`incomp_laminar_transient`、`comp_rans_steady` 三层预设。
+- **受管运行生命周期**（`cfdautopipe/run_lifecycle.py`）：自定义脚本/PyFluent runner 可复用统一的项目 run 目录、`run.json`/结果记录、自动注册到结果库、项目任务进度（阶段/心跳/残差与力样本/日志尾部）与只读工作台视图；`wrap_runner` 可包装既有 runner，`run_approval` 审批仍由调用方在运行前完成。
+- **瞬态迭代防错**（`cfdautopipe/transient_guard.py` 与 `tools.iterate`）：瞬态会话必须用 `time_steps=N` 调用 `dual_time_iterate(N, n)` 才能推进物理时间；误把 `iterate(n)` 当时间推进会在预检阶段失败并提示，显式 `intent="inner_only"` 会带警告记录；稳态路径保持 `iterate(n)`。提供读取/记录求解器时钟与迭代守卫快照。
+- **只读案例信息读回**（`cfdautopipe/case_inspect.py`、CLI `inspect-case`）：只读解析 Fluent `.cas.h5/.msh.h5/.dat.h5`、STAR-CCM+ `.sim`、项目 run 目录、STL/STEP/SpaceClaim `.scdocx`、Gmsh ASCII v2 `.msh` 等，输出统一 `cfdautopipe.case_inspection.v1` JSON（缺失字段为 `null` + 原因），读取前后校验哈希，绝不保存/初始化/迭代；`--app` 为显式可选的 live 只读重开，默认静态模式无需许可。见 [docs/只读案例信息读回_MVP.md](docs/只读案例信息读回_MVP.md)。
+- **离线网格规模预算**（`cfdautopipe/mesh_budget.py`）：按雷诺数/物性/几何/边界层参数给出离线单元量与内存/运行时数量级初估，返回假设、缺失项与限制，不启动网格生成或求解器。
 - **安全批量运行**（`cfdautopipe/batch_run.py`）：不可变 batch record（计划/YAML/网格/输入 SHA-256、预算与审批要求）与可变 state 分离；默认仅离线规划/预检，执行需显式批准（`approve=True` + `approved_by` 或绑定记录的审批文件）；严格单并发、执行/恢复前哈希校验、不覆盖已有产物、支持每案/总墙钟预算与失败隔离。
 - **逐次运行同意记录**（`cfdautopipe/run_approval.py`、`approve-run`）：绑定 YAML 字节、规范化有效配置、案例名、输出目录与预算的完整性记录；`approved_by` 是调用方声明身份，不是 SSO/证书/密码学签名，也不会替用户创造同意。
 - **离线耗时估算**（`cfdautopipe/runtime_estimate.py`、`estimate-runtime`）：只从本地真实运行记录读取显式计时字段，返回描述统计；样本不足时返回 `insufficient_data` 而不编造 ETA。结果明确标为未标定的历史同类运行参考，不是排期承诺或收敛预测。
 - **Route-A PyAnsys 规划适配器**（`cfdautopipe/route_a_pyansys.py`、`scripts/route_a_pyansys_poc.py`）：只构造 JSON 计划并标记 `executable=False`，不启动 SpaceClaim/Discovery/Prime/Fluent/MPI，不签出许可；可选探测已安装的 PyAnsys 包，模块导入不强制依赖。
 - **只读工作台 API/UI**：用于查看运行记录与证据，包括 `integrations/dsh/cfd-workbench-public/` 下的可选 DSH 工作台 UI 适配器（悬停帮助、公式解释、运行进度、知识/预检和实时流场观察）。
+- **公开只读工作台 UI 更新**：每个只读标签页增加“这页是做什么的 / 我现在能做什么 / 先看哪几处 / 哪些结果还不能直接用”的普通人速览；技术细节与 FAQ 默认折叠（原生 `<details>`），关键提示与限制保持展开可见；关注指标区在用户未配置时明确标为系统占位而非项目选择。公开版仍不包含内部 ARL 页面/数据。
 - **离线工程辅助**：边界层第一层网格高度估算、能力探测、工作流指南和 field-watch 辅助。
 - **MCP 集成入口**：外部助手默认调用只读工具，重计算前必须请求用户明确批准。
 - **社区问题与配方库**（`knowledge/problems/`、`knowledge/recipes/`）：带 JSON Schema、贡献模板、GitHub Issue 表单和离线校验器。种子卡目前是草案/提案，请以每张卡的状态和说明为准。示例几何 STL 二进制文件不随仓库分发，只包含它们的程序化生成问题与配方卡。
+- **知识库当前种子**：**8 张问题卡 / 10 张配方卡**（均为 `draft` / `proposed` / `diagnostic_only`；0 `reviewed`、0 `verified`），共 **44 条已核验证据 ID**；新增二维 NACA 0012 高 Re RANS 基准与诊断流程、三维薄展向圆柱网格质量与 Poly-Hexcore Watertight 经验卡（仅内部网格试作，非验证级）。
+- **CFD 分析助手 Skill**（[integrations/cfd-skill/SKILL.md](integrations/cfd-skill/SKILL.md)）：先问清对象与目的、用白话说明限制，**关注指标必须由用户选择**（助手不得代选或未经确认写入）；重计算前必须得到用户明确确认；内置 STAR-CCM+ 球体用户入口的说明与边界。
 - **文档规范化与模板**（`cfdautopipe/case_documents.py`、`templates/documents/`）：只读分类、安全命名、元数据抽取和清单校验；不会启动 Office、浏览器或求解器。
 - **只读批量进度**（`cfdautopipe/batch_progress.py`、`/api/batches`、MCP `get_batch_progress`）：只投影已有批量记录/状态，不包含本机路径、错误消息或审批身份，也不会启动、恢复或批准批量运行。
 - **安全更新器**（`update.ps1` / `update.cmd` / `update.sh`、`scripts/update_cfdautopipe.py`）：读取已发布版本，仅在用户确认后更新干净的克隆；见 [docs/UPDATING.md](docs/UPDATING.md)。
-- **STAR-CCM+ 2306 离线适配**（`cfdautopipe/starccm_adapter.py`、`starccm_macro.py`、`starccm_output.py`，`starccm-probe`）：只读检测、dry-run 计划与显式 fake 后端；P2 离线部分提供 Java macro 仅预览生成器与离线日志解析器。真实 STAR-CCM+ 2306 执行、Java 编译/API 校验与 `.sim` 解析尚未实现。见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
+- **STAR-CCM+ 2306 适配与内置球体入口**：离线适配器（`cfdautopipe/starccm_adapter.py`、`starccm_macro.py`、`starccm_output.py`，`starccm-probe`）提供只读检测、dry-run 计划与显式 fake 后端；P2 离线部分提供 Java macro 仅预览生成器与离线日志解析器。新增的 **内置球体外流用户入口**（`cfdautopipe/starccm_sphere.py`、`examples/starccm_sphere_3d.yaml`、`cfdautopipe/starccm_assets/`，`solver: starccm`）提供固定 1.5×0.8×0.8 m 流道减 r=0.1 m 球的 3D 稳态 SST k-ω 6,964-cell 粗网格流程：未批准时返回 `approval_required` + 计划/预检且不启动任何进程；经用户明确批准后通过 `run_lifecycle` 记录运行与实时进度并读回 `.sim` 报告与残差/力历史。它是固定模板的**工程路径 smoke/体验，不是验证级 CFD**，不支持任意几何/SUBOFF/PMM。使用真实 STAR-CCM+ 前需本机已安装并设置 `CFDAUTOPIPE_STARCCM_HOME`（或 `STARCCM_HOME`）与许可环境变量；本仓库不内置任何机器路径。见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 - **报告中的可选饱和统计**（`cfdautopipe/report_saturation.py`）：仅转录已有的瞬态饱和统计/证据，缺失值保留为 `NOT_RUN`，不重算统计量，也不认定验证级通过。
 - **网格画法 skill**（[skills/mesh_generation/SKILL.md](skills/mesh_generation/SKILL.md)，[English](skills/mesh_generation/SKILL.en.md)）：外流/内流流体域选择、曲率捕捉、边界层、BOI 与质量门；配合 [网格专家规则](docs/网格专家规则.md)、`mesh_advisor`/`prime_mesh` 使用。
 - **离线测试与小示例**：不需要运行中的 Fluent 会话即可执行。
 
-## 当前状态（2026-12-23）
+## 当前状态（2026-12-26）
 
-- 本公开 v1.5.0 工作树离线回归：共收集 166 项，**165 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-23 16:20，68.2 s）；公开只读 UI 的隔离无头 Edge 场景 **69 checks passed、0 failures**，5 张截图，6/6 项 UI 测试通过。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解。
+- 本公开 **v1.6.0** 工作树离线回归：共收集 **175 项**，**174 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-26 16:26，80.8 s；结果记录在 `output/test_run.json`，被 Git 忽略）；公开只读 UI 的隔离无头 Edge 场景在提供本机 React 运行时后 **73 checks passed、0 failures**、5 张截图，6/6 项 UI 测试通过。未提供浏览器运行时/可选依赖时会显式跳过对应浏览器/可选依赖测试，静态与 Node 语义测试仍运行。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解；STAR-CCM+ 入口测试在离线环境用临时占位 launcher/许可环境变量验证，不启动真实求解器。
+- V&V 方法学参考资料见 [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md)（仅公开阅读笔记与 DOI/链接，不含 PDF 原件，也不构成 CFDAutoPipe 已验证的声明）。
 - 安全更新流程见 [docs/UPDATING.md](docs/UPDATING.md)，STAR-CCM+ 2306 离线适配计划见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 
 ## 重要边界
@@ -199,8 +210,11 @@ python -u scripts/run_all_tests.py --jobs 4           # unit + fake-integration 
 | 路径 | 用途 |
 |---|---|
 | `cfdautopipe/` | 核心库、适配器、校验、快照、报告、文档辅助与 MCP 接口 |
+| `presets/` | 可复用计算设置预设（`common_numerics` / `incomp_laminar_transient` / `comp_rans_steady`） |
+| `cfdautopipe/starccm_assets/` | STAR-CCM+ 内置球体模板所需的小型 STL 与固定 Java 宏 |
 | `webui/` | 只读工作台 UI 与 API |
 | `integrations/dsh/cfd-workbench-public/` | 公开只读工作台 UI 插件变体 |
+| `integrations/cfd-skill/` | CFD 分析助手 Skill（用户选择关注指标、明确确认后重计算） |
 | `examples/` | 小示例配置（示例 STL 几何二进制文件不随仓库分发） |
 | `cases/`、`templates/` | 通用算例索引/Schema，以及项目、问题、配方和文档模板 |
 | `knowledge/problems/`、`knowledge/recipes/` | 社区问题与配方卡、Schema 和目录 |

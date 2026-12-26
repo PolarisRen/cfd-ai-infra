@@ -37,7 +37,7 @@ PLUGIN = ROOT / "integrations" / "dsh" / "cfd-workbench-public"
 CLIENT = PLUGIN / "client.js"
 DRIVER = ROOT / "tests" / "public_workbench_ui_driver.mjs"
 NODE = shutil.which("node")
-QA_SCRATCH = ROOT / "data" / "scratch" / "public_ui_clean"
+QA_SCRATCH = Path(tempfile.gettempdir()) / "cfdautopipe_public_ui_qa"
 QA_BROWSER = QA_SCRATCH / "browser_qa"
 for _d in (QA_SCRATCH, QA_BROWSER):
     _d.mkdir(parents=True, exist_ok=True)
@@ -150,6 +150,10 @@ REQUIRED_BROWSER_CHECKS = (
     "language_switch_exposes_no_internal_data",
     "api_requests_get_only_loopback",
     "no_page_errors",
+    "onboarding_tasks_guide_visible_and_faq_collapsed",
+    "onboarding_assets_guide_and_default_folds",
+    "english_onboarding_guide_renders",
+    "onboarding_every_tab_has_guide_and_collapsed_faq",
 )
 
 
@@ -306,6 +310,49 @@ def test_public_client_static_contract():
         assert marker not in src, marker
     # Generic archive entry exists with honest wording.
     assert "archivePanel" in src and "T.archiveEntryTitle" in src and "T.archiveEntryDesc" in src
+    # Unconfigured focus metrics are unconfirmed system placeholders, not user/project choices;
+    # configured focus keeps its configured-order title.
+    for token in (
+        '"focusTitleDefault": "系统占位指标（尚未由用户确认）"',
+        '"focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；请让助手询问/确认后再设置。"',
+        '"focusTitleDefault": "System placeholder metrics (not confirmed by user)"',
+        'No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; ask/confirm with the assistant before setting them.',
+        '"focusTitleConfigured": "关注指标（按设定顺序）"',
+        '"focusTitleConfigured": "Focus metrics (configured order)"',
+        '"focusSummaryDefaultNote":',
+        "hasDefault ? (T.focusSummaryDefaultNote || T.focusSummaryNote) : T.focusSummaryNote",
+    ):
+        assert token in src, token
+    # Newcomer onboarding: per-tab plain-language guide, plain one-line result
+    # summaries, and technical details folded by default (native <details>).
+    assert "function OnbGuide({ T, tab })" in src
+    assert "function jobPlainSummary(job, T)" in src
+    assert "h(OnbGuide, { T, tab: activeTab })," in src
+    for tab in ("Tasks", "Archive", "Knowledge", "Maps", "Assets"):
+        for part in ("Title", "What", "Now", "First", "Detail", "Faq"):
+            assert src.count('"onb' + tab + part + '":') == 2, (tab, part)
+    for token in (
+        "h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'page' },",
+        "h('details', { className: 'cfdwb-onb-faq cfdwb-onb-faq-card', 'data-onb-faq': 'detail' },",
+        "h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'map' },",
+        "h('details', { className: 'cfdwb-onb-fold', 'data-onb-fold': 'env' },",
+        "h('details', { className: 'cfdwb-onb-fold', 'data-onb-fold': 'kb' },",
+        "h('details', { className: 'cfdwb-onb-fold', 'data-onb-fold': 'policy' },",
+        "'data-onb-fold': 'plan'", "'data-onb-fold': 'artifacts'",
+        "'data-onb-fold': 'cleanup'", "'data-onb-fold': 'report'", "'data-onb-fold': 'help'",
+        "'aria-expanded': 'false'",
+    ):
+        assert token in src, token
+    assert "open: true" not in src
+    # Key notices stay outside folded blocks.
+    assert "h('div', { className: 'cfdwb-live-notice', role: 'status' }" in src
+    assert "const errorPanel = (failed || cancelled || err) ? h('section'" in src
+    assert src.index("Array.isArray(data.warnings) && data.warnings.length ? h('div', { className: 'cfdwb-km-callout amber' }") < \
+        src.index("h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'map' },")
+    assert "h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'run' }, jobPlainSummary(d, T))" in src
+    assert "h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'job' }, jobPlainSummary(job, T))" in src
+    assert "h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'detail' }, jobPlainSummary(job, T))" in src
+    assert "h('p', { className: 'cfdwb-onb-plain cfdwb-artifact-plain', 'data-onb-plain': 'artifact' }, artifactPlainSummary(g, T))" in src
 
 
 def test_public_dictionary_and_help_registry_node_semantics():
@@ -344,12 +391,20 @@ const zhKeys = Object.keys(cap.ZH).sort().join('|');
 const enKeys = Object.keys(cap.EN).sort().join('|');
 const refs = [...new Set((src.match(/T\.[A-Za-z0-9_]+/g) || []).map(x => x.slice(2)))];
 const undefinedRefs = refs.filter(k => !(k in cap.ZH) || !(k in cap.EN));
+const onbRefs = [...new Set((src.match(/T\.onb[A-Za-z0-9_]+/g) || []).map(x => x.slice(2)))];
+const onbZhKeys = Object.keys(cap.ZH).filter(k => k.startsWith('onb'));
+const onbEnKeys = Object.keys(cap.EN).filter(k => k.startsWith('onb'));
 const helpLockRe = cap.HELP_KEYWORDS.find(x => x.id === 'helpLock').re;
 const altRe = { leftZh: helpLockRe.test('左 Alt'), rightZh: helpLockRe.test('右 Alt'), genericEn: helpLockRe.test('Alt (left or right)'), altGraph: helpLockRe.test('AltGraph'), helpLockZh: helpLockRe.test('帮助锁定'), lockHelpEn: helpLockRe.test('lock help'), lockedHelpEn: helpLockRe.test('Locked help'), ordinary: ['alternative','altitude','salt','halt','altogether','AltRight'].filter(w => helpLockRe.test(w)) };
 const out = {
   altRe, bad, parity: zhKeys === enKeys, zhKeys: Object.keys(cap.ZH).length, enKeys: Object.keys(cap.EN).length,
   helpIds: Object.keys(cap.HELP_ENTRIES), helpCount: Object.keys(cap.HELP_ENTRIES).length,
   undefinedRefs,
+  onbZhKeys, onbEnKeys,
+  onbEmptyZh: onbZhKeys.filter(k => !String(cap.ZH[k] || '').trim()),
+  onbEmptyEn: onbEnKeys.filter(k => !String(cap.EN[k] || '').trim()),
+  onbRefsMissing: onbRefs.filter(k => !(k in cap.ZH) || !(k in cap.EN)),
+  onbTabs: ['Tasks', 'Archive', 'Knowledge', 'Maps', 'Assets'].map(t => ['Title', 'What', 'Now', 'First', 'Detail', 'Faq'].every(p => String(cap.ZH['onb' + t + p] || '').trim() && String(cap.EN['onb' + t + p] || '').trim())),
   formulas: ['coefficients', 'reynolds', 'addedMass', 'residuals'].map(id => [id, cap.HELP_ENTRIES[id].zh.formula || '']),
   titleZh: cap.ZH.title, titleEn: cap.EN.title,
 };
@@ -365,6 +420,10 @@ process.stdout.write(JSON.stringify(out));
     assert out["bad"] == [], out["bad"][:10]
     assert out["parity"] is True and out["zhKeys"] == out["enKeys"] and out["zhKeys"] > 500
     assert out["undefinedRefs"] == [], out["undefinedRefs"]
+    assert out["onbZhKeys"] == out["onbEnKeys"] and len(out["onbZhKeys"]) >= 40, out["onbZhKeys"]
+    assert out["onbEmptyZh"] == [] and out["onbEmptyEn"] == [], (out["onbEmptyZh"], out["onbEmptyEn"])
+    assert out["onbRefsMissing"] == [], out["onbRefsMissing"]
+    assert all(out["onbTabs"]), out["onbTabs"]
     assert out["helpCount"] >= 30
     assert set(REQUIRED_GENERIC_HELP_IDS) <= set(out["helpIds"]), set(REQUIRED_GENERIC_HELP_IDS) - set(out["helpIds"])
     assert not (set(LEGACY_HELP_IDS) & set(out["helpIds"]))

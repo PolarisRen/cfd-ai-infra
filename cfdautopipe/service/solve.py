@@ -178,6 +178,21 @@ def execute(
                                  "code": "approval_artifact_write_failed", "message": str(exc)},
                     "files": []}
 
+    # STAR-CCM+ built-in sphere route: same approval gate/store as Fluent, but
+    # dispatch to the verified custom run_lifecycle runner.  Without approval it
+    # returns approval_required + plan/preflight and registers nothing.
+    if str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower() == "starccm":
+        from cfdautopipe import starccm_sphere as _starccm_sphere
+
+        res = _starccm_sphere.run_case(
+            cfg, approval=approval_record, approval_artifact=approval_artifact)
+        if isinstance(res, dict):
+            res.setdefault("approval", _run_approval.approval_summary(
+                approval_record, artifact_path=approval_artifact))
+            res.setdefault("status", "completed" if res.get("success") else "failed")
+            res.setdefault("name", cfg.name)
+        return res
+
     # P1-3: a run_id + a JSONL event stream (run_start / per-step tool/args/
     # result / run_end) in the SAME dir as the logfile. Audit-only: batch resume
     # still keys off <case>.completed.json (the single completion source).

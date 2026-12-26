@@ -1,0 +1,89 @@
+schema: cfdautopipe.community.problem.v1
+id: cylinder3d-thin-span-mesh-quality
+title: "三维薄展向圆柱（0.2D z-对称切片）网格质量与边界层完整性（内部试作）"
+status: draft
+status_reason: >-
+  内部工程试作问题：本质量轮仅做 Fluent Meshing 网格生成、官方 solver 只读质量读回与离线 HDF5 审计，
+  未运行求解器初始化/迭代；另一工作流后续对 A 的 30 步 bounded smoke 仅验证边界/过渡算法可运行性，
+  不是物理验证。没有外部文献或验收基准；问题是“此类三维薄片/过渡区网格如何选型与验收口径”，
+  不是外部验证问题。因无已验证配方、未完成评审，保持 draft。
+problem_type: method
+domain: [fluid_mechanics, external_flow, cylinder, mesh_generation, boundary_layer, thin_span_slice]
+summary: >-
+  三维薄展向圆柱绕流网格的生成与质量选型：z∈[-0.1,0.1] m（0.2D，z=±0.1 m 为 symmetry 的准三维切片，
+  不是完整有限展长圆柱）；几何来自 SpaceClaim 原生流体域。内部 quality_round 对比旧 tetra+旧 BOI 基线
+  （290,838 cells，OQ 0.1023/skew 0.8977/AR 25.74）与 Poly-Hexcore/tetra/Hexcore + 旧盒/平滑椭圆 BOI 的
+  有界试作；当前仅 A（Poly-Hexcore+旧 BOI，77,810 polyhedron cells）作为候选网格，其 30 步 bounded smoke
+  已由另一工作流完成（仅边界/过渡算法可运行性，不是物理验证），A 仍不是生产网格或验证结论。
+regime: >-
+  三维网格生成/质量评估问题（Fluent 2025 R1 3D Watertight Geometry）；几何 z 向很薄且 z=±0.1 m 为镜像对称面，
+  物理上属准三维薄片/切片而非完整有限展长三维圆柱。本问题覆盖网格生成、官方只读质量读回与离线 HDF5 审计；
+  工作区另有 A 的 30 步 bounded smoke（仅边界/过渡可运行性），不涵盖收敛、湍流模型选择或定量验证。
+governing_equations: >-
+  本轮只做网格生成与几何质量评估，不运行流动求解，故不声明控制方程、湍流封闭或时间模型。
+  任何后续求解需另行定义不可压/可压 N-S 或 RANS 设置、流体物性与边界数值。
+nondimensional_groups:
+  - "圆柱直径 D=1 m（半径 0.5 m，轴线沿 z）；z 向总厚度 0.2 m = 0.2D（单侧半厚 0.1 m = 0.1D），z=±0.1 m 为 symmetry 薄片，不是展弦比或有限展长"
+  - "流场盒子 x∈[-10,30] m、y∈[-15,15] m、z∈[-0.1,0.1] m；解析流体体积 239.84292036732052 m³"
+  - "网格质量指标（Fluent 2025 R1）：min Orthogonal Quality、max Cell Squish Index、max Aspect Ratio、min Expansion Ratio、min volume、负/零体积 cell 数；Cell Equivolume Skewness 仅对可报告单元类型输出"
+  - "边界层：cylinder-only 6 层，FirstHeight=0.004 m、Rate=1.2、uniform/Stair Step；覆盖完整性=flagged BL cells=wall faces×6 且每条 wall face 的 6 层栈完整"
+geometry: >-
+  三维薄片流体域由既有 STEP 经 SpaceClaim 25.1 geometry-core 生成并回读：`cylinder_ext_thin3d_t020.scdocx`
+  （30,851 B；SHA-256 6143a5babd1951f90796c5fa3cb173f81e04d4583a98a0c11fabf03a87d73521），1 个实体、
+  7 个命名面（cylinder/inlet/outlet/symmetry_top/symmetry_bottom/symmetry_zplus/symmetry_zminus），
+  体积 239.84292036732052 m³；圆柱 R=0.5 m、沿 z 贯穿 0.2 m，z=±0.1 m 为 symmetry（镜像薄片/准三维切片，
+  非完整有限展长）。旧独立 BOI 盒 `cyl3d_wake_boi.scdocx`（28,849 B；SHA-256
+  46ebbae4ee84e77023337197988405bdf7b3cc34888ab5be947302e335a8adac）：x∈[0.6,12]、y∈[-2.5,2.5]、
+  z∈[-0.08,0.08] m，体积 9.12 m³，仅作尺寸影响域、不是流场边界。新增平滑椭圆 BOI
+  `quality_round/geometry/cyl3d_smooth_boi.scdocx`（48,231 B；SHA-256
+  8de3ba7d5de9f4c5b5565b37e663df1365ac4220e043f4f57e2d3b74057cb39b）：中心 (8.06,0) m、rx=7.26 m、
+  ry=8.80 m、z∈[-0.08,0.08] m，实际体积 32.13425 m³，足迹面积约 200.7 m²（旧盒的 3.5 倍）。
+boundary_conditions: >-
+  网格阶段边界名称与类型保持：cylinder=wall；inlet=velocity-inlet；outlet=pressure-outlet；
+  symmetry_top/symmetry_bottom/symmetry_zplus/symmetry_zminus=symmetry；唯一流体单元区 `s--`。
+  本轮没有在 solver 中设置入口速度、出口压力、壁面热条件或湍流参数，也没有初始化/迭代求解。
+fluid_properties: >-
+  本轮未运行流动求解，未设流体物性、黏度、密度、能量方程或湍流模型；仅生成空气外流域几何/网格并做质量审计。
+  任何后续求解必须独立记录材料/物性/参考值/湍流与热物性设置，且不能把网格质量读回当作物性/物理验证。
+target_quantities:
+  - name: mesh_quality_and_validity
+    definition: "Fluent 2025 R1 solver 只读 `mesh.check()`/`mesh.quality()` 与独立 HDF5 审计：min OQ、max Squish、max AR、min Expansion、负/零体积单元、体积总和与检查错误"
+    unit: null
+    note: "R0 基线：OQ 0.102337、skew 0.897663、AR 25.7402、Squish 0.880653、min expansion 0.310528；A 候选：OQ 0.563112、Squish 0.436888、AR 14.2221、min expansion 0.209861、0 负/零体积；A/C 全 polyhedral zone 的 Fluent 不报告 Equivolume Skewness（N/A，不是 0 或合格）。"
+  - name: boundary_layer_integrity
+    definition: "cylinder 壁面 BL6 覆盖：flagged BL cells 数=wall face 数×6，所有 wall face 具完整 6 层栈，且仅 cylinder 有 BL"
+    unit: null
+    note: "R0/B/D：944 tri wall faces ×6=5,664 wedge/BL cells；A/C：550 多边形 wall faces ×6=3,300 flagged polyhedra；四变体独立审计均为完整栈，首层径向代理厚度中位≈0.003996–0.003998 m、相邻层比≈1.2。"
+  - name: mesh_candidate_tradeoff
+    definition: "cells 总数、网格文件大小、WTM/只读回读耗时与质量改善幅度，用于选择下一步验证候选"
+    unit: null
+    note: "A：77,810 polyhedron cells，较 R0 290,838 cells 少 73.2%，官方可用质量指标大幅改善；B：358,722 cells，较 R0 多 23.3%，仅温和改善；C：95,804 polyhedron cells，不优于 A；D：275,398 cells，实际无 hex 且质量更差、否决。"
+acceptance: >-
+  当前仅内部网格阶段口径，没有外部验收阈值，也不构成求解/物理验证：
+  候选网格需官方 `mesh.check()` 无错误、独立审计 0 负/零体积、边界名称/类型正确、cylinder-only BL6 完整、
+  报告全部官方可用质量指标并如实处理 polyhedral-only 的 Equivolume Skewness 缺失；A 是本轮唯一主候选，
+  另一工作流已完成 A 的 30 步 bounded smoke（仅边界/过渡算法可运行性），仍不能称 A 为生产或验证级网格，
+  也不能据此升级为 verified；收敛/物理验证与网格无关性仍需另行设计评审。旧 R0 保留作回滚。由于 Fluent 2025 R1
+  不对全 polyhedral zone 报告 Equivolume Skewness，不得用旧 tetra 的 0.90 skew 阈值直接判 A 通过或把缺失写成 0。
+known_pitfalls:
+  - "把 0.2D z-symmetry 薄片当成完整有限展长三维圆柱或三维工程验证算例；它只是镜像薄片/准三维切片。"
+  - "把 Poly-Hexcore 请求名当成最终含 hex/tetra/prism 类型：本轮 A/C 实际为单一 polyhedral cell zone（cellType=7），BL 也只是 flagged polyhedra；Hexcore D 实际 0 hex，主要仍是 tetra+wedge+少量 polyhedron。"
+  - "只盯全局加密/总 cells 或只手动磨硬 BOI 盒：R0 最差 cell 在旧 BOI 盒外的全局过渡区；对薄片/过渡区，Poly-Hexcore 的收益大于继续磨硬盒。"
+  - "把全 polyhedral zone 的 Fluent 未报告 Equivolume Skewness 写成 0 或“通过”；A/C 只能用 OQ/Squish/AR/check/体积/独立审计，不能套旧 tetra skew 门。"
+  - "把 mesh.check() 通过、0 负体积或 OQ/Squish 改善当成求解收敛/物理验证/生产就绪；本轮没有 solver 初始化或迭代。"
+  - "只用总 cell 数或单一全局指标比较不同填充类型；必须同时看官方质量、单元类型、BL 覆盖、边界/zone 名称和独立体积审计。"
+  - "忽略 cylinder-only BL 标记与层栈完整性检查（A/C 为 550×6=3,300，R0/B/D 为 944×6=5,664），或把 BOI 几何误当流场边界/zone。"
+related_evidence: []
+related_cases: []
+related_recipes: [cylinder3d-polyhexcore-watertight-workflow]
+authors: ["PolarisRen"]
+source: >-
+  内部试作记录：质量轮报告、SUMMARY.json、comparison.csv，以及 variants/ 下官方只读读回与独立 HDF5 审计；旧基线记录另存于内部工作记录（均不随公开仓库分发）。
+  仅内部经验，不引用外部 evidence、不是外部验证。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；仅内部试作与自算记录，不含私有外部数据或第三方受限材料。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-26'
+updated: '2026-12-26'
+tags: [cylinder, cylinder3d, thin-span, symmetry-slice, mesh-quality, poly-hexcore, internal, draft]

@@ -1,0 +1,167 @@
+schema: cfdautopipe.community.recipe.v1
+id: cylinder3d-polyhexcore-watertight-workflow
+title: "三维薄展向圆柱（0.2D z-对称切片）Watertight 网格调优：Poly-Hexcore 候选 vs 旧 tetra/BOI（内部试作）"
+status: diagnostic_only
+status_reason: >-
+  已完成 Fluent 2025 R1 3D Watertight Geometry 四个有界网格变体（A Poly-Hexcore+旧 BOI、B tetra+平滑椭圆 BOI、
+  C Poly-Hexcore+平滑椭圆 BOI、D Hexcore+旧 BOI）的网格生成、官方 solver 只读质量读回与离线 HDF5 审计：
+  A 的官方可用指标显著优于旧 tetra 基线（OQ 0.1023→0.5631、AR 25.74→14.22、Squish 0.8807→0.4369、cells
+  290,838→77,810），check mesh 通过且 0 负/零体积、cylinder-only BL6 完整；但 A/C 全 polyhedral zone 的 Fluent
+  不报告 Equivolume Skewness（N/A，不是 0/合格）；本质量轮未启动任何新变体 solver 初始化/迭代，仅网格质量阶段。
+  另一工作流随后对 A 完成的 30 步 bounded smoke 仅证明边界/过渡算法可运行（hybrid init + 3×10 步、
+  budget_exhausted、mesh_unchanged=true），不是收敛/物理验证；A 仍只是候选，故只能 diagnostic_only
+  （仅诊断，不可作验证结论；不是 reviewed/verified，不是生产或验证级网格）。
+problem_ids: [cylinder3d-thin-span-mesh-quality]
+approach_type: cfd_solver
+solver: "ANSYS Fluent 2025 R1（3D Watertight Geometry Meshing / WTM，ParallelMeshing=true；官方 solver 仅只读 mesh.check()/mesh.quality()/size_info，不初始化/迭代）"
+summary: >-
+  针对三维薄展向圆柱（0.2D z-对称薄片，准三维、非完整有限展长）的网格调优经验：在 SpaceClaim 原生流体域上
+  固定全局表面尺寸与 cylinder-only BL6，只做 4 个有界变体。对这类薄片/过渡区，Poly-Hexcore + 旧 BOI 盒的 A
+  比继续手动加硬 BOI 盒或纯 tetra 平滑椭圆 BOI 收益大；A 的 30 步 bounded smoke 已由另一工作流完成
+  （仅边界/过渡算法可运行性，仍非物理验证），A 仍不是生产或验证级网格。
+method_summary: >-
+  输入为 SpaceClaim 25.1 geometry-core 生成并回读的实体流体域 `cylinder_ext_thin3d_t020.scdocx`（7 命名面）；
+  Fluent Meshing 3D Watertight Geometry：Import Geometry → （可选）ImportBodyOfInfluenceGeometry 导入独立
+  闭体 BOI → Add Local Sizing（Face Size 与 Body Of Influence）→ Generate Surface Mesh → Describe Geometry/
+  Update Boundaries/Regions → Add Boundary Layers → Generate Volume Mesh。所有变体固定全局表面控制
+  MaxSize=0.4、MinSize=0.005、GrowthRate=1.2、CurvatureNormalAngle=8°、cylinder Face Size=0.04 m；
+  BL 只作用于 cylinder：6 层、FirstHeight=0.004 m、Rate=1.2、uniform、Stair Step、
+  FaceScope={GrowOn:selected-labels, RegionsType:fluid-regions}、BLZoneList=[cylinder]。变体：
+  R0=旧基线 tetra+旧矩形 BOI；A=poly-hexcore+旧 BOI（只换体填充）；B=tetra+新平滑椭圆 BOI（只换 BOI）；
+  C=poly-hexcore+新椭圆 BOI（组合）；D=hexcore+旧 BOI（纯 Hexcore 对照，被否决）。
+  发现：本机 WTM 接受 VolumeFill=poly-hexcore/tetrahedral/hexcore；Poly-Hexcore 最终执行 `Create polyhedra`，
+  HDF5 为单一 polyhedral cell zone（cellType=7，无独立 hex/tet/prism 数据集），BL 以 flagged polyhedra 保留；
+  Hexcore 请求实际没有生成任何 hexahedron（D 最终为 tetra+wedge+208 polyhedron）。
+mesh_and_geometry: >-
+  【几何/域】x∈[-10,30] m、y∈[-15,15] m、z∈[-0.1,0.1] m；圆柱 D=1 m（R=0.5 m）沿 z；
+  薄片总厚 0.2D，z=±0.1 m 为 symmetry（镜像薄片/准三维切片，不是有限展长端部）；流体体积
+  239.84292036732052 m³；边界 cylinder=wall、inlet=velocity-inlet、outlet=pressure-outlet、
+  symmetry_top/bottom/zplus/zminus=symmetry；唯一流体区 `s--`。
+  原生流体域 `geometry/cylinder_ext_thin3d_t020.scdocx`（30,851 B，SHA-256 6143a5babd1951f90796c5fa3cb173f81e04d4583a98a0c11fabf03a87d73521）。
+  【R0 旧基线】`mesh/cyl3d_boi_wake_v1.msh.h5`（8,576,493 B，SHA-256
+  0f75902237074bf607746bfb92463d7ae79de41f6af97bab2a29d258ca5c1243）：290,838 cells=285,174 tetra+5,664 wedge；
+  active nodes 80,976（HDF5 全节点 82,500）、644,657 faces；旧 wake BOI 盒 x∈[0.6,12]、y∈[-2.5,2.5]、
+  z∈[-0.08,0.08] m（体积 9.12 m³，size 0.10、growth 1.2）；官方 OQ 0.102337、Equivolume Skewness 0.897663、
+  AR 25.7402、Squish 0.880653、min Expansion 0.310528；最差 cell 181707 在 (8.05884,-8.32254,0) m，位于旧 BOI
+  盒外的全局过渡区（不是壁面 BL prism）；0 负/零体积；BL 944 tri wall faces×6=5,664 wedge，944 栈完整。
+  【新平滑椭圆 BOI】`quality_round/geometry/cyl3d_smooth_boi.scdocx`（48,231 B，SHA-256
+  8de3ba7d5de9f4c5b5565b37e663df1365ac4220e043f4f57e2d3b74057cb39b）：SpaceClaim Sketch.ellipse 拉伸，
+  中心 (8.06,0) m、rx=7.26 m、ry=8.80 m、z∈[-0.08,0.08] m，实际体积 32.13425 m³（理想面积×厚度
+  32.11361 m³，spline 差 6.4e-4）；足迹面积约 200.7 m²（旧盒 57 m² 的 3.5 倍），覆盖旧最差点并留约 0.48 m
+  余量；B/C 用 size 0.12、growth 1.12（比旧盒略粗但过渡更缓）。
+  【四个变体实测】
+  A `quality_round/variants/A_polyhexcore_existingBOI/mesh/cyl3d_vA_polyhexcore.msh.h5`
+    （15,247,278 B，SHA-256 6303931aee673513aa22cb1fe4ba6bfc5446b72601bdb0b62e09e485a642ee50）：
+    77,810 polyhedron（hex=tet=wedge=0），active nodes 402,932（全 465,073），484,144 faces；
+    官方 OQ 0.563112、Equivolume Skewness 未报告（N/A）、AR 14.2221、Squish 0.436888、min Expansion 0.209861、
+    min volume 2.020541e-6 m³、total 239.8432 m³、负/零体积 0/0，check mesh 无错误行；
+    BL 550 多边形 wall faces（5–8 边）×6=3,300 flagged polyhedra，550 栈完整，首层径向代理厚度中位
+    0.00399532 m、相邻层比 1.20000004；独立审计 OQ 0.564273。
+  B `.../B_tet_smoothBOI/mesh/cyl3d_vB_tet_smoothBOI.msh.h5`（9,905,440 B，SHA-256
+    9b5a5ed5f912330cdbc58919610cc146badc06502732a3995955b204a77539f2）：358,722 cells=353,058 tetra+5,664 wedge，
+    faces 792,817；OQ 0.110809、skew 0.889191、AR 21.8681、Squish 0.861595、min Expansion 0.303887；
+    较 R0 OQ +8.3%、AR -15.0%、Squish -2.2%，但 cells +23.3%；最差点移到远场/上边界（cell 83977 在
+    (23.1734,4.97196,0) m）；BL 5,664/944/944 完整。
+  C `.../C_polyhexcore_smoothBOI/mesh/cyl3d_vC_poly_smoothBOI.msh.h5`（18,997,693 B，SHA-256
+    8bd4591bbfb10982bcf55f39e1a7eb3a706874149df523c9485e7ddd2feb0b97）：95,804 polyhedron，
+    active nodes 498,830（全 573,363），faces 598,037；OQ 0.553986、skew N/A、AR 14.2222、Squish 0.446014、
+    min Expansion 0.216716；相对 A cells +23.1% 且 OQ 略低/Squish 略高，不更优；BL 3,300/550/550 完整。
+  D `.../D_hexcore_existingBOI/mesh/cyl3d_vD_hexcore_existingBOI.msh.h5`（7,421,202 B，SHA-256
+    5c9a29f8ef2bb3292ca9b26350666b80581655a62964671325282233a51ab7fc）：275,398 cells=269,526 tetra+5,664 wedge+
+    208 polyhedron（hex=0、pyramid=0），nodes active 78,651，faces 614,265；OQ 0.0633701、skew 0.936630、
+    AR 34.0418、Squish 0.910540、min Expansion 0.239940；OQ<0.10、skew>0.90、AR 34.04，明确否决。
+  四个变体独立 HDF5 审计均无负/零体积、边界 zone 名称/类型正确、各 wall face BL 栈完整；独立 OQ 仅作趋势
+  交叉核对（与官方定义/质心近似不同，不混为官方值）。
+model_and_turbulence: >-
+  本轮只做网格生成与质量评估：未运行 solver 初始化/迭代，未设流体物性、能量方程、湍流模型、时间模型或
+  物理边界数值。所有结果不能用于定量流动/气动/传热结论；后续若进入求解，需另行定义模型、材料、边界条件、
+  参考值与收敛门，并重新评审。A 只是候选网格（另有另一工作流的 30 步 bounded smoke，仅算法可运行性），
+  不是生产/验证级网格。
+numerical_settings: >-
+  网格生成（Fluent 2025 R1 3D WTM）：全局 MaxSize=0.4 m、MinSize=0.005 m、GrowthRate=1.2、
+  CurvatureNormalAngle=8°；cylinder FaceSize=0.04 m；BOI 通过独立闭体几何 + `ImportBodyOfInfluenceGeometry`
+  导入，`BOIExecution='Body Of Influence'`；旧矩形 BOI size=0.10/growth=1.2，新椭圆 BOI size=0.12/growth=1.12；
+  cylinder-only BL6（FirstHeight=0.004 m、Rate=1.2、uniform、Stair Step、selected-labels/fluid-regions）。
+  `VolumeFill` 实测可接受 poly-hexcore、tetrahedral、hexcore；本机读回 HexMaxSize=0.32（Poly-Hexcore/Hexcore）、
+  Tetra MaxSize≈0.475 m。每个变体 WTM 约 108.6–115.8 s，隐藏 solver 只读读回约 27.7–35.21 s。
+  只读 solver 步骤仅加载 .msh.h5 后执行 mesh.check()/mesh.quality()/size_info()：read_only=true，
+  solver_initialize_called=false、solver_iterate_called=false；不写 case/data、不做求解。
+postprocessing: >-
+  【官方指标】每个变体在隐藏 Fluent 2025 R1 solver 中只读回读（official_v*.json），记录 min Orthogonal Quality、
+  max Cell Squish Index、max Aspect Ratio、min Expansion Ratio、min volume、total volume、mesh.check() 错误行；
+  R0/B/D 另外报告 max Cell Equivolume Skewness，A/C 全 polyhedral zone 的该字段为 N/A（Fluent 未报告，
+  quality_blocks_found=0），**不得写成 0 或“skew 合格”**。
+  【独立审计】离线读取 HDF5：节点 bbox、单元类型/面关联、重构体积与负/零体积、体积总和相对解析误差<1e-4、
+  多边形/三角 wall faces 的 BL flags 与 6 层栈完整、首层径向代理厚度/层厚比、边界 zone 名称类型。
+  【结论/取舍】A（Poly-Hexcore+旧 BOI）是唯一主候选：相对 R0 OQ≈5.5×、AR −44.7%、Squish≈−50.4%、
+  cells −73.2%，旧 worst cell 问题消除且 BL6 完整；B 仅作必须保留 tetra 且需官方 skew 时的 fallback；
+  C 被 A 支配；D 否决。旧 R0 保留可回滚，不在未确认前替换旧基线。
+  【后续状态（另一工作流，非本质量轮原始证据）】原计划对 A 先做与旧基线同规格的 bounded solver smoke
+  （hybrid init + 30 步，仅验证边界/过渡算法与稳定性），不要直接长时求解；本质量轮报告时未对新变体做任何
+  solver 初始化/迭代。整理本卡时（2026-12-26 13:05）工作区另见另一工作流已完成的 A 候选 bounded smoke：
+  内部工作记录中的 run_summary.json（SHA-256
+  75e9b32551380b2794c5b2cfae9e31c8f341829b326b8e5d999b91c2fb82fd06；ok=true、smoke_success=true、
+  iterations_done=30、stop_reason=budget_exhausted、mesh_unchanged=true；3×10 步残差下降、warnings/errors 为空）。
+  该 smoke 只验证边界/zone/过渡算法可运行，不是物理验证或收敛验收；本卡质量轮结论仍为 diagnostic_only。
+  即使 smoke 通过也仍需另行设计收敛/物理验证与网格无关性研究。
+  【内部试作产物哈希（内部工作目录，不随公开仓库分发；不是公共 case）】
+  `质量轮 REPORT.md`（内部，不随公开仓库分发；SHA-256 dcd57304f01f18a9bd618e1862f550da71c8c6cb51251e906a3c367a37a9fd8c）；
+  `SUMMARY.json`（d2ad067277bbe18504007dd5a215243bdaec378259dca3e6165f1ce5062ca5c5）；
+  `comparison.csv`（cedc0720931cc40c6af924b8dc0ebbd6e38ff9ad2d25dd2f4010e6f984cc0671）；
+  `geometry/cyl3d_smooth_boi.scdocx`（8de3ba7d5de9f4c5b5565b37e663df1365ac4220e043f4f57e2d3b74057cb39b）。
+  脚本（`quality_round/scripts/`）：run_watertight_variant.py（SHA-256
+  45619021a58cc3fc01a152d27962819766386ea43ba66acd8a326e4b3029acd5）、solver_readback_variant.py
+  （de23d74b22e8955ac36d11fb3b36a00c843ae8d4dcfefe5fe3467b52a11e1d3a）、analyze_variant_hdf5.py
+  （ff8c3f03052f8c3ed7dce16250c70ed9e860dcea9d904fa5273c46637d23d08e）、build_smooth_boi_geometry.py
+  （0aeb69fb35191f23cef8f948c4024f41ab6760184ccb57569ccd9b96faeaa2fa）、collect_summary.py
+  （1e624cf42db34b998ed5d53ad5ef0e2c7f5343e8a5e8f5912f60b84a7cd00611）。
+  原输入几何 `cylinder_ext_thin3d_t020.scdocx`（内部，不随公开仓库分发；SHA-256
+  6143a5babd1951f90796c5fa3cb173f81e04d4583a98a0c11fabf03a87d73521）、旧 BOI
+  `geometry/cyl3d_wake_boi.scdocx`（46ebbae4ee84e77023337197988405bdf7b3cc34888ab5be947302e335a8adac）。
+validation_evidence:
+  - kind: reasoning
+    ref: "internal-mesh-trial:cyl3d_trial/quality_round"
+    note: >-
+      内部 Fluent Meshing 2025 R1 网格试作 + 官方 solver 只读质量读回 + 离线 HDF5 审计
+      （质量轮 REPORT.md、SUMMARY.json、comparison.csv 及各 variants/ 产物；均不随公开仓库分发）。
+      仅网格生成/质量阶段，未初始化或迭代任何新变体，无求解收敛/物理验证；内部记录使用 reasoning，
+      不是外部已核验证据、不是 case_record、不构成 validation/验收。仅支持 diagnostic_only 状态。
+  - kind: reasoning
+    ref: "internal-smoke-trial:cyl3d_trial/run_laminar_polyhexcore_v1"
+    note: >-
+      另一工作流在 A 候选上的最小 bounded smoke（hybrid init + 3×10=30 steady 迭代；
+      内部工作记录中的 run_summary.json（不随公开仓库分发），SHA-256
+      75e9b32551380b2794c5b2cfae9e31c8f341829b326b8e5d999b91c2fb82fd06）。ok=true、
+      smoke_success=true、stop_reason=budget_exhausted、mesh_unchanged=true；仅边界/过渡算法可运行性，
+      不是物理验证/收敛验收；不改变本卡 diagnostic_only/未验收状态。
+limitations:
+  - "本质量轮仅网格试作/候选：未对 A 或任何新变体做 solver 初始化/迭代；另一工作流随后对 A 的 30 步 bounded smoke 仅验证边界/过渡算法可运行性，不是物理验证或收敛验收；A 不能称生产或验证级网格，旧 R0 未替换。"
+  - "A/C 为全 polyhedral cell zone，Fluent 2025 R1 不报告 Cell Equivolume Skewness；无法用旧 tetra skew 门直接比较，也不能把缺失写成 0/合格。"
+  - "几何 z=±0.1 m 为 symmetry 的 0.2D 薄片/准三维切片，不是完整有限展长三维圆柱；结论不可外推到有限展长端部/尾迹或工程整机。"
+  - "每个变体只有单套网格；未做网格无关性/GCI、时间步或湍流模型敏感性，也未与外部实验/文献基准比较。"
+  - "新椭圆 BOI 对 tetra 仅温和改善且 cells 增加 23.3%，对 Poly-Hexcore 组合反而 cells 增加 23.1% 且不优于 A；不能推广为“椭圆 BOI 一定更好”。"
+  - "D 请求 hexcore 但实际没有 hexahedron（tetra+wedge+208 polyhedron）且质量更差，不能把请求的 VolumeFill 名称当作最终单元类型。"
+  - "内部质量轮数据位于内部工作目录（不随公开仓库分发，不是公共归档，未登记为 cases/catalog.yaml 的 case）；引用前须按哈希复核，复现需本机 Fluent 2025 R1。"
+  - "本卡质量轮数据为 2026-12-26 12:53 快照；A 的 30 步 bounded smoke 由另一工作流于 13:05 完成（仅算法可运行性，非物理验证），不追溯改写质量轮数据，也不因此升级为生产/验证级。"
+known_pitfalls:
+  - "只看全局加密/总网格数或继续磨硬 BOI 盒：对这类三维薄片/过渡区，Poly-Hexcore 的收益大于手动加硬 BOI 盒；旧 R0 最差 cell 在 BOI 盒外的过渡区，不是壁面 BL。"
+  - "把 Poly-Hexcore 请求名当最终含 hex/tetra/prism：A/C 实际单一 polyhedral zone（cellType=7），BL 是 flagged polyhedra；D 请求 hexcore 实际 0 hex。"
+  - "把全 polyhedral zone 未报告的 Equivolume Skewness 写成 0 或“通过”：应写 N/A，并以 OQ/Squish/AR/check/体积/独立审计与 BL 完整性为依据，不能硬套 tetra 0.90 skew 门。"
+  - "把 mesh.check() 通过、0 负体积或 OQ/Squish 大幅改善当成 solver 收敛、物理验证或生产就绪；本轮没有求解。"
+  - "只比较总 cell 数或单一指标：不同填充类型的单元类型/质量口径不同，必须同时看官方质量、单元类型、BL 覆盖与独立体积审计。"
+  - "忽略 cylinder-only BL 覆盖与完整栈校验（A/C 550×6=3,300；R0/B/D 944×6=5,664），或把 BOI 几何误当流场边界/zone。"
+  - "把本内部网格经验卡当外部已核验证据或定量验证依据；它不是外部文献，也没有求解结果。"
+related_evidence: []
+related_cases: []
+authors: ["PolarisRen"]
+source: >-
+  内部经验整理自内部质量轮 REPORT.md、SUMMARY.json、comparison.csv 与 variants/ 下官方只读读回/独立审计；
+  旧基线来自内部旧 REPORT.md、summary.json 与旧 mesh/（均不随公开仓库分发）。
+  仅内部自算与工程试作经验，不含外部 evidence、不冒充文献或验证结果。
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；仅内部网格试作经验，不含私有外部数据、未授权文献或大二进制附件。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-26'
+updated: '2026-12-26'
+tags: [cylinder, cylinder3d, thin-span, symmetry-slice, mesh-generation, poly-hexcore, hexcore, boi, watertight, fluent, internal, diagnostic]

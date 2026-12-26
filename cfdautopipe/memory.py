@@ -36,16 +36,21 @@ def _db_path() -> Path:
     return DEFAULT_DB_PATH
 
 
-def _load() -> List[Dict[str, Any]]:
+def _resolve_db_path(db_path: Path | str | None = None) -> Path:
+    return Path(db_path) if db_path is not None else _db_path()
+
+
+def _load(db_path: Path | str | None = None) -> List[Dict[str, Any]]:
     try:
-        data = json.loads(_db_path().read_text(encoding="utf-8"))
+        data = json.loads(_resolve_db_path(db_path).read_text(encoding="utf-8"))
         return data if isinstance(data, list) else []
     except Exception:  # noqa: BLE001
         return []
 
 
-def _save(entries: List[Dict[str, Any]]) -> None:
-    path = _db_path()
+def _save(entries: List[Dict[str, Any]],
+          db_path: Path | str | None = None) -> None:
+    path = _resolve_db_path(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(entries, ensure_ascii=False, indent=2),
                     encoding="utf-8")
@@ -53,13 +58,18 @@ def _save(entries: List[Dict[str, Any]]) -> None:
 
 def record_run(cfg: SimulationConfig, report: Dict[str, Any],
                forces: Dict[str, Any] | None = None,
-               usage: Dict[str, Any] | None = None) -> Dict[str, Any]:
+               usage: Dict[str, Any] | None = None,
+               *, db_path: Path | str | None = None) -> Dict[str, Any]:
     """Append one run entry; returns the stored entry.
 
     Quality warnings come from the neutral solver-side warning collector
     (config/artifacts + the solver's structured result), never from the
     optional report renderer.  A missing/broken report module therefore cannot
     silently erase known warnings.
+
+    ``db_path`` is an optional explicit registry file (used by the run
+    lifecycle wrapper and tests so an isolated run never touches the shared
+    ``projects/results_db.json``).  Omitting it keeps the historical default.
     """
     f = forces or {}
     try:
@@ -115,9 +125,9 @@ def record_run(cfg: SimulationConfig, report: Dict[str, Any],
     # Item 3: token usage is recorded only when the API returned it (never 0)
     if usage:
         entry["summary_usage"] = dict(usage)
-    entries = _load()
+    entries = _load(db_path)
     entries.append(entry)
-    _save(entries)
+    _save(entries, db_path)
     return entry
 
 

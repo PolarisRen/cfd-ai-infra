@@ -1,0 +1,97 @@
+schema: cfdautopipe.community.problem.v1
+id: naca0012-2d-re6m-rans-benchmark
+title: "二维 NACA 0012 翼型高 Re 定常 RANS（M=0.15, Re=6e6）：升阻力与表面量基准"
+status: draft
+status_reason: >-
+  依据 NASA TMR 2DN00 的已核验证据（NASA-TMR-NACA0012-2D-001~004）整理工况、几何口径、
+  目标量与参考数据边界；内部单网格 Fluent SST 试算只作诊断对照，未完成网格无关性、远场点涡修正、
+  Prt=0.9 与 Cf 等，且无已验证配方、未完成领域评审，故问题卡保持 draft（不是 reviewed/verified）。
+problem_type: benchmark
+domain: [fluid_mechanics, aerodynamics, external_flow, airfoil, compressible_flow, rans]
+summary: >-
+  NASA TMR 2DN00 对应的二维、可压缩（近似不可压）NACA 0012 高 Re 定常 RANS 问题：M=0.15、Re=6e6（按弦长）、
+  T≈300 K、全湍流边界层，考察 α=0°/10°（TMR 另列 15°）的 CL、CD 与表面 Cp/Cf。
+  TMR SSTm/SA 结果与 Ladson 数字化实验是外部参考，不是本库验收阈值；现有内部计算为单套 53,094 单元网格的
+  diagnostic 记录，不构成 validation。
+regime: >-
+  二维平面（2D planar）、定常、可压缩 RANS（Fluent pressure-based，近似不可压 M=0.15）、全湍流、
+  附着/轻微分离翼型绕流；主要工况 α=0°/10°。不是三维有限翼、不是 URANS/DES/LES、不覆盖 α≈15° 失速与
+  涡脱落统计，也不等同于 TMR 的全部攻角扫描。
+governing_equations: >-
+  二维可压缩 Reynolds 平均 Navier–Stokes 方程（连续、动量、能量）+ 湍流封闭；理想气体状态方程；
+  SST k-ω（或 TMR 对照的 SA）RANS 模型；TMR 要求在可压缩 CFD 代码中求解 full Navier–Stokes 并按
+  compressible CFD 方式报告入口湍流量。具体离散、热物性与数值实现由配方卡记录，不作为本问题定义的一部分。
+nondimensional_groups:
+  - "Mach 数 M=U∞/a∞=0.15（TMR 对可压缩 CFD 代码的推荐，EV：NASA-TMR-NACA0012-2D-001）"
+  - "弦长雷诺数 Re_c=ρ∞ U∞ c/μ∞=6×10^6（EV：NASA-TMR-NACA0012-2D-001；T=300 K 下由 ρ/p 与 Sutherland μ 匹配）"
+  - "CL=L/(q∞ A_ref)、CD=D/(q∞ A_ref)，q∞=0.5ρ∞U∞²，二维单位展长 A_ref=c×1；c=1 m 时 A_ref=1 m²"
+  - "Cp=(p-p∞)/q∞、Cf=τ_w/q∞（表面分布对比量，EV：NASA-TMR-NACA0012-2D-003）"
+  - "y+=u_τ y/ν：近壁网格必须用求解后壁面量检查，不用首层高度代替（本问题无统一外部 y+ 门槛）"
+geometry: >-
+  TMR 2DN00 的“修正尖尾缘”NACA 0012：将原始 0012 公式延伸到 x=1.008930411365 的尖尾缘处，再整体缩放
+  1/1.008930411365，使 EOF 在 chord=1 闭合；相对弦长最大厚度约 11.894%（EV：NASA-TMR-NACA0012-2D-002）。
+  弦长 c=1 m，远场距翼型约 500c（或采用远场点涡边界修正，EV：NASA-TMR-NACA0012-2D-001）。
+  不得混用原始钝尾缘 0012、其他弦长缩放或三维有限翼几何；本问题不是低 Re 三维有限翼基准。
+boundary_conditions: >-
+  翼面：静止、无滑移、绝热（零热流）壁；远场：characteristic/pressure-far-field 形式的均匀来流
+  （M=0.15，T=300 K，α=0°/10°），入口湍流量（TI 与 μt/μ 或等效 k/ω）必须写明并回读（EV：NASA-TMR-NACA0012-2D-001）；
+  远场应位于约 500c 或者使用点涡修正（EV：NASA-TMR-NACA0012-2D-001）。全湍流边界层，无自由转捩模型
+  （EV：NASA-TMR-NACA0012-2D-001）。α=0° 对称、α=10° 升力工况；α=15° 仅可作为 TMR 参考工况且需注意失速/三维实验限制。
+fluid_properties: >-
+  空气：理想气体，γ=1.4，R≈287.05 J/(kg·K)，T∞≈300 K；动力黏度用 Sutherland 定律，使 T=300 K 时
+  Re_c=6×10^6（本库设置文档给出 ρ∞≈2.1268 kg/m³、U∞≈52.083 m/s、μ≈1.8462×10^-5 Pa·s 的对应值，
+  仅作本库内部复现口径，不是 NASA TMR EV 数值）；分子 Pr≈0.72；全湍流入口湍流量必须报告
+  （EV：NASA-TMR-NACA0012-2D-001）。
+target_quantities:
+  - name: lift_coefficient_CL
+    definition: "α=0° 与 α=10° 的定常总升力系数（按来流动压与二维单位展长参考面积归一化；α=0° 对称应为 0）"
+    unit: null
+    note: "内部诊断（非验收）：α=0° CL≈-4.80e-5；α=10° CL=1.078470（单网格 SST）。TMR SSTm α=10° 三代码 CL=1.0765–1.0840（EV 只有 TMR 工况/对比量范围说明；数值来自本库 docs/计算设置）。"
+  - name: drag_coefficient_CD
+    definition: "α=0° 与 α=10° 的定常总阻力系数（压差+黏性，按同一参考量归一化）"
+    unit: null
+    note: "内部诊断（非验收）：α=0° CD=0.0081127，α=10° CD=0.0127291。与 TMR SSTm 参考范围对照分别高约 0.3%/2.3%；是不同网格/远场设置下的对照，不是误差验收。"
+  - name: surface_Cp_distribution
+    definition: "α=0°/10°（以及 TMR 的 15°）翼面压力系数 Cp(x/c) 分布；TMR 列为对比量（EV：NASA-TMR-NACA0012-2D-003）"
+    unit: null
+    note: "TMR 提醒高攻角二维实验存在三维影响；内部诊断 α=0° Cp∈[-0.412, 0.998]，α=10° Cp∈[-5.587, 1.000]，未做逐点 TMR 曲线验收。"
+  - name: surface_Cf_distribution
+    definition: "α=0°/10°/15° 翼面摩擦系数 Cf(x/c) 分布；TMR 将其列为 CFD 对比量（EV：NASA-TMR-NACA0012-2D-003）"
+    unit: null
+    note: "TMR 明确没有已知 Cf 实验数据可用于 validation（EV：NASA-TMR-NACA0012-2D-003）；本库内部 run 尚未产出 Cf 曲线，只作为待补目标量。"
+acceptance: >-
+  本问题卡尚未冻结数值验收阈值，当前为 draft，不能作为 validation 通过的依据。TMR SSTm/SA 代码间结果与
+  Ladson 数字化实验只用于解释性对照（EV：NASA-TMR-NACA0012-2D-003/004），不是容差或真值；Ladson 数据带
+  transition tripping/grit 条件，不能直接当作自由转捩或全湍流 RANS 的同一实验（EV：NASA-TMR-NACA0012-2D-004）。
+  本库若把配方升级为 verified，除真实的 reviewed_by/reviewed_at 与冻结证据外，至少还需：迭代收敛/力窗口稳定
+  （α=0° continuity 平台须如实说明）；至少三套系统网格的 verification/GCI；远场/点涡与 Prt 等建模差异的敏感性；
+  按声明工况对照 TMR SSTm 与带 trip 标记的实验并报告逐点差异。在完成这些前，内部配方最多为 diagnostic_only/draft。
+known_pitfalls:
+  - "把 NASA TMR 的代码间散布或 Ladson 实验曲线当作本库已通过的验收阈值/容差；TMR 结果不是 truth。"
+  - "把全湍流 RANS 与 Ladson tripped（80/120/180 grit）实验当成同一转捩条件直接比 CD（EV：NASA-TMR-NACA0012-2D-004）。"
+  - "忽略远场处理：TMR 500c 网格仍建议点涡修正；本库内部 run 未实现点涡修正（EV：NASA-TMR-NACA0012-2D-001）。"
+  - "把单套 53,094 单元 PRIME 网格的 α=10° CL 落在 TMR 范围、CD 约高 2.3% 写成 validation 通过；无网格无关性/GCI。"
+  - "α=0° continuity 残差平台约 1.8e-5（高于 1e-5 目标）但力已稳定：不能写成严格全残差收敛。"
+  - "混淆二维 TMR 2DN00 与本库另一个三维有限翼低 Re（Re_c=1000）问题；两者几何、Re、物理模型均不同。"
+  - "将 Fluent SST 的 Prt 当作已设 0.9：Fluent 2025 R1 未暴露可设数值，内部 run 使用模型默认（未回读），见配方局限。"
+  - "TMR 页面提醒高攻角接近失速的二维实验有三维影响且无 Cf 实验数据（EV：NASA-TMR-NACA0012-2D-003）。"
+  - "把稳态 `solve.iterate` 与瞬态时间步 `dual_time_iterate` 混用：本问题是定常 RANS，不涉及瞬态 flow-time 推进。"
+related_evidence:
+  - NASA-TMR-NACA0012-2D-001
+  - NASA-TMR-NACA0012-2D-002
+  - NASA-TMR-NACA0012-2D-003
+  - NASA-TMR-NACA0012-2D-004
+related_cases: []
+related_recipes: [naca0012-2d-re6m-sst-workflow]
+authors: ["PolarisRen"]
+source: >-
+  外部问题条件/目标量：已核验证据 knowledge/evidence/nasa-tmr-naca0012-2d.yaml（NASA-TMR-NACA0012-2D-001~004）；
+  本库设置口径：docs/计算设置_二维NACA0012.md；内部 Fluent 诊断记录为内部工作记录（不随公开仓库分发）
+  （非外部证据、非 validation；内部复现只作 diagnostic 对照）。
+license: CC-BY-4.0
+license_note: "本问题卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；只引用已核验 EV-ID 与短摘要，不复制第三方全文/图表；内部 run 路径为仓库相对路径，不含私有产物。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-26'
+updated: '2026-12-26'
+tags: [naca0012, 2d, airfoil, re6e6, mach-0.15, rans, sst-k-omega, tmr, benchmark, draft]

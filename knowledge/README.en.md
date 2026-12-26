@@ -4,7 +4,7 @@
 
 This directory is the entry point of the public knowledge base: **problem library + recipe/solution library + cited public evidence**.
 
-Current public seed: **6 problem cards, 8 recipe cards**; the cited public evidence files are under `evidence/`. Card status is governed by each `catalog.yaml`, the validator output and the card contents: all problem cards are `draft`, recipe cards are `draft`/`proposed`/`diagnostic_only`, with **0 `reviewed` / 0 `verified`**.
+Current public seed: **8 problem cards, 10 recipe cards** (44 verified evidence IDs); the cited public evidence files are under `evidence/`. Card status is governed by each `catalog.yaml`, the validator output and the card contents: all problem cards are `draft`, recipe cards are `draft`/`proposed`/`diagnostic_only`, with **0 `reviewed` / 0 `verified`**. New cards cover a 2D NACA 0012 high-Re steady RANS benchmark/diagnostic workflow and 3D thin-span cylinder mesh quality / Poly-Hexcore watertight trials (internal mesh trials only, not validation-grade).
 
 > The public repository includes only the evidence subset cited by the public seed cards; the full internal evidence library, PDFs/external full texts and unpublished material are not distributed in this repository.
 

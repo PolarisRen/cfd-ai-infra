@@ -302,6 +302,13 @@ if FastMCP is not None:
                  approval_file: str = "") -> str:
         """Run a YAML case end to end and return a STRUCTURED result.
 
+        Routes by the YAML top-level ``solver`` (default ``fluent``).  A
+        ``solver: starccm`` YAML uses the built-in STAR-CCM+ 2306 sphere
+        template behind the same approval gate: without approval it returns
+        ``status="approval_required"`` plus ``plan`` / ``preflight`` and starts
+        nothing; an approved call returns the project run id, job id, run
+        directory, forces, stop reason and readback evidence.
+
         Always carries ``converged`` and ``mesh_warnings`` so a caller cannot mistake a short test run for a
         validated aerodynamic result. ``CL``/``CD`` are None when the force report failed.
 
@@ -401,6 +408,20 @@ if FastMCP is not None:
                     out["backend"] = rep.get("backend") or "fake"
                     if rep.get("scenario"):
                         out["scenario"] = rep.get("scenario")
+                # Preserve the structured STAR-CCM+ / approval-required fields
+                # without changing the legacy Fluent result keys above.
+                for _extra_key in (
+                    "solver", "solver_label", "template", "status", "job_id",
+                    "run_id", "run_dir", "approval_required",
+                    "requires_user_confirmation", "heavy_started", "run_registered",
+                    "plan", "preflight", "errors", "stop_reason", "readback_ok",
+                    "validation_level", "Fx", "Fy", "Fz", "Cz", "final_residuals",
+                    "reference", "mesh", "physics", "limits", "ui_live_url",
+                    "ui_live_observations", "ui_error", "starccm_summary",
+                    "readback_check",
+                ):
+                    if _extra_key in rep and _extra_key not in out:
+                        out[_extra_key] = rep[_extra_key]
                 return out
 
             return _j(_run_with_timeout(_work, float(timeout_s), "run_case",

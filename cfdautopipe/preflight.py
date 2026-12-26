@@ -35,6 +35,19 @@ def run_ready(cfg, user_intent: str = "") -> dict:
     """
     if not isinstance(cfg, SimulationConfig):
         cfg = SimulationConfig.from_dict(normalize_config(dict(cfg or {})))
+    if str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower() == "starccm":
+        from cfdautopipe import starccm_sphere as _starccm_sphere
+
+        spf = _starccm_sphere.preflight(cfg)
+        return {
+            "ok": bool(spf.get("ok")),
+            "errors": list(spf.get("errors") or []),
+            "warnings": list(spf.get("warnings") or []),
+            "fix_suggestions": list(spf.get("fix_suggestions") or []),
+            "solver": "starccm",
+            "checks": dict(spf.get("checks") or {}),
+            "executes_solver": False,
+        }
     errors, warnings = [], []
 
     geo = str(cfg.geometry.file or "").strip()

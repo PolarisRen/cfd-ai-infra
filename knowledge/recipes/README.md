@@ -10,7 +10,7 @@
 
 ## 当前种子配方（没有已验证配方）
 
-当前 **8 张种子配方：1 张 `diagnostic_only`、5 张 `draft`、2 张 `proposed`；0 `reviewed`、0 `verified`**（数量/状态以 [catalog.yaml](catalog.yaml) 与校验输出为准）。
+当前 **10 张配方：3 张 `diagnostic_only`、5 张 `draft`、2 张 `proposed`；0 `reviewed`、0 `verified`**（数量/状态以 [catalog.yaml](catalog.yaml) 与校验输出为准）。
 
 | 配方 `id` | 关联问题 | 方法类型 / solver | 状态 | 验证证据与边界 |
 |---|---|---|---|---|
@@ -22,6 +22,8 @@
 | [`test-geometry-procedural-generation`](cards/test-geometry-procedural-generation.yaml) | `simple-test-geometry-generation` | Gmsh/OpenCASCADE 参数化生成封闭圆柱、开口圆柱、T 形三通（通用方法） | `draft` 草稿（方法已记，未验收） | 无；不是示例 STL 的原始生成脚本，未在本轮实现/运行；不随库上传 STL |
 | [`gci-three-grid-postprocessing-celik2008`](cards/gci-three-grid-postprocessing-celik2008.yaml) | `gci-three-grid-discretization-uncertainty` | 外部文献后处理：三套网格 GCI（Celik et al. 2008 流程） | `draft` 草稿（方法已记，未验收） | 引用已核验 `CELIK-GCI-001`–`014`；仅流程/公式/报告清单，非本库实现或运行结果，未验收 |
 | [`m107-axisym-zero-yaw-rans-ferfouri2025`](cards/m107-axisym-zero-yaw-rans-ferfouri2025.yaml) | `m107-axisymmetric-zero-yaw-drag` | 外部文献：二维轴对称定常 RANS，O/C 网格 × Realizable k-ε / SST k-ω | `draft` 草稿（方法已记，未验收） | 引用已核验 `FERFOURI-2025-001`–`004`；仅 M107 二维零攻角零转速文献方法，非本库复跑，不是 ANSR/Magnus 验证 |
+| [`naca0012-2d-re6m-sst-workflow`](cards/naca0012-2d-re6m-sst-workflow.yaml) | `naca0012-2d-re6m-rans-benchmark` | Fluent 2025 R1，二维可压缩定常 RANS，SST k-ω，单网格诊断流程（α=0°/10°） | `diagnostic_only` 仅诊断（未验收，不可作验证结论） | 引用已核验 `NASA-TMR-NACA0012-2D-001`–`004` 作工况/几何/对比量依据；内部自算记录（内部工作目录，不随公开仓库分发；非验证级）。单网格 53,094 cells、无 GCI/点涡修正/Prt=0.9；α=0° continuity 平台 ~1.8e-5；α=10° CL 落在 TMR SSTm 范围、CD 高约 2.3%，仅诊断对照。设置依据：[docs/计算设置_二维NACA0012.md](../../docs/计算设置_二维NACA0012.md) |
+| [`cylinder3d-polyhexcore-watertight-workflow`](cards/cylinder3d-polyhexcore-watertight-workflow.yaml) | `cylinder3d-thin-span-mesh-quality` | Fluent 2025 R1 3D Watertight 网格调优：Poly-Hexcore vs tetra/Hexcore + BOI（内部试作） | `diagnostic_only` 仅诊断（未验收，不可作验证结论） | 无外部 EV；内部网格试作记录（内部工作目录，不随公开仓库分发；仅网格质量、不是验证级）。A 为 77,810 polyhedra、官方 OQ 0.563112/Squish 0.436888/AR 14.2221、0 负/零体积、BL6 完整；Fluent 对全 polyhedral zone 不报告 Equivolume Skewness（N/A，不是 0 或通过）。A 的 30 步 bounded smoke 已由另一工作流完成（仅算法可运行性，仍非物理验证），A 仍为候选、非生产/验证级。 |
 
 > 当前 **0 个 `reviewed`、0 个 `verified` 配方**。所有种子卡 `license: CC-BY-4.0`、`authors: ["PolarisRen"]`、`reviewed_by: []`（内容许可 CC-BY-4.0；代码/脚本 GPL-3.0-or-later）。不要把 `draft`、`proposed` 或 `diagnostic_only` 当作“已验证”。
 

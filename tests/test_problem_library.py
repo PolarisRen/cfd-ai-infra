@@ -60,8 +60,8 @@ def _real_cards():
 def test_real_library_and_templates_are_valid_offline_and_ci():
     report = PL.validate_library(ROOT)
     assert report["ok"], report["errors"]
-    assert report["problems"] == 6, report
-    assert report["recipes"] == 8, report
+    assert report["problems"] == 8, report
+    assert report["recipes"] == 10, report
     assert report["verified_problems"] == [], report
     assert report["verified_recipes"] == [], report
     assert report["evidence_ids"] >= 10
@@ -113,6 +113,40 @@ def test_seed_statuses_are_truthful_and_links_are_consistent():
     assert recipes["test-geometry-procedural-generation"]["related_evidence"] == []
     assert "test-geometry-procedural-generation" in problems["simple-test-geometry-generation"]["related_recipes"]
     assert "simple-test-geometry-generation" in recipes["test-geometry-procedural-generation"]["problem_ids"]
+    # 2D NACA 0012 internal workflow: draft problem + diagnostic_only recipe
+    # backed by external NASA TMR EV references and an internal (non-validation) run.
+    naca_problem = problems["naca0012-2d-re6m-rans-benchmark"]
+    naca_recipe = recipes["naca0012-2d-re6m-sst-workflow"]
+    assert naca_problem["status"] == "draft"
+    assert naca_recipe["status"] == "diagnostic_only"
+    assert naca_recipe["reviewed_by"] == [] and naca_recipe["reviewed_at"] is None
+    assert naca_recipe["problem_ids"] == ["naca0012-2d-re6m-rans-benchmark"]
+    assert naca_problem["related_recipes"] == ["naca0012-2d-re6m-sst-workflow"]
+    assert "NASA-TMR-NACA0012-2D-001" in naca_problem["related_evidence"]
+    assert "NASA-TMR-NACA0012-2D-004" in naca_recipe["related_evidence"]
+    assert any(
+        item.get("kind") == "literature_evidence"
+        and item.get("ref") == "NASA-TMR-NACA0012-2D-002"
+        for item in naca_recipe["validation_evidence"]
+    )
+    assert any(
+        item.get("kind") == "reasoning"
+        for item in naca_recipe["validation_evidence"]
+    )
+    # 3D thin-span cylinder mesh tuning: internal-only diagnostic recipe; the
+    # polyhedral Equivolume Skewness must be recorded as N/A, never as 0/pass.
+    cyl_problem = problems["cylinder3d-thin-span-mesh-quality"]
+    cyl_recipe = recipes["cylinder3d-polyhexcore-watertight-workflow"]
+    assert cyl_problem["status"] == "draft"
+    assert cyl_recipe["status"] == "diagnostic_only"
+    assert cyl_recipe["reviewed_by"] == [] and cyl_recipe["reviewed_at"] is None
+    assert cyl_recipe["problem_ids"] == ["cylinder3d-thin-span-mesh-quality"]
+    assert cyl_problem["related_recipes"] == ["cylinder3d-polyhexcore-watertight-workflow"]
+    assert cyl_problem["related_evidence"] == [] and cyl_recipe["related_evidence"] == []
+    assert cyl_recipe["validation_evidence"] and cyl_recipe["validation_evidence"][0]["kind"] == "reasoning"
+    cyl_text = json.dumps(cyl_recipe, ensure_ascii=False)
+    assert "Equivolume Skewness" in cyl_text and "N/A" in cyl_text
+    assert "77,810" in cyl_text and "0.563112" in cyl_text
     for pid, p in problems.items():
         assert p["related_recipes"], pid
         for rid in p["related_recipes"]:

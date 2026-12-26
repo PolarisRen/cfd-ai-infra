@@ -707,6 +707,38 @@ class ProgressWriter:
     def heartbeat(self, *, ts: Any = None) -> Optional[Dict[str, Any]]:
         return self._emit("heartbeat", {}, ts=ts)
 
+    def log_tail(self, tail: Optional[Mapping[str, Any]] = None, *,
+                 lines: Optional[Sequence[Any]] = None, truncated: bool = False,
+                 captured_at: Optional[str] = None,
+                 ts: Any = None) -> Optional[Dict[str, Any]]:
+        """Report a bounded, sanitized log tail read from the runner's own log.
+
+        The tail is data, never a path: absolute paths/ANSI/secrets are removed
+        by :func:`sanitize_log_lines`, lines are capped, and the serialized
+        event is kept below the per-line store limit so a long line can never
+        make the append fail.  Existing readers ignore this additive event.
+        """
+        raw = tail if isinstance(tail, Mapping) else {}
+        src_lines = list(lines) if lines is not None else list(raw.get("lines") or [])
+        clean = sanitize_log_lines(src_lines, max_lines=MAX_LOG_LINES)
+        was_truncated = bool(truncated or raw.get("truncated"))
+        while clean:
+            probe = {"lines": clean, "truncated": was_truncated}
+            if len(json.dumps(probe, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) <= 12000:
+                break
+            clean.pop(0)
+            was_truncated = True
+        payload: Dict[str, Any] = {
+            "lines": clean,
+            "available": bool(clean) or bool(raw.get("available")),
+            "truncated": was_truncated,
+            "total_returned": len(clean),
+        }
+        cap = captured_at if isinstance(captured_at, str) and captured_at else raw.get("captured_at")
+        if isinstance(cap, str) and cap:
+            payload["captured_at"] = cap[:80]
+        return self._emit("log_tail", {"log_tail": payload}, ts=ts)
+
     def artifact_available(self, artifact: Optional[Mapping[str, Any]] = None, **kwargs: Any) -> Optional[Dict[str, Any]]:
         art = dict(artifact or {})
         art.update({k: v for k, v in kwargs.items() if v is not None})
@@ -1580,6 +1612,7 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
     revision = 0
     last_running_stage: Optional[str] = None
     final_outcome_raw: Optional[Mapping[str, Any]] = None
+    log_tail_live: Optional[Dict[str, Any]] = None
 
     def touch(ev: Mapping[str, Any]) -> Optional[str]:
         nonlocal updated_at, last_event_ts
@@ -1831,6 +1864,18 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
                         field_errors.append(eentry)
                         if len(field_errors) > 50:
                             del field_errors[:-50]
+            continue
+        if ev_type == "log_tail":
+            raw_lt = ev.get("log_tail") if isinstance(ev.get("log_tail"), Mapping) else ev
+            lines_lt = raw_lt.get("lines") if isinstance(raw_lt.get("lines"), list) else []
+            clean_lt = sanitize_log_lines(lines_lt, max_lines=MAX_LOG_LINES)
+            log_tail_live = {
+                "available": bool(clean_lt) or bool(raw_lt.get("available")),
+                "lines": clean_lt,
+                "captured_at": raw_lt.get("captured_at") if isinstance(raw_lt.get("captured_at"), str) else ts,
+                "truncated": bool(raw_lt.get("truncated")),
+                "total_returned": len(clean_lt),
+            }
             continue
         if ev_type == "heartbeat":
             last_hb = ts
@@ -2183,6 +2228,8 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
     }
     log_tail = {"available": False, "lines": [], "captured_at": None,
                 "truncated": False, "total_returned": 0}
+    if log_tail_live is not None:
+        log_tail = log_tail_live
     if isinstance(events_result.get("log_tail_override"), Mapping):
         log_tail = _jsonable(events_result["log_tail_override"])
     if isinstance(events_result.get("cleanup_override"), Mapping):

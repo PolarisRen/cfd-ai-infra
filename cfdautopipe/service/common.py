@@ -153,6 +153,7 @@ def to_config_dict(cfg: SimulationConfig) -> Dict[str, Any]:
         "name": cfg.name,
 
         "dimension": cfg.dimension,
+        "solver": cfg.solver,
         "mesh_mode": cfg.mesh_mode,
         "geometry": {
             "file": cfg.geometry.file,

@@ -38,6 +38,7 @@ VALID_MESH_METHODS = _config.VALID_MESH_METHODS
 VALID_MULTIPHASE_MODELS = _config.VALID_MULTIPHASE_MODELS
 VALID_RADIATION_MODELS = _config.VALID_RADIATION_MODELS
 VALID_SOLVER_MODELS = _config.VALID_SOLVER_MODELS
+VALID_SOLVERS = _config.VALID_SOLVERS
 VALID_TIME_SETTINGS = _config.VALID_TIME_SETTINGS
 VALID_VISCOSITY_MODELS = _config.VALID_VISCOSITY_MODELS
 
@@ -227,6 +228,13 @@ def _iter_name(cfg: SimulationConfig) -> Iterable[ValidationIssue]:
         yield _warn("name.too_long", f"仿真名称过长（{len(sim_name)} 字符）", "name", "建议控制在 80 字符以内以避免路径过长")
     if _NAME_FORBIDDEN.search(sim_name):
         yield _warn("name.invalid_chars", "名称含文件系统非法字符", "name", "避免使用反斜杠、斜杠、冒号、星号、问号、引号、尖括号、竖线")
+
+
+def _iter_solver(cfg: SimulationConfig) -> Iterable[ValidationIssue]:
+    raw = str(getattr(cfg, "solver", "fluent") or "fluent").strip().lower()
+    if raw not in VALID_SOLVERS:
+        yield _err("solver.bad_value", f"非法求解器类型: {raw}", "solver",
+                   f"可选: {sorted(VALID_SOLVERS)}")
 
 
 def _iter_output(cfg: SimulationConfig) -> Iterable[ValidationIssue]:
@@ -479,6 +487,10 @@ class ConfigValidator(object):
         self) -> "ConfigValidator":
         return self._absorb(_iter_name(self.cfg))
 
+    def check_solver(
+        self) -> "ConfigValidator":
+        return self._absorb(_iter_solver(self.cfg))
+
     def check_ansys_version(
         self) -> "ConfigValidator":
         return self._absorb(())
@@ -538,6 +550,7 @@ class ConfigValidator(object):
         self) -> ValidationResult:
         checks = (
             self.check_name,
+            self.check_solver,
             self.check_ansys_version,
             self.check_output_dir,
             self.check_geometry,

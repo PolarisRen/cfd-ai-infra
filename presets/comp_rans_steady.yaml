@@ -1,0 +1,93 @@
+# presets/comp_rans_steady.yaml —— 二维可压缩 RANS 稳态基线（pressure-based, energy, SST）
+#
+# 继承：common_numerics.yaml（梯度/压力/动量二阶离散、残差目标、结果保存基线）
+# 依据：
+# - docs/计算设置_二维NACA0012.md §1、§3.2、§4（二维可压缩 RANS、M=0.15、Re=6e6 的
+#   TMR 2DN00 口径；明确是两套设置，不能照搬圆柱的 PISO/dt=0.05）；
+# - knowledge/evidence/nasa-tmr-naca0012-2d.yaml 的 NASA-TMR-NACA0012-2D-001..004；
+# - Fluent 2025 R1 2D NACA0012 SST k-omega 实际读回（2026-12-26，本地 53,094-cell 网格，
+#   单网格流程验证、非网格无关/验证通过）：
+#   内部诊断记录（不随公开仓库分发）§2 与
+#   设置读回记录（不随公开仓库分发）。
+#
+# 本模板只写“现有 config schema 能表达且官方 runner 会消费”的字段：
+# - 不写 transient_time_step / unsteady-2nd-order / max_iter_per_time_step / PISO
+#   （这些属于 incomp_laminar_transient.yaml，不得带进稳态 RANS）；
+# - 不写 density：常量密度不会进入理想气体；不写 viscosity：常量黏度会盖掉 Sutherland。
+# 未建模/当前 runner 不施加的项见文件末尾“未建模清单”，不要把它们当成已生效。
+extends: common_numerics.yaml
+
+fluid:
+  model: pressure-based
+  # 默认湍流入口：SST k-omega（tools.set_viscous_model -> Fluent kw-sst）。
+  # SA 算例覆盖为 spalart-allmaras，并按末尾第 4 条处理 k/omega 离散 override。
+  viscosity_model: k-omega-sst
+  time: steady
+  energy: true
+  # 可压 NACA 工况用 operating_pressure=0，使远场 gauge_pressure 即绝对静压
+  operating_pressure: 0.0
+  # 分子 Pr=0.72@300K：Fluent 25.1 的热导率不接受 sutherland 选项，用常数
+  # k = μ(300K)·Cp/0.72 = 1.84617969e-5 × 1004.675 / 0.72 = 0.025761258 W/(m·K)。
+  # 这两个字段都会被 planner -> set_material 消费（写成材料常量）。
+  specific_heat: 1004.675
+  thermal_conductivity: 0.025761258
+  # density 留空（不写）：materials.is_compressible(cfg) 在 pressure-far-field /
+  # mach 或 density-based 模型时为 True，set_material 即选 ideal-gas。若算例改用
+  # velocity-inlet/pressure-outlet 且没有其他可压标志，runner 不会自动切理想气体，
+  # 需在算例/runner 中另行保证并读回。
+  #
+  # viscosity 留空（不写）：fluid.viscosity 是常量黏度，会把材料写成 constant；
+  # Sutherland 三系数当前 schema 无字段（见末尾第 1 条）。
+
+solve:
+  # 稳态迭代上限初值（2000–5000 是设置文档给的首轮范围；上限 ≠ 收敛目标）：
+  # 本地 2D SST 实际用 3500 步作为预算并观察残差/力历史；本基线取 4000，按需覆盖。
+  max_iterations: 4000
+  # 远场标准初始化（pressure-far-field 一致）；不要用瞬态的 hybrid
+  initialize: standard
+  # 稳态压力-速度耦合初值：本地 2D NACA SST 的 Coupled + pseudo-transient 初启动
+  # 发散，切到 SIMPLE + 较保守 URF 后稳定（内部诊断记录 §3.1）；这是该网格的
+  # 经验起点，不是普适结论，稳定网格上的算例可覆盖为 Coupled 等。
+  p_v_coupling: SIMPLE
+  pyfluent_overrides:
+    # 仅可压 RANS 才有的方程离散：能量(温度)、SST 的 k/omega、可压密度。
+    # 路径名取自 Fluent 2025 R1 pressure-based 设置树读回（discretization_scheme 子键）；
+    # 本次未启动 Fluent，apply_pyfluent_api 真实施加仍需 live setup 读回逐项确认。
+    "solution.methods.spatial_discretization.discretization_scheme.temperature": "second-order-upwind"
+    "solution.methods.spatial_discretization.discretization_scheme.k": "second-order-upwind"
+    "solution.methods.spatial_discretization.discretization_scheme.omega": "second-order-upwind"
+    "solution.methods.spatial_discretization.discretization_scheme.density": "second-order-upwind"
+
+results:
+  # 可压能量算例默认多取温度场；力/参考值/边界 zone 名由算例提供
+  fields: [pressure, velocity, temperature]
+
+# ============================ 未建模清单（不会自动生效）============================
+# 1) Sutherland 黏度：μ_ref=1.716e-5 Pa·s, T_ref=273.11 K, S=110.56 K
+#    - config schema 无 sutherland 字段；fluid.custom 是 reserved（未接线、无消费点）；
+#    - fluid.viscosity 会被 set_material 写成 constant，所以本模板刻意不写；
+#    - tools.apply_pyfluent_api 只按 getattr 走 dotted path，不能索引
+#      setup.materials.fluid["air"]，当前没有经核验的 override 路径可以设置材料黏度选项。
+#    => 当前官方 runner 不会施加 Sutherland；需要 runner/适配器补齐材料设置并在 setup
+#       读回里核对 μ(T)。在补齐之前，本模板只是“可压 RANS 骨架 + 热物性常数基线”，
+#       不能声称已满足 TMR 的 Sutherland 物性。
+# 2) 远场入口湍流量：SST 用 TI=0.052% / μt/μ=0.009；SA 用 ν̃/ν=3（TMR 口径，两者不是同一量）。
+#    - boundary.py 的 _farfield 只消费 turbulent_intensity；没有 turbulent_viscosity_ratio；
+#    - 不要在该压力远场边界里写不存在的键（会被静默忽略）；
+#    => 入口湍流量/湍流黏度比未由本模板设置，需 runner 或算例用受支持接口补齐并读回。
+#    注意：velocity-inlet 的 turbulent_viscosity_ratio 受边界映射消费，但压力远场不消费它。
+# 3) 湍流 Prandtl 数 Prt=0.9：Fluent 2025 R1 的 SST 设置树没有可设的 RANS 数值项
+#    （见内部诊断记录 §2 偏差 1）；本仓库 schema 也没有该字段 => 未建模。
+#    分子 Pr=0.72 由上面 constant k + Cp 在 300K 保证。远场点涡修正、wall 0 热流近似
+#    （Fluent 枚举无 Adiabatic）同样不在本模板/现有 schema 中。
+# 4) Spalart-Allmaras 入口：覆盖 fluid.viscosity_model: spalart-allmaras 是现有 schema
+#    支持的。此时 SST 的 k/omega 两条 discretization_scheme override 不再适用，算例
+#    必须用 null 删除它们：
+#      solve:
+#        pyfluent_overrides:
+#          "solution.methods.spatial_discretization.discretization_scheme.k": null
+#          "solution.methods.spatial_discretization.discretization_scheme.omega": null
+#    压力基 SA 的湍流离散项（如 nut/modified-turbulent-viscosity 的具体键名）没有在本仓库
+#    压力基 SA 上核验过，因此本模板不猜；需 runner 按 Fluent 读回补上并核对。
+# 5) 几何/网格/边界 zone 名、攻角方向向量、reference values（area/length/velocity/density）
+#    是算例专属，必须由算例层给出；本模板不含。

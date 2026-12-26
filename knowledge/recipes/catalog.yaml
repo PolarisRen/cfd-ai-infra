@@ -3,7 +3,7 @@
 # status=verified 必须满足：reviewed_by/reviewed_at 非空 + 有已验收 case_record 或仓库内冻结证据；
 # 未验证贡献不得写 verified；仅跑过但未验收只能 diagnostic_only 或 draft。
 schema: cfdautopipe.community.recipes.catalog.v1
-updated: '2026-12-23'
+updated: '2026-12-26'
 status_enum: [proposed, draft, diagnostic_only, reviewed, verified, deprecated]
 status_labels:
   proposed: 提议（思路/未验证）
@@ -143,3 +143,38 @@ recipes:
       - FERFOURI-2025-004
     related_cases: []
     updated: '2026-12-23'
+  - id: naca0012-2d-re6m-sst-workflow
+    title: "二维 NACA 0012 高 Re 定常 SST k-ω：Fluent 2025 R1 单网格诊断流程（M=0.15, Re=6e6, α=0°/10°）"
+    status: diagnostic_only
+    status_label: 仅诊断（未验收，不可作验证结论）
+    problem_ids: [naca0012-2d-re6m-rans-benchmark]
+    approach_type: cfd_solver
+    solver: "ANSYS Fluent 2025 R1（25.1.0；2D double precision，pressure-based steady RANS，SST k-ω，6 processes，mode=solver 无 GUI）"
+    summary: >-
+      面向 TMR 2DN00 同类二维 NACA 0012 高 Re 附着流问题的 Fluent SST k-ω 稳态流程：
+      M=0.15、Re=6e6、T=300 K、修正尖尾缘几何、500c 圆形远场、53,094 单元（44 层 BL）单网格；
+      SIMPLE + 保守 URF 与二阶离散。α=0°/10° 两工况真实结果仅作内部诊断与 TMR 对照，不可宣称 validation。
+    file: knowledge/recipes/cards/naca0012-2d-re6m-sst-workflow.yaml
+    related_evidence:
+      - NASA-TMR-NACA0012-2D-001
+      - NASA-TMR-NACA0012-2D-002
+      - NASA-TMR-NACA0012-2D-003
+      - NASA-TMR-NACA0012-2D-004
+    related_cases: []
+    updated: '2026-12-26'
+  - id: cylinder3d-polyhexcore-watertight-workflow
+    title: "三维薄展向圆柱（0.2D z-对称切片）Watertight 网格调优：Poly-Hexcore 候选 vs 旧 tetra/BOI（内部试作）"
+    status: diagnostic_only
+    status_label: 仅诊断（未验收，不可作验证结论）
+    problem_ids: [cylinder3d-thin-span-mesh-quality]
+    approach_type: cfd_solver
+    solver: "ANSYS Fluent 2025 R1（3D Watertight Geometry Meshing / WTM，ParallelMeshing=true；官方 solver 仅只读 mesh.check()/mesh.quality()/size_info，不初始化/迭代）"
+    summary: >-
+      针对三维薄展向圆柱（0.2D z-对称薄片，准三维、非完整有限展长）的网格调优经验：在 SpaceClaim 原生流体域上
+      固定全局表面尺寸与 cylinder-only BL6，只做 4 个有界变体。对这类薄片/过渡区，Poly-Hexcore + 旧 BOI 盒的 A
+      比继续手动加硬 BOI 盒或纯 tetra 平滑椭圆 BOI 收益大；A 的 30 步 bounded smoke 已由另一工作流完成
+      （仅边界/过渡算法可运行性，仍非物理验证），A 仍不是生产或验证级网格。
+    file: knowledge/recipes/cards/cylinder3d-polyhexcore-watertight-workflow.yaml
+    related_evidence: []
+    related_cases: []
+    updated: '2026-12-26'

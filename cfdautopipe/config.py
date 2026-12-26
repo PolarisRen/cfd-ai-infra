@@ -99,6 +99,11 @@ def normalize_config(data: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(data, dict):
         return data
     out = dict(data)
+    # Allow the short alias ``backend`` for the canonical top-level solver route.
+    if "backend" in out:
+        legacy_backend = out.pop("backend")
+        if "solver" not in out:
+            out["solver"] = legacy_backend
     # top-level: legacy ``boundaries`` -> ``boundary.boundaries`` (merge-safe)
     if "boundaries" in out:
         legacy = out.pop("boundaries")
@@ -220,6 +225,14 @@ VALID_MULTIPHASE_MODELS = frozenset({"none", "vof", "mixture", "eulerian"})
 
 #: 合法的时间设置。
 VALID_TIME_SETTINGS = frozenset({"steady", "transient"})
+
+#: 合法求解器路由；默认 fluent。starccm 走内置球体模板专用端到端路径。
+VALID_SOLVERS = frozenset({"fluent", "starccm"})
+SOLVER_VALUE_ALIASES = {
+    "fluent": "fluent", "ansys-fluent": "fluent", "ansys": "fluent",
+    "starccm": "starccm", "star-ccm": "starccm", "starccm+": "starccm",
+    "star-ccm+": "starccm", "simcenter-star-ccm+": "starccm",
+}
 
 
 def enum_of(path: str):
@@ -526,6 +539,7 @@ class SimulationConfig:
 
     name: str
     dimension: str = "3d"  # "2d" | "3d" - geometric/solver dimension
+    solver: str = "fluent"  # "fluent" | "starccm" (STAR-CCM+ built-in sphere route)
     # NOTE (slice 5 batch 3): ansys_version was reference-only (never selected
     # the install; solve always used the detected latest) -> removed. Version is
     # determined by the environment.
@@ -559,6 +573,14 @@ class SimulationConfig:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "SimulationConfig":
+        if isinstance(data, dict) and "extends" in data:
+            # ``extends`` is a FILE-level directive (relative paths need the
+            # declaring file's directory).  Silently dropping it here would
+            # run the defaults instead of the requested presets -> fail closed.
+            raise ConfigError(
+                "top-level key 'extends' 只能在 YAML 文件入口解析"
+                "（SimulationConfig.from_file / load_sim / load_preset_sim）；"
+                "请先把 extends 合并成 resolved config 再传入 dict")
         if "name" not in data:
             raise ConfigError("top-level key 'name' is required")
         data = normalize_config(data)
@@ -605,6 +627,9 @@ class SimulationConfig:
         return cls(
             name=str(data["name"]),
             dimension=cls._normalize_dimension(data.get("dimension", "3d")),
+            solver=SOLVER_VALUE_ALIASES.get(
+                str(data.get("solver", "fluent") or "fluent").strip().lower(),
+                str(data.get("solver", "fluent") or "fluent").strip().lower()),
             mesh_mode=str(data.get("mesh_mode", "auto") or "auto").lower(),
             geometry=GeometryConfig(
                 file=geometry_raw.get("file", ""),
@@ -731,7 +756,17 @@ class SimulationConfig:
                 raise ConfigError(f"invalid YAML in {p}: {exc}") from exc
         if not isinstance(data, dict):
             raise ConfigError(f"top-level YAML must be a mapping: {p}")
+        resolution = None
+        if "extends" in data:
+            from cfdautopipe.presets import resolve_preset_file
+
+            resolution = resolve_preset_file(p)
+            data = dict(resolution.config)
         cfg = cls.from_dict(data)
+        if resolution is not None:
+            # Provenance only (like _source_yaml_path): never serialized into
+            # the typed config, carried for run records / audits.
+            cfg._preset_resolution = resolution
         # Resolve relative paths against the YAML file location.
         base = p.resolve().parent
         if cfg.geometry.file:
@@ -840,8 +875,13 @@ def load_and_validate(path: str | Path, *,
     from cfdautopipe.validation import validate_config
 
     cfg = SimulationConfig.from_file(path)
+    resolution = getattr(cfg, "_preset_resolution", None)
     if overrides:
         cfg = SimulationConfig.from_dict({**to_plain_dict(cfg), **overrides})
+        if resolution is not None:
+            # Runtime overrides change the effective config; the resolution
+            # still records the FILE-level base it was derived from.
+            cfg._preset_resolution = resolution
     if case_file:
         cfg.case_file = case_file
 

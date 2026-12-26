@@ -767,11 +767,24 @@ class _IterationCapture:
 
 
 def _execute_iterate_call(sess: Any, n: int,
-                          time_steps: Optional[int]) -> None:
+                          time_steps: Optional[int],
+                          intent: str = "auto") -> None:
+    from cfdautopipe import transient_guard
+
+    preflight = transient_guard.preflight_iterate(
+        sess, n=n, time_steps=time_steps, intent=intent)
+    if not preflight.get("ok"):
+        raise transient_guard.TransientGuardError(
+            str(preflight.get("code") or "transient_preflight_failed"),
+            str(preflight.get("error") or "transient preflight failed"),
+            preflight)
     solve_api = sess.tui.solve
-    if time_steps is None:
-        return solve_api.iterate(int(n))
-    return solve_api.dual_time_iterate(int(time_steps), int(n))
+    # A transient time advance must use dual_time_iterate(N, M); plain
+    # iterate(M) only iterates inside the current time step.  Steady and
+    # explicitly-inner-only calls keep using iterate(M).
+    if preflight.get("mode") == "transient_time_steps":
+        return solve_api.dual_time_iterate(int(time_steps), int(n))
+    return solve_api.iterate(int(n))
 
 
 def _run_with_stall_guard(work: Callable[[], None],
@@ -828,7 +841,8 @@ def _capture_iterate(
         sess: Any,
         n: int,
         stall_timeout: Optional[float] = None,
-        time_steps: Optional[int] = None
+        time_steps: Optional[int] = None,
+        intent: str = "auto"
 ) -> Dict[str, Any]:  # capture envelope
     """Run iterate (or transient time stepping) and return parsed capture flags.
 
@@ -842,7 +856,7 @@ def _capture_iterate(
 
     def _invoke_solver() -> None:
         try:  # noqa: BLE001
-            _execute_iterate_call(sess, n, time_steps)
+            _execute_iterate_call(sess, n, time_steps, intent=intent)
         except Exception as solver_error:  # noqa: BLE001
             call_error[0] = f"{type(solver_error).__name__}: {solver_error}"
 
@@ -864,11 +878,27 @@ def _iteration_failure(code: str, message: str, *,
 
 def iterate(sess: Any, n: int,
             stall_timeout: Optional[float] = None,
-            time_steps: Optional[int] = None) -> Dict[str, Any]:
-    """Iterate ``n`` inner iterations, or advance ``time_steps`` transient steps."""
+            time_steps: Optional[int] = None,
+            intent: str = "auto") -> Dict[str, Any]:
+    """Iterate ``n`` inner iterations, or advance ``time_steps`` transient steps.
+
+    For a transient session, advancing time requires ``time_steps=N``
+    (``dual_time_iterate(N, n)``).  ``intent='inner_only'`` explicitly opts into
+    inner-only iterations and is audited with a warning; see
+    :mod:`cfdautopipe.transient_guard`.
+    """
     try:  # noqa: BLE001
+        from cfdautopipe import transient_guard
+
+        preflight = transient_guard.preflight_iterate(
+            sess, n=n, time_steps=time_steps, intent=intent)
+        if not preflight.get("ok"):
+            return _iteration_failure(
+                str(preflight.get("code") or "transient_preflight_failed"),
+                str(preflight.get("error") or "transient preflight failed"),
+                status="error", data={"guard": preflight})
         capture = _capture_iterate(sess, n, stall_timeout=stall_timeout,
-                                   time_steps=time_steps)
+                                   time_steps=time_steps, intent=intent)
         if capture["timeout"]:
             return _iteration_failure(
                 "solve_timeout",
@@ -905,7 +935,20 @@ def iterate(sess: Any, n: int,
             flow_time_s=clock_info.get("flow_time_s"),
             time_step=clock_info.get("time_step"),
             converged=capture["converged"],
-            diverged=False, timeout=False, errored=False)
+            diverged=False, timeout=False, errored=False,
+            mode=preflight.get("mode"),
+            time_model=preflight.get("time_model"),
+            intent=preflight.get("intent"),
+            warnings=list(preflight.get("warnings") or []))
+        if preflight.get("requires_clock_check"):
+            clock_check = transient_guard.validate_and_record_clock(
+                sess, clock_info, requested_steps=int(time_steps))
+            success_data["clock_check"] = clock_check
+            if not clock_check.get("ok"):
+                return _iteration_failure(
+                    str(clock_check.get("code") or "transient_clock_not_advanced"),
+                    str(clock_check.get("error") or "transient time did not advance"),
+                    status="error", data=success_data)
         return _ok(success_data)
     except Exception as iterate_error:  # noqa: BLE001
         return _err(iterate_error)

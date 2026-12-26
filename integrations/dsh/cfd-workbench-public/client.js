@@ -189,7 +189,7 @@ window.__ModuleLoader__.load({
       "stCancelledDesc": "保留已生成的部分内容，不计为成功。",
       "stUnknown": "状态未知（心跳超时）",
       "stUnknownDesc": "状态未知 · 最近心跳超时。最后有效状态仍保留；可能是网络或日志延迟，不代表失败。本页不会自动重试。",
-      "stDiagnostic": "流程可运行 · 仅用于初步排查（尚不能作定量结论）",
+      "stDiagnostic": "流程跑通 · 仅用于初步排查（尚不能作定量结论）",
       "stDiagnosticDesc": "流程已完成，但只适合检查流程或观察趋势；尚未收敛，也没有达到验证条件，不能当作定量结论。",
       "stConverged": "计算完成 · 已收敛（仍需人工复核）",
       "stUnconverged": "流程完成 · 未收敛（仅供趋势参考）",
@@ -257,7 +257,7 @@ window.__ModuleLoader__.load({
       "detailHeartbeatNoAt": "最后有效更新",
       "detailFinalOnlyBanner": "这是较早/仅最终结果重建的任务",
       "detailFinalOnlyNote": "仅根据最终结果与快照重建：没有实时过程记录、心跳、假进度或中间曲线。",
-      "detailDiagnosticBanner": "流程可运行 · 仅用于初步排查（尚不能作定量结论）",
+      "detailDiagnosticBanner": "流程跑通 · 仅用于初步排查（尚不能作定量结论）",
       "detailDiagnosticNote": "只适合检查流程或观察趋势：未收敛、未做网格无关性验证，也不能当作定量结论；请保留限制说明。",
       "detailFailureTitle": "计算失败",
       "detailFailureAt": "在『{stage}』阶段中断",
@@ -448,7 +448,7 @@ window.__ModuleLoader__.load({
       "jobNoResult": "未生成结果",
       "jobNotPassedCleanup": "未通过 · 收尾清理",
       "jobNotPassedInterrupted": "未通过 · 计算中断",
-      "jobDiagVerdict": "流程可运行，但还没有收敛；只适合检查流程或观察趋势，不能当作定量结论。",
+      "jobDiagVerdict": "流程跑通了，但还没有收敛；只适合检查流程或观察趋势，不能当作定量结论。",
       "jobStrictVerdict": "严格收敛且无警告；仍请人工复核证据等级与适用范围。",
       "jobFailedCleanupVerdict": "任务按失败记录，结果暂不可用；已生成的文件仅作证据保留。",
       "jobRouteShortB": "已有网格 · 直接计算",
@@ -520,17 +520,18 @@ window.__ModuleLoader__.load({
       "detailLiveStatus": "实时状态",
       "detailRunStateOk": "严格收敛",
       "focusSummaryTitle": "当前关注",
-      "focusSummaryEmpty": "尚未为任务配置关注指标（由助手/CLI 设置）；下方任务卡按默认指标显示。",
+      "focusSummaryEmpty": "尚未配置用户关注指标：下方任务卡中标注的仅是系统默认占位，不代表项目目标或用户选择；请让助手询问/确认后再设置。",
       "focusSummaryNote": "按任务展示各自关注的关键参数；运行中的任务优先。数值只来自真实上报记录，不代表已收敛或验证通过。",
       "focusSummaryMore": "另有 {n} 个任务未在此摘要展开，可直接看下方卡片。",
       "focusTitleConfigured": "关注指标（按设定顺序）",
-      "focusTitleDefault": "默认关注（未单独配置）",
-      "focusDefaultNote": "沿用默认指标：连续性残差、净总力 X、横滚力矩 Mx。",
+      "focusTitleDefault": "系统占位指标（尚未由用户确认）",
+      "focusDefaultNote": "尚未配置用户关注指标：以下仅是系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），不代表项目目标或用户选择；请让助手询问/确认后再设置。",
+      "focusSummaryDefaultNote": "含尚未由用户确认的系统占位指标：这些不是项目目标或用户选择，请让助手询问/确认后再设置；数值仍只来自真实上报记录。",
       "focusNotePrefix": "备注：",
       "focusUnreported": "未上报",
       "focusAwaitFinal": "等待最终结果",
       "focusNotApplicable": "不适用（缺失）",
-      "focusReadOnlyHint": "关注清单由助手/CLI 维护，本页只读。",
+      "focusReadOnlyHint": "关注指标由助手/CLI 在你确认后设置；本页只读。",
       "tabMaps": "知识地图",
       "mapsSubtitle": "在只读工作台里浏览已保存的知识地图快照：分层网络、节点依据、阅读路线、时间线与复盘教训。离线快照，不是实时系统，也不提供编辑。",
       "kmMapGeneric": "公开知识地图快照",
@@ -1178,17 +1179,18 @@ window.__ModuleLoader__.load({
       "detailLiveStatus": "Live status",
       "detailRunStateOk": "Strictly converged",
       "focusSummaryTitle": "Current focus",
-      "focusSummaryEmpty": "No per-task focus metrics configured yet (set by the assistant/CLI); cards below use the default metrics.",
+      "focusSummaryEmpty": "No user-selected focus metrics configured: cards below only show system placeholders where labelled, not the project goal or your choice; ask/confirm with the assistant before setting them.",
       "focusSummaryNote": "Each task shows its own key parameters; running tasks come first. Values come only from real reported records and never imply convergence or verification.",
       "focusSummaryMore": "{n} more task(s) are not expanded in this summary; see the cards below.",
       "focusTitleConfigured": "Focus metrics (configured order)",
-      "focusTitleDefault": "Default focus (not configured)",
-      "focusDefaultNote": "Using default metrics: continuity residual, net force X, rolling moment Mx.",
+      "focusTitleDefault": "System placeholder metrics (not confirmed by user)",
+      "focusDefaultNote": "No user-selected focus metrics configured. The following are system placeholders only (continuity residual, net force X, rolling moment Mx), not the project goal or your choice; ask/confirm with the assistant before setting them.",
+      "focusSummaryDefaultNote": "Includes system placeholder metrics not confirmed by a user: these are not the project goal or your choice; ask/confirm with the assistant before setting them. Values still come only from real reported records.",
       "focusNotePrefix": "Note: ",
       "focusUnreported": "Not reported",
       "focusAwaitFinal": "Awaiting final result",
       "focusNotApplicable": "Not applicable (missing)",
-      "focusReadOnlyHint": "The focus list is maintained by the assistant/CLI; this page is read-only.",
+      "focusReadOnlyHint": "Focus metrics are set by the assistant/CLI after you confirm; this page is read-only.",
       "tabMaps": "Knowledge map",
       "mapsSubtitle": "Browse saved knowledge-map snapshots in the read-only workbench: layered graph, node evidence, reading paths, timeline and lessons. Offline snapshots, not a live system, with no editing.",
       "kmMapGeneric": "Public knowledge-map snapshot",
@@ -1324,6 +1326,186 @@ window.__ModuleLoader__.load({
       "langZh": "中文",
       "langEn": "English"
     };
+    Object.assign(ZH, {
+      "onbGuideTitle": "先看这里",
+      "onbGuideHint": "给第一次打开的人：先看这四句，再决定要不要展开细节。",
+      "onbQWhat": "这页是做什么的？",
+      "onbQNow": "我现在能做什么、不能做什么？",
+      "onbQFirst": "先看哪几处？",
+      "onbQDetail": "什么时候再展开细节？",
+      "onbFaqQ": "哪些结果还不能直接用？",
+      "onbTasksTitle": "运行进度 · 新人速览",
+      "onbTasksWhat": "看每个任务算到哪了、有没有结果、能不能直接用。",
+      "onbTasksNow": "只读：不能启动、停止或重试；要新算请复制摘要回对话。",
+      "onbTasksFirst": "先看任务卡第一句结论，再看状态与进度，最后看结果能用程度。",
+      "onbTasksDetail": "需要阶段、曲线、日志或专业细节时进详情再展开；警告始终在最上面。",
+      "onbTasksFaq": "还在计算的数值只能看趋势，不能当最终结果；失败或取消的任务没有可用结果；标着“有警告 / 未收敛 / 仅初步排查”的任务只能看流程或趋势，不能直接用于定量结论；只有严格收敛且无警告的任务才可用于定量参考，而且仍要人工确认适用范围。",
+      "onbArchiveTitle": "验证归档 · 新人速览",
+      "onbArchiveWhat": "这里只保留验证归档的只读入口与限制提醒。",
+      "onbArchiveNow": "公开版不展示特定项目的验收卡片，也不能补算；请到任务详情和产物页核对。",
+      "onbArchiveFirst": "先看下方“可以用 / 不能用 / 下一步”三栏；需要证据时打开任务详情。",
+      "onbArchiveDetail": "需要核对证据时，到“运行进度”打开任务详情，或到“产物与环境”展开指标与文件。",
+      "onbArchiveFaq": "未收敛、带警告或仅初步排查的结果不能当作验证通过的定量结论或设计依据；单一数值不能脱离适用范围单独使用。",
+      "onbKnowledgeTitle": "知识与预检 · 新人速览",
+      "onbKnowledgeWhat": "查已核验的知识条目，并在计算前检查 YAML 配置格式。",
+      "onbKnowledgeNow": "可以搜索、预检、打开知识地图；都只读，不会改知识库或启动计算。",
+      "onbKnowledgeFirst": "先在顶部输入问题搜索；配置用下方预检；概念关系点知识地图。",
+      "onbKnowledgeDetail": "预检后先看错误和警告；每条知识先读结论和注意事项，核对原文再展开出处。",
+      "onbKnowledgeFaq": "知识条目只是已核验的证据摘录，不能替代本次计算的结果；预检只检查配置格式，通过不等于网格或计算结果合格；“待确认”的来源不能当作定论。",
+      "onbMapsTitle": "知识地图 · 新人速览",
+      "onbMapsWhat": "看知识节点和连线之间的关系，以及每条关系有多少依据。",
+      "onbMapsNow": "可以滚动、搜索、筛选，查看时间线、教训和开放问题；不能编辑地图。",
+      "onbMapsFirst": "先看标题和“有依据 / 待确认”标记；再点节点或连线看解释；图例在下方。",
+      "onbMapsDetail": "需要出处时展开“来源路径”“语义说明”或图例；“待确认”的内容不能当定论。",
+      "onbMapsFaq": "标着“待确认”的节点或连线只是线索，不能当作定论；地图是某个时间点的只读快照，可能比最新计算旧；它不能替代运行结果和验证归档。",
+      "onbAssetsTitle": "产物与环境 · 新人速览",
+      "onbAssetsWhat": "看本机有哪些结果文件夹，以及这套环境装了什么。",
+      "onbAssetsNow": "可以筛选和复制；不能下载、删除或重跑。环境与授权说明只用于核对，不代表已验证。",
+      "onbAssetsFirst": "先看产物卡状态和白话结论；需要时展开指标与文件；环境等信息按需展开。",
+      "onbAssetsDetail": "需要路径、大小、哈希或环境版本时再展开；可用性以任务详情和产物页的证据为准。",
+      "onbAssetsFaq": "这里只列本机文件和元数据：状态显示“已记录 / 已完成”只说明文件存在或被记录，不等于结果通过验证；“有边界 / 仅参考 / 未通过复核”的产物不能直接用于定量结论。",
+      "onbUnknownWhat": "未命名任务",
+      "onbUseQuant": "可用于定量参考，但仍需人工确认适用范围。",
+      "onbUseTrend": "仅流程或趋势参考，不能直接用于定量结论。",
+      "onbUseNone": "还不能作为结果使用。",
+      "onbUsePending": "还没有结果。",
+      "onbUseUnknown": "请不要把现有数字当最终结果。",
+      "onbStateRunning": "还在计算，目前只有过程数据，数值只能看趋势。",
+      "onbStateFailed": "这次计算没有跑通，没有可用结果。",
+      "onbStateCancelled": "这次计算已取消，没有可用结果。",
+      "onbStateWaiting": "还没有开始计算，暂时没有结果。",
+      "onbStateUnknown": "暂时读不到进度，无法判断是否完成。",
+      "onbStateDoneQuant": "计算已完成并通过严格收敛检查。",
+      "onbStateDoneTrend": "计算已结束，但有警告或未严格收敛。",
+      "onbStateDiag": "流程已经走通，但结果没有收敛。",
+      "onbStateNotAssessed": "计算已结束，但还没有结果判定。",
+      "onbStateRecon": "只按最终结果重建，没有实时过程数据。",
+      "onbArchivePlainOk": "归档是一次有边界的工程参考：未严格收敛，而且质量流量未通过守恒验收，不能当作验证通过的定量结论。",
+      "onbArchivePlainFail": "归档里的验证记录没有通过复查，不能作为结论使用。",
+      "onbArchivePlainNone": "还没有可查看的归档记录；当前任务请到“运行进度”页查看。",
+      "onbArchivePlainWarn": "归档的工程参考记录已通过只读复查，但仍有未严格收敛等限制，请先读过限制再用。",
+      "onbArtifactDone": "流程记录为已完成；这里只列文件，不代表结果已通过验证。",
+      "onbArtifactAccepted": "这是一份有边界的本地工程参考，未严格收敛，不能直接当作验证通过的定量结论。",
+      "onbArtifactUnverified": "这份产物还没有通过复核，暂时不能使用。",
+      "onbArtifactFailed": "这份产物生成失败或记录无效，不能使用。",
+      "onbArtifactCaveat": "记录带有注意事项，只能参考，不能直接用于定量结论。",
+      "onbArtifactGeneric": "这里只列文件和元数据；是否可用请回“运行进度”或“验证归档”页确认。",
+      "onbDetailsOpen": "展开",
+      "onbEnvSummary": "已检测到 {n} 项环境信息；版本、安装路径和求解器信息默认收起。",
+      "onbEnvNone": "还没有检测到环境信息。",
+      "onbEnvFold": "查看环境版本与安装路径",
+      "onbKbSummary": "已核验证据 {v} / {t} 条；主题 {n} 个。",
+      "onbKbFold": "查看知识库覆盖与主题",
+      "onbPolicySummary": "只读查看：这里不能启动、停止、修改任务，也不能改方案。",
+      "onbPolicyFold": "查看计算授权说明与存储空间",
+      "onbRunsSummary": "共 {n} 条历史运行记录；这里只显示元数据。",
+      "onbRunsFold": "展开历史运行记录",
+      "onbArtFold": "查看指标与文件（{n} 项）",
+      "onbArtShowMore": "再显示 {n} 个产物",
+      "onbProbeFold": "更早的流程探测记录（只读，通常不用展开）",
+      "onbKbFaqQ": "查到的结论能直接用吗？",
+      "onbKbFaqA": "先看每条结论下面的“适用范围”和“注意事项”；它们会限制能用的场景。知识条目是证据摘录，不等于这次计算的结果；要核对原文，再展开“摘录与出处”。",
+      "onbDetailFaqQ": "这些数字能直接下结论吗？",
+      "onbDetailFaqAQuant": "通过了严格收敛检查，可以作为定量参考；仍要人工确认适用范围，不能替代设计评审或验证结论。",
+      "onbDetailFaqATrend": "只能看流程或趋势，不能直接用于定量结论或设计定型。",
+      "onbDetailFaqANone": "现在还不能用：等计算完成或修复失败原因后，再看最终结果。",
+      "onbDetailFaqRun": "还在计算，现在只有过程数据；等结束后再看最终结果。",
+      "onbLegendFold": "图例与读图说明（展开）",
+      "onbFaqFoldQ": "怎么读这张图？",
+      "onbFaqFoldA": "先点一个节点或连线，看右侧的解释和“有依据 / 待确认”标记；右侧的阅读路线适合按步骤了解。地图是只读快照，标着“待确认”的内容不能当作定论。",
+      "onbDetailsClose": "收起",
+      "onbMapsPilotNote": "公开知识地图只读展示节点、关系与阅读路线，不含内部时间线与教训。"
+    });
+    Object.assign(EN, {
+      "onbGuideTitle": "Start here",
+      "onbGuideHint": "New here? Read these four answers first, then open the details only if you need them.",
+      "onbQWhat": "What is this page for?",
+      "onbQNow": "What can I do now — and what can't I do?",
+      "onbQFirst": "What should I look at first?",
+      "onbQDetail": "When should I open the details?",
+      "onbFaqQ": "Which results can't I use directly?",
+      "onbTasksTitle": "Run progress · quick start",
+      "onbTasksWhat": "See how far each task has got, whether there is a result, and how far you can trust it.",
+      "onbTasksNow": "Read-only: no start, stop or retry. To start new work, copy the summary into chat.",
+      "onbTasksFirst": "Read the one-line verdict first, then status and progress, then how far the result can be used.",
+      "onbTasksDetail": "Open a task and expand details only for stages, charts, logs or technical notes; warnings always stay on top.",
+      "onbTasksFaq": "Numbers from a running task are for trends only and are not final. Failed or cancelled tasks have no usable result. Tasks marked with warnings, not converged, or preliminary check only are for process or trend insight, not for direct quantitative conclusions. Only a strictly converged task with no warnings can be used as a quantitative reference, and a person still needs to confirm the scope.",
+      "onbArchiveTitle": "Verification archive · quick start",
+      "onbArchiveWhat": "This page keeps a read-only archive entry and a reminder of which results are not verified conclusions.",
+      "onbArchiveNow": "The public build shows no project-specific acceptance cards and cannot recompute here. Check task detail and artifacts instead.",
+      "onbArchiveFirst": "Read the three columns below first: can use / cannot use / next step; open a task detail when you need evidence.",
+      "onbArchiveDetail": "To check evidence, open the task detail on Run progress or expand metrics and files on Artifacts & environment.",
+      "onbArchiveFaq": "Unconverged, warned or preliminary-check results must not be treated as verified quantitative conclusions or a design basis. A single number should not be used without its scope and limitations.",
+      "onbKnowledgeTitle": "Knowledge & preflight · quick start",
+      "onbKnowledgeWhat": "Search verified knowledge entries and check a YAML config before a run.",
+      "onbKnowledgeNow": "You can search, run preflight and open the knowledge map. All are read-only and start no compute.",
+      "onbKnowledgeFirst": "Search a question at the top; use preflight below for a config; open Knowledge map for concepts.",
+      "onbKnowledgeDetail": "Read errors and warnings after preflight. Read each claim and its caveats first; expand the source to verify.",
+      "onbKnowledgeFaq": "Knowledge entries are excerpts of verified evidence, not results of your own run. A passed preflight only means the config is well-formed, not that the mesh or results are good. Sources marked pending are not settled conclusions.",
+      "onbMapsTitle": "Knowledge map · quick start",
+      "onbMapsWhat": "Explore how knowledge nodes and links relate, and how much evidence backs each link.",
+      "onbMapsNow": "Scroll, search and filter; view timeline, lessons and open questions. Editing is not available.",
+      "onbMapsFirst": "Read the title and the evidenced / pending marks first; click a node or link for details; the legend is below.",
+      "onbMapsDetail": "Expand source paths, semantic notes or the legend when needed; pending items are not settled conclusions.",
+      "onbMapsFaq": "A node or link marked pending is only a lead, not a settled conclusion. The map is a read-only snapshot from one point in time and may be older than the latest run. It does not replace run results or the verification archive.",
+      "onbAssetsTitle": "Artifacts & environment · quick start",
+      "onbAssetsWhat": "See which result folders exist here, and what the environment provides.",
+      "onbAssetsNow": "Filter and copy; no downloads, deletes or reruns. Environment and authorization notes are for checking only, not proof.",
+      "onbAssetsFirst": "Read each artifact’s status and plain verdict first; expand metrics and files, then environment details, as needed.",
+      "onbAssetsDetail": "Expand for paths, sizes, hashes or environment versions. Usability is decided by task detail and artifact evidence.",
+      "onbAssetsFaq": "This page only lists local files and metadata. A status such as recorded or completed only means the file exists or was recorded — it does not mean the result passed verification. Artifacts marked bounded, reference only or failed recheck cannot be used directly for quantitative conclusions.",
+      "onbUnknownWhat": "Untitled task",
+      "onbUseQuant": "Usable as a quantitative reference, but a person still needs to confirm the scope.",
+      "onbUseTrend": "Process or trend reference only; not for direct quantitative conclusions.",
+      "onbUseNone": "Not usable as a result yet.",
+      "onbUsePending": "No result yet.",
+      "onbUseUnknown": "Please do not treat the current numbers as final results.",
+      "onbStateRunning": "Still computing; only in-progress data is available, so use the numbers for trends only.",
+      "onbStateFailed": "The run did not complete, so there is no usable result from this attempt.",
+      "onbStateCancelled": "The run was cancelled, so there is no usable result from this attempt.",
+      "onbStateWaiting": "The run has not started, so there is no result yet.",
+      "onbStateUnknown": "Progress is unavailable, so it is unclear whether the run finished.",
+      "onbStateDoneQuant": "The run finished and passed the strict convergence check.",
+      "onbStateDoneTrend": "The run ended, but with warnings or without strict convergence.",
+      "onbStateDiag": "The flow path completed, but the result is not converged.",
+      "onbStateNotAssessed": "The run ended, but no outcome has been assessed yet.",
+      "onbStateRecon": "Rebuilt from final results only, with no live process data.",
+      "onbArchivePlainOk": "This archive entry is a bounded engineering reference: it is not strictly converged and mass flow did not pass conservation acceptance, so it must not be presented as a verified quantitative conclusion.",
+      "onbArchivePlainFail": "The verification record in the archive did not pass the recheck and cannot be used as a conclusion.",
+      "onbArchivePlainNone": "There is no archive record to inspect yet. For current tasks, use the Run progress page.",
+      "onbArchivePlainWarn": "The engineering reference record passed the read-only recheck, but limits such as not strictly converged still apply. Read those limits before using it.",
+      "onbArtifactDone": "The flow was recorded as completed; this page only lists files and does not mean the result passed verification.",
+      "onbArtifactAccepted": "This is a bounded local engineering reference, not strictly converged. It is not a verified quantitative conclusion.",
+      "onbArtifactUnverified": "This artifact has not passed the recheck and cannot be used for now.",
+      "onbArtifactFailed": "This artifact failed to generate or its record is invalid, so it cannot be used.",
+      "onbArtifactCaveat": "The record carries caveats. It is a reference only, not for direct quantitative conclusions.",
+      "onbArtifactGeneric": "This page only lists files and metadata. Check Run progress or Verification archive to decide whether it is usable.",
+      "onbDetailsOpen": "Open",
+      "onbEnvSummary": "{n} environment item(s) detected. Versions, install paths and solver details are folded by default.",
+      "onbEnvNone": "No environment information has been detected yet.",
+      "onbEnvFold": "Show environment versions and install paths",
+      "onbKbSummary": "Verified evidence: {v} / {t}; topics: {n}.",
+      "onbKbFold": "Show knowledge-base coverage and topics",
+      "onbPolicySummary": "Read-only view: you cannot start, stop or change tasks or plans here.",
+      "onbPolicyFold": "Show computing authorization and storage details",
+      "onbRunsSummary": "{n} past run record(s). Only metadata is shown here.",
+      "onbRunsFold": "Show past run records",
+      "onbArtFold": "Show metrics and files ({n})",
+      "onbArtShowMore": "Show {n} more artifacts",
+      "onbProbeFold": "Earlier process probe records (read-only, usually not needed)",
+      "onbKbFaqQ": "Can I use these findings directly?",
+      "onbKbFaqA": "Read the scope and caveats under each finding first; they limit where it applies. A knowledge entry is an evidence excerpt, not a result of your own run. To verify the original, expand the excerpt and source.",
+      "onbDetailFaqQ": "Can I draw conclusions from these numbers directly?",
+      "onbDetailFaqAQuant": "The run passed the strict convergence check and can be used as a quantitative reference. A person still needs to confirm the scope; it does not replace design review or a verification conclusion.",
+      "onbDetailFaqATrend": "Use it only for process or trend insight, not for direct quantitative conclusions or design freeze.",
+      "onbDetailFaqANone": "Not usable yet: wait for the run to finish or fix the failure, then check the final result.",
+      "onbDetailFaqRun": "Still computing, so only in-progress data exists. Check the final result after the run ends.",
+      "onbLegendFold": "Legend and reading guide (expand)",
+      "onbFaqFoldQ": "How do I read this map?",
+      "onbFaqFoldA": "Click a node or link to see its explanation and the evidenced / pending mark on the right. Reading routes on the right walk through the topic step by step. This is a read-only snapshot; pending items are not settled conclusions.",
+      "onbDetailsClose": "Collapse",
+      "onbMapsPilotNote": "The public knowledge map shows nodes, links and reading routes only; it does not include an internal timeline or lessons."
+    });
 
     const dictFor = (lang) => /^zh/i.test(String(lang || '')) ? ZH : EN;
     const activeLocaleId = (locale) => {
@@ -2590,6 +2772,54 @@ window.__ModuleLoader__.load({
 .cfdwb-start-prompt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;padding:7px 10px;border:1px solid var(--cfd-brand-line);border-radius:10px;background:var(--cfd-brand-soft);min-width:0}
 .cfdwb-start-prompt code{flex:1 1 220px;min-width:0;font-family:inherit;font-size:12.5px;font-weight:650;line-height:1.5;color:var(--cfd-ink);user-select:all;overflow-wrap:anywhere}
 @media (max-width:640px){.cfdwb-start{padding:13px}.cfdwb-start-actions{align-items:stretch;width:100%}.cfdwb-start-hint{max-width:none;text-align:left}.cfdwb-start-copy{gap:10px}.cfdwb-start-ico{width:32px;height:32px;border-radius:10px}.cfdwb-start-btn{width:100%;justify-content:center}}
+.cfdwb-onb{margin:0;padding:13px 16px;border:1px solid var(--cfd-brand-line);border-radius:18px;background:var(--cfd-brand-soft);min-width:0;box-sizing:border-box}
+.cfdwb-onb-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.cfdwb-onb-badge{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;padding:3px 9px;border-radius:999px;border:1px solid var(--cfd-brand-line);background:var(--cfd-surface);color:var(--cfd-brand-ink);font-size:12px;font-weight:700;line-height:1.5}
+.cfdwb-onb-title{margin:0;font-size:16px;line-height:1.4;font-weight:700;color:var(--cfd-ink);overflow-wrap:anywhere}
+.cfdwb-onb-hint{margin:2px 0 0;flex:1 1 100%;font-size:12px;line-height:1.6;color:var(--cfd-ink-3);overflow-wrap:anywhere}
+.cfdwb-onb-rows{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 16px;margin-top:9px;min-width:0}
+.cfdwb-onb-row{min-width:0}
+.cfdwb-onb-q{display:block;margin-bottom:1px;font-size:12px;font-weight:700;line-height:1.5;color:var(--cfd-brand-ink);overflow-wrap:anywhere}
+.cfdwb-onb-a{margin:0;font-size:12.5px;line-height:1.6;color:var(--cfd-ink);overflow-wrap:anywhere}
+.cfdwb-onb-faq{margin-top:8px;padding-top:2px;border-top:1px solid var(--cfd-brand-line);min-width:0}
+.cfdwb-onb-faq>summary{cursor:pointer;display:flex;align-items:center;gap:6px;min-height:34px;font-size:12.5px;font-weight:650;line-height:1.5;color:var(--cfd-ink-2);overflow-wrap:anywhere}
+.cfdwb-onb-faq>summary:hover{color:var(--cfd-brand)}
+.cfdwb-onb-faq[open]>summary{color:var(--cfd-brand);margin-bottom:3px}
+.cfdwb-onb-faq-a{padding:0 2px 4px;font-size:13px;line-height:1.65;color:var(--cfd-ink-2);overflow-wrap:anywhere}
+.cfdwb-onb-faq-card{background:var(--cfd-surface);border:1px solid var(--cfd-line);border-radius:14px;padding:8px 14px;margin-top:8px;box-sizing:border-box}
+.cfdwb-onb-plain{margin:6px 0 4px;font-size:13.5px;line-height:1.6;font-weight:600;color:var(--cfd-ink);overflow-wrap:anywhere}
+.cfdwb-onb-summary{margin:0 0 8px;font-size:13px;line-height:1.6;color:var(--cfd-ink-2);overflow-wrap:anywhere}
+.cfdwb-shell:has(.cfdwb-detail-head) > .cfdwb-onb{display:none}
+.cfdwb-onb-fold-card{padding:0;overflow:hidden}
+.cfdwb-onb-fold-card>summary.cfdwb-onb-fold-summary{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;cursor:pointer;min-height:44px;padding:13px 18px;box-sizing:border-box}
+.cfdwb-onb-fold-card>summary.cfdwb-onb-fold-summary::-webkit-details-marker{display:none}
+.cfdwb-onb-fold-card>summary.cfdwb-onb-fold-summary:hover .cfdwb-onb-fold-title{color:var(--cfd-brand)}
+.cfdwb-onb-fold-title{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:15px;font-weight:650;line-height:1.4;color:var(--cfd-ink);overflow-wrap:anywhere}
+.cfdwb-onb-fold-line{flex:1 1 180px;min-width:0;font-size:12.5px;line-height:1.55;color:var(--cfd-ink-3);overflow-wrap:anywhere}
+.cfdwb-onb-fold-hint{flex:0 0 auto;font-size:12px;font-weight:650;color:var(--cfd-brand);white-space:nowrap}
+.cfdwb-onb-fold-hint::after{content:' ▾';display:inline-block}
+.cfdwb-onb-fold-hint .cfdwb-onb-hint-close{display:none}
+.cfdwb-onb-fold-card[open] .cfdwb-onb-fold-hint .cfdwb-onb-hint-open{display:none}
+.cfdwb-onb-fold-card[open] .cfdwb-onb-fold-hint .cfdwb-onb-hint-close{display:inline}
+.cfdwb-onb-fold-card[open]>summary.cfdwb-onb-fold-summary{border-bottom:1px solid var(--cfd-line)}
+.cfdwb-onb-fold-card[open] .cfdwb-onb-fold-hint::after{content:' ▴'}
+.cfdwb-onb-fold-body{padding:12px 18px 16px;min-width:0}
+.cfdwb-onb-fold{border-top:1px solid var(--cfd-line);margin-top:8px;padding-top:6px;min-width:0}
+.cfdwb-onb-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;min-height:34px;font-size:12.5px;font-weight:650;line-height:1.5;color:var(--cfd-ink-2);overflow-wrap:anywhere}
+.cfdwb-onb-fold>summary::-webkit-details-marker{display:none}
+.cfdwb-onb-fold>summary::before{content:'▸';flex:0 0 auto;font-size:12px;color:var(--cfd-brand)}
+.cfdwb-onb-fold[open]>summary::before{content:'▾'}
+.cfdwb-onb-fold>summary:hover{color:var(--cfd-brand)}
+.cfdwb-onb-artifact-detail{margin-top:5px}
+@media (max-width:1000px){.cfdwb-onb-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+.cfdwb-onb{padding:12px 13px;border-radius:14px}
+.cfdwb-onb-rows{grid-template-columns:minmax(0,1fr)}
+.cfdwb-onb-fold-card>summary.cfdwb-onb-fold-summary{padding:12px 14px}
+.cfdwb-onb-fold-body{padding:10px 14px 14px}
+}
+
+
 `;
 
     /* ---------- v2 presentational helpers (pure, no business writes) ---------- */
@@ -2882,7 +3112,7 @@ window.__ModuleLoader__.load({
       "helpPanel": {
         "zh": {
           "title": "悬停帮助区",
-          "body": "帮助区固定在桌面端右侧（窄屏移到内容下方，可折叠），在任何标签页和任务详情页都可用。鼠标悬停、键盘 Tab 聚焦都会更新说明；普通元素没有专门词条时，会按元素类型、可见文字和所在区域给出备用说明。条目里的公式由本地轻量渲染器排版，不加载外部资源。",
+          "body": "帮助区固定在桌面端右侧（窄屏移到内容下方，可折叠），在任何标签页和任务详情页都可用。鼠标悬停、键盘 Tab 聚焦都会更新说明；普通元素没有专门词条时，会按元素类型、可见文字和所在区域给出兜底说明。条目里的公式由本地轻量渲染器排版，不加载外部资源。",
           "note": "怎么看：先看标题和正文，再看公式与提示；如果仍不清楚，可把元素文字连同所在标签页发给助手追问。"
         },
         "en": {
@@ -2954,12 +3184,12 @@ window.__ModuleLoader__.load({
       "focus": {
         "zh": {
           "title": "关注指标",
-          "body": "关注指标是任务在运行或结束时重点上报的数值（如升力、力矩、系数、残差）。卡片按设定顺序展示并标注来源阶段（实时步、仅终态、等待最终结果或缺失）；“未上报/等待最终结果”表示该阶段还没有可用数值，界面不会用 0 或估计值代替。",
+          "body": "关注指标是任务在运行或结束时重点上报的数值（如升力、力矩、系数、残差）。配置了用户关注指标时，卡片按设定顺序展示；未配置时仅显示系统默认占位（连续性残差、净总力 X、横滚力矩 Mx），并标注“系统占位指标（尚未由用户确认）”，不代表项目目标或用户选择，请让助手询问/确认后再设置。卡片会标注数值来源阶段（实时步、仅终态、等待最终结果或缺失）；“未上报/等待最终结果”表示该阶段还没有可用数值，界面不会用 0 或估计值代替。",
           "note": "怎么看：留意指标来源阶段与单位；实时步数值只是过程快照，终态数值才用于最终判定。"
         },
         "en": {
           "title": "Focus metrics",
-          "body": "Focus metrics are the values a task reports as important while running or at the end (lift, moments, coefficients, residuals). Cards keep the configured order and mark the source stage (live step, final only, awaiting final result or missing); not reported or awaiting means no value is available yet, never zero or a guess.",
+          "body": "Focus metrics are the values a task reports as important while running or at the end (lift, moments, coefficients, residuals). When user-selected focus metrics are configured, cards keep that order. When none are configured, only system placeholders are shown (continuity residual, net force X, rolling moment Mx), labelled “System placeholder metrics (not confirmed by user)”; they are not the project goal or your choice — ask/confirm with the assistant before setting them. Cards mark the source stage (live step, final only, awaiting final result or missing); not reported or awaiting means no value is available yet, never zero or a guess.",
           "note": "How to read: note the source stage and units; live-step values are process snapshots, while final values drive the final verdict."
         }
       },
@@ -3002,7 +3232,7 @@ window.__ModuleLoader__.load({
       "about": {
         "zh": {
           "title": "这个工作台解决什么问题",
-          "body": "它把 CFD 仿真的完整流程——网格与工况、运行进度、验证证据、知识依据和最终产物——放进一个可追溯的界面：让你看懂每一步在做什么、结果从哪里来、现在能不能用。它帮助你提问、核对证据和判断适用范围，但不替代你的工程判断，也不会在本页直接启动求解。",
+          "body": "它把 CFD 仿真的完整链路——网格与工况、运行进度、验证证据、知识依据和最终产物——放进一个可追溯的界面：让你看懂每一步在做什么、结果从哪里来、现在能不能用。它帮助你提问、核对证据和判断适用范围，但不替代你的工程判断，也不会在本页直接启动求解。",
           "note": "定位：CFD 仿真自动化 + 可复现验证 + 证据与知识管理。"
         },
         "en": {
@@ -4124,6 +4354,79 @@ window.__ModuleLoader__.load({
       const hay = String((err && err.code) || '') + ' ' + String((job && job.display_state) || '') + ' ' + String((job && job.status) || '');
       return /cleanup|scratch/i.test(hay) && job && job.status === 'failed';
     }
+
+    /* ---------- Newcomer onboarding: plain-language summaries and folds ---------- */
+    function onbClip(v, max) {
+      const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+      if (!max || s.length <= max) return s;
+      return s.slice(0, Math.max(1, max - 1)) + '…';
+    }
+    function jobPlainUseTier(job) {
+      if (!job || typeof job !== 'object') return 'none';
+      const st = job.status;
+      if (st === 'failed' || st === 'cancelled') return 'none';
+      if (st === 'pending_approval' || st === 'queued') return 'pending';
+      if (st === 'running') return 'running';
+      if (job.display_state === 'unknown') return 'unknown';
+      const grade = effectiveOutcomeGrade(job);
+      if (grade === 'diagnostic_only') return 'trend';
+      if (strictConvergedJob(job)) return 'quant';
+      if (grade === 'unconverged' || grade === 'warning' || grade === 'converged_unvalidated') return 'trend';
+      if (st === 'completed' || st === 'completed_with_warnings') return 'trend';
+      return 'none';
+    }
+    function jobPlainSummary(job, T) {
+      if (!job || typeof job !== 'object') return '';
+      const zh = isZhDict(T);
+      const title = onbClip(publicText(job.study_title || job.case_label || job.case_id, T.onbUnknownWhat), 48);
+      const goal = onbClip(publicScrubText(job.goal_summary || ''), zh ? 56 : 90);
+      const what = zh
+        ? ('这个任务在研究「' + title + '」：' + (goal || '一个气动计算任务'))
+        : ('This task studies “' + title + '”: ' + (goal || 'an aerodynamic computing task'));
+      const tier = jobPlainUseTier(job);
+      const grade = effectiveOutcomeGrade(job);
+      const recon = isReconstructedJob(job);
+      let state, use;
+      if (job.status === 'failed') { state = T.onbStateFailed; use = T.onbUseNone; }
+      else if (job.status === 'cancelled') { state = T.onbStateCancelled; use = T.onbUseNone; }
+      else if (tier === 'pending') { state = T.onbStateWaiting; use = T.onbUsePending; }
+      else if (tier === 'running') { state = T.onbStateRunning; use = T.onbUseTrend; }
+      else if (tier === 'unknown') { state = T.onbStateUnknown; use = T.onbUseUnknown; }
+      else if (tier === 'quant') { state = (recon ? T.onbStateRecon + ' ' : '') + T.onbStateDoneQuant; use = T.onbUseQuant; }
+      else if (tier === 'trend') { state = (grade === 'diagnostic_only' ? T.onbStateDiag : T.onbStateDoneTrend) + (recon ? ' ' + T.onbStateRecon : ''); use = T.onbUseTrend; }
+      else { state = T.onbStateNotAssessed; use = T.onbUseNone; }
+      return what + (zh ? '。' : '. ') + state + (zh ? '' : ' ') + use;
+    }
+    function artifactPlainSummary(g, T) {
+      const st = String((g && g.status) || '');
+      if (st === 'local_engineering_feasibility_accepted') return T.onbArtifactAccepted;
+      if (st === 'acceptance_unverified') return T.onbArtifactUnverified;
+      if (st === 'file_verification_failed' || st === 'failed' || st === 'invalid') return T.onbArtifactFailed;
+      if (st === 'recorded_with_caveats') return T.onbArtifactCaveat;
+      if (st === 'done' || st === 'validated') return T.onbArtifactDone;
+      return T.onbArtifactGeneric;
+    }
+    function OnbGuide({ T, tab }) {
+      const keys = { tasks: 'Tasks', archive: 'Archive', knowledge: 'Knowledge', maps: 'Maps', assets: 'Assets' };
+      const k = keys[tab] || 'Tasks';
+      const rows = [
+        [T.onbQWhat, T['onb' + k + 'What']],
+        [T.onbQNow, T['onb' + k + 'Now']],
+        [T.onbQFirst, T['onb' + k + 'First']],
+        [T.onbQDetail, T['onb' + k + 'Detail']],
+      ];
+      return h('section', { className: 'cfdwb-onb', 'data-onb-guide': tab, 'data-help': 'about', 'aria-labelledby': 'cfdwb-onb-title-' + tab },
+        h('div', { className: 'cfdwb-onb-head' },
+          h('span', { className: 'cfdwb-onb-badge' }, h(Icon, { name: 'info', size: 14 }), h('span', null, T.onbGuideTitle)),
+          h('h2', { id: 'cfdwb-onb-title-' + tab, className: 'cfdwb-onb-title' }, T['onb' + k + 'Title']),
+          h('p', { className: 'cfdwb-onb-hint' }, T.onbGuideHint)),
+        h('div', { className: 'cfdwb-onb-rows' }, rows.map(([q, a], i) => h('div', { key: i, className: 'cfdwb-onb-row' },
+          h('span', { className: 'cfdwb-onb-q' }, q), h('p', { className: 'cfdwb-onb-a' }, a)))),
+        h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'page' },
+          h('summary', null, T.onbFaqQ),
+          h('div', { className: 'cfdwb-onb-faq-a' }, T['onb' + k + 'Faq'])));
+    }
+
     function jobVerdictText(job, T, meta, grade, recon) {
       const failed = job.status === 'failed';
       const err = job.error || {};
@@ -4217,7 +4520,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cfdwb-focus-head' },
           h('span', { className: 'cfdwb-focus-title' }, title),
           configured && note ? h('span', { className: 'cfdwb-focus-source' }, (T.focusNotePrefix || '') + note) : null,
-          !configured ? h('span', { className: 'cfdwb-focus-source' }, note || T.focusDefaultNote) : null),
+          !configured ? h('span', { className: 'cfdwb-focus-source' }, T.focusDefaultNote + (note ? ' ' + (T.focusNotePrefix || '') + note : '')) : null),
         h('div', { className: 'cfdwb-focus-grid' },
           metrics.map((m, i) => {
             const id = String(m.id || ('metric_' + i));
@@ -4251,11 +4554,12 @@ window.__ModuleLoader__.load({
       const all = focusSummaryJobs(jobs);
       const shown = all.slice(0, 6);
       const more = Math.max(0, all.length - shown.length);
+      const hasDefault = shown.some(j => j && j.focus && j.focus.configured !== true);
       const zh = isZhDict(T);
       return h('section', { className: 'cfdwb-focus-summary', 'aria-label': T.focusSummaryTitle, 'data-focus-summary': 'true', 'data-help': 'focus' },
         h('div', { className: 'cfdwb-focus-summary-head' },
           h('h3', { className: 'cfdwb-focus-summary-title' }, T.focusSummaryTitle),
-          h('span', { className: 'cfdwb-focus-summary-note' }, shown.length ? T.focusSummaryNote : T.focusSummaryEmpty)),
+          h('span', { className: 'cfdwb-focus-summary-note' }, shown.length ? (hasDefault ? (T.focusSummaryDefaultNote || T.focusSummaryNote) : T.focusSummaryNote) : T.focusSummaryEmpty)),
         shown.length ? h('div', { className: 'cfdwb-focus-summary-list' },
           shown.map(j => {
             const f = j.focus || {};
@@ -4352,6 +4656,7 @@ window.__ModuleLoader__.load({
             recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null),
           h('span', { className: 'cfdwb-run-ident' }, h('span', { className: 'ident-dot', 'aria-hidden': true }), idLabel + (job.case_label ? ' · ' + publicScrubText(job.case_label) : ''))),
         h('h3', { className: 'cfdwb-run-title' }, publicText(d.study_title || d.case_id || d.job_id)),
+        h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'run' }, jobPlainSummary(d, T)),
         h('div', { className: 'cfdwb-run-sub' },
           h('span', null, routeShort(T, d)),
           d.mesh && d.mesh.label ? h('span', null, publicScrubText(d.mesh.label)) : null,
@@ -4409,6 +4714,7 @@ window.__ModuleLoader__.load({
             recon ? h('span', { className: 'cfdwb-jobs-badge final' }, T.jobFinalOnlyShort) : null),
           updateText ? h('span', { className: 'cfdwb-job-time' }, updateText) : null),
         h('h3', { className: 'cfdwb-job-title' }, publicText(job.study_title || job.case_id || job.job_id)),
+        h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'job' }, jobPlainSummary(job, T)),
         h('p', { className: 'cfdwb-job-verdict' }, verdict),
         focusNode,
         h('div', { className: 'cfdwb-job-bottom' },
@@ -5470,21 +5776,23 @@ window.__ModuleLoader__.load({
         if (b.stop_on_convergence != null) parts.push(zh ? (b.stop_on_convergence ? '达标提前停止' : '不因达标提前停止') : (b.stop_on_convergence ? 'stop on convergence' : 'no early stop'));
         return parts.length ? parts.join(' · ') : '—';
       };
-      const planCard = h('section', { className: 'cfdwb-card', 'data-help': 'mesh' },
-        h('div', { className: 'cfdwb-card-head' },
-          h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'book', size: 16 }), h('span', null, T.detailPlanTitle)),
-          h('span', { className: 'cfdwb-jobs-badge route-b' }, routeShort(T, job))),
-        h('dl', { className: 'cfdwb-jobs-kv' },
-          h('dt', null, T.detailPlanGoal), h('dd', null, publicScrubText(plan.goal || job.goal_summary) || '—'),
-          h('dt', null, T.detailPlanRoute), h('dd', null, routeShort(T, job)),
-          h('dt', null, T.detailPlanMesh), h('dd', null, (publicScrubText((plan.mesh && plan.mesh.label) || (job.mesh && job.mesh.label)) || '—') + ((plan.mesh && plan.mesh.cells != null) ? ' · ' + plan.mesh.cells + ' cells' : '')),
-          (plan.mesh && plan.mesh.sha256) ? h(React.Fragment, null, h('dt', null, T.detailPlanMeshSha), h('dd', null, h('span', { className: 'cfdwb-jobs-mono' }, shortHash(plan.mesh.sha256, 18)), ' ', h(CopyButton, { text: plan.mesh.sha256, label: T.copySha, T, small: true }))) : null,
-          h('dt', null, T.detailPlanCases), h('dd', null, ((plan.cases && plan.cases.count) || cp.total || '—') + (plan.cases && Array.isArray(plan.cases.vary) && plan.cases.vary.length ? ' · ' + plan.cases.vary.map(publicScrubText).join(', ') : '')),
-          h('dt', null, T.detailPlanBudget), h('dd', null, fmtPlanBudget(plan.budget)),
-          h('dt', null, T.detailPlanApproval), h('dd', null, plan.approved && plan.approved.approved_at ? T.detailPlanApprovedAt.replace('{at}', fmtClock(plan.approved.approved_at)) : T.detailPlanApprovalUnknown)),
-        planLimits.length ? h('details', { className: 'cfdwb-jobs-details' },
-          h('summary', null, T.detailPlanLimitations + ' (' + planLimits.length + ')'),
-          h('ul', { className: 'cfdwb-jobs-caveatlist' }, planLimits.slice(0, 40).map((lim, i) => h('li', { key: i }, publicScrubText(lim))))) : null);
+      const planCard = h('details', { className: 'cfdwb-card cfdwb-onb-fold-card', 'data-help': 'mesh', 'data-onb-fold': 'plan' },
+        h('summary', { className: 'cfdwb-onb-fold-summary' },
+          h('span', { className: 'cfdwb-onb-fold-title' }, h(Icon, { name: 'book', size: 16 }), ' ', T.detailPlanTitle),
+          h('span', { className: 'cfdwb-onb-fold-line' }, routeShort(T, job) + ' · ' + onbClip(publicScrubText(plan.goal || job.goal_summary) || '—', 52)),
+          h('span', { className: 'cfdwb-onb-fold-hint' }, h('span', { className: 'cfdwb-onb-hint-open' }, T.onbDetailsOpen), h('span', { className: 'cfdwb-onb-hint-close' }, T.onbDetailsClose))),
+        h('div', { className: 'cfdwb-onb-fold-body' },
+          h('dl', { className: 'cfdwb-jobs-kv' },
+            h('dt', null, T.detailPlanGoal), h('dd', null, publicScrubText(plan.goal || job.goal_summary) || '—'),
+            h('dt', null, T.detailPlanRoute), h('dd', null, routeShort(T, job)),
+            h('dt', null, T.detailPlanMesh), h('dd', null, (publicScrubText((plan.mesh && plan.mesh.label) || (job.mesh && job.mesh.label)) || '—') + ((plan.mesh && plan.mesh.cells != null) ? ' · ' + plan.mesh.cells + ' cells' : '')),
+            (plan.mesh && plan.mesh.sha256) ? h(React.Fragment, null, h('dt', null, T.detailPlanMeshSha), h('dd', null, h('span', { className: 'cfdwb-jobs-mono' }, shortHash(plan.mesh.sha256, 18)), ' ', h(CopyButton, { text: plan.mesh.sha256, label: T.copySha, T, small: true }))) : null,
+            h('dt', null, T.detailPlanCases), h('dd', null, ((plan.cases && plan.cases.count) || cp.total || '—') + (plan.cases && Array.isArray(plan.cases.vary) && plan.cases.vary.length ? ' · ' + plan.cases.vary.map(publicScrubText).join(', ') : '')),
+            h('dt', null, T.detailPlanBudget), h('dd', null, fmtPlanBudget(plan.budget)),
+            h('dt', null, T.detailPlanApproval), h('dd', null, plan.approved && plan.approved.approved_at ? T.detailPlanApprovedAt.replace('{at}', fmtClock(plan.approved.approved_at)) : T.detailPlanApprovalUnknown)),
+          planLimits.length ? h('details', { className: 'cfdwb-jobs-details' },
+            h('summary', null, T.detailPlanLimitations + ' (' + planLimits.length + ')'),
+            h('ul', { className: 'cfdwb-jobs-caveatlist' }, planLimits.slice(0, 40).map((lim, i) => h('li', { key: i }, publicScrubText(lim))))) : null));
 
       const outcomeCard = h('section', { className: 'cfdwb-card', 'data-help': 'usability' },
         h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '9px' } }, h(Icon, { name: 'shield', size: 16 }), h('span', null, T.detailOutcomeTitle)),
@@ -5507,31 +5815,42 @@ window.__ModuleLoader__.load({
               (a.status === 'ready' ? T.detailBytes + ': ' + fmtBytes(a.bytes) : T.detailBytes + ': —') + ' · ' + T.detailSha + ': ' + shortHash(a.sha256, 16))),
           (a.status === 'ready' && a.sha256) ? h(CopyButton, { text: a.sha256, label: T.copySha, T, small: true }) : null);
       });
-      const artifactsCard = h('section', { className: 'cfdwb-card', 'data-help': 'artifacts' },
-        h('div', { className: 'cfdwb-card-head' },
-          h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'cubebox', size: 16 }), h('span', null, T.detailArtifactsTitle)),
-          h('span', { className: 'cfdwb-jobs-muted' }, (job.artifacts_summary && job.artifacts_summary.ready != null ? job.artifacts_summary.ready : 0) + ' ' + T.detailArtifactsReady + ' · ' + (job.artifacts_summary && job.artifacts_summary.pending != null ? job.artifacts_summary.pending : 0) + ' ' + T.detailArtifactsPending + ((job.artifacts_summary && job.artifacts_summary.failed) ? ' · ' + job.artifacts_summary.failed + ' ' + T.detailArtifactsFailed : ''))),
-        artifactRows.length ? artifactRows : h('div', { className: 'cfdwb-jobs-muted' }, T.detailArtifactsNone),
-        h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } }, T.detailArtifactsNote));
+      const artifactsReadyCount = job.artifacts_summary && job.artifacts_summary.ready != null ? job.artifacts_summary.ready : 0;
+      const artifactsPendingCount = job.artifacts_summary && job.artifacts_summary.pending != null ? job.artifacts_summary.pending : 0;
+      const artifactsFailedCount = (job.artifacts_summary && job.artifacts_summary.failed) ? job.artifacts_summary.failed : 0;
+      const artifactsCard = h('details', { className: 'cfdwb-card cfdwb-onb-fold-card', 'data-help': 'artifacts', 'data-onb-fold': 'artifacts' },
+        h('summary', { className: 'cfdwb-onb-fold-summary' },
+          h('span', { className: 'cfdwb-onb-fold-title' }, h(Icon, { name: 'cubebox', size: 16 }), ' ', T.detailArtifactsTitle),
+          h('span', { className: 'cfdwb-onb-fold-line' }, artifactsReadyCount + ' ' + T.detailArtifactsReady + ' · ' + artifactsPendingCount + ' ' + T.detailArtifactsPending + (artifactsFailedCount ? ' · ' + artifactsFailedCount + ' ' + T.detailArtifactsFailed : '')),
+          h('span', { className: 'cfdwb-onb-fold-hint' }, h('span', { className: 'cfdwb-onb-hint-open' }, T.onbDetailsOpen), h('span', { className: 'cfdwb-onb-hint-close' }, T.onbDetailsClose))),
+        h('div', { className: 'cfdwb-onb-fold-body' },
+          artifactRows.length ? artifactRows : h('div', { className: 'cfdwb-jobs-muted' }, T.detailArtifactsNone),
+          h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } }, T.detailArtifactsNote)));
 
       const cleanupPass = cleanup.status === 'done' || cleanup.cleanup_ok === true;
       const cleanupTone = cleanupPass ? 'ok' : ((cleanup.cleanup_ok === false || cleanup.status === 'failed') ? 'danger' : 'neutral');
       const cleanupLabel = cleanupTone === 'ok' ? T.detailCleanupDone : (cleanupTone === 'danger' ? T.detailCleanupNeed : T.detailCleanupPending);
-      const cleanupCard = h('section', { className: 'cfdwb-card', 'data-help': 'archive' },
-        h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '9px' } }, h(Icon, { name: 'check', size: 16 }), h('span', null, T.detailCleanupTitle)),
-        h('div', { className: 'cfdwb-jobs-row' }, h('span', { className: 'cfdwb-jobs-pill ' + (cleanupTone === 'ok' ? 'pass' : (cleanupTone === 'danger' ? 'warn' : 'neutral')) }, h('span', { className: 'ico', 'aria-hidden': true }, cleanupTone === 'ok' ? '✓' : (cleanupTone === 'danger' ? '!' : '○')), cleanupLabel)),
-        h('dl', { className: 'cfdwb-jobs-kv', style: { marginTop: '8px' } },
-          h('dt', null, T.detailCleanupOk), h('dd', null, cleanup.cleanup_ok === true ? 'true' : (cleanup.cleanup_ok === false ? T.detailCleanupNotOk : '—')),
-          h('dt', null, zh ? '残留条目' : 'Residue items'), h('dd', null, T.detailCleanupResidue.replace('{n}', String(cleanup.residue_count != null ? cleanup.residue_count : '—'))),
-          cleanup.note ? h(React.Fragment, null, h('dt', null, 'note'), h('dd', null, publicScrubText(cleanup.note))) : null));
+      const cleanupCard = h('details', { className: 'cfdwb-card cfdwb-onb-fold-card', 'data-help': 'archive', 'data-onb-fold': 'cleanup', open: cleanupTone === 'danger' ? true : undefined },
+        h('summary', { className: 'cfdwb-onb-fold-summary' },
+          h('span', { className: 'cfdwb-onb-fold-title' }, h(Icon, { name: 'check', size: 16 }), ' ', T.detailCleanupTitle),
+          h('span', { className: 'cfdwb-onb-fold-line' }, cleanupLabel),
+          h('span', { className: 'cfdwb-onb-fold-hint' }, h('span', { className: 'cfdwb-onb-hint-open' }, T.onbDetailsOpen), h('span', { className: 'cfdwb-onb-hint-close' }, T.onbDetailsClose))),
+        h('div', { className: 'cfdwb-onb-fold-body' },
+          h('dl', { className: 'cfdwb-jobs-kv' },
+            h('dt', null, T.detailCleanupOk), h('dd', null, cleanup.cleanup_ok === true ? 'true' : (cleanup.cleanup_ok === false ? T.detailCleanupNotOk : '—')),
+            h('dt', null, zh ? '残留条目' : 'Residue items'), h('dd', null, T.detailCleanupResidue.replace('{n}', String(cleanup.residue_count != null ? cleanup.residue_count : '—'))),
+            cleanup.note ? h(React.Fragment, null, h('dt', null, 'note'), h('dd', null, publicScrubText(cleanup.note))) : null)));
 
       const reportMap = { not_requested: T.detailReportNotRequested, queued: T.detailReportQueued, running: T.detailReportRunning, completed: T.detailReportCompleted, failed: T.detailReportFailed };
       const reportStatus = reportMap[report.status] || T.detailReportNotRequested;
-      const reportCard = h('section', { className: 'cfdwb-card', 'data-help': 'reportExport' },
-        h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '7px' } }, h(Icon, { name: 'file', size: 16 }), h('span', null, T.detailReportTitle)),
-        h('div', { className: 'cfdwb-jobs-muted', style: { color: report.status === 'failed' ? 'var(--cfd-amber-ink)' : 'var(--cfd-ink)', fontWeight: 650 } }, reportStatus),
-        report.error ? h('div', { className: 'cfdwb-jobs-warnbox', style: { marginTop: '6px' } }, publicScrubText(report.error)) : null,
-        h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '6px' } }, T.detailReportIndependent));
+      const reportCard = h('details', { className: 'cfdwb-card cfdwb-onb-fold-card', 'data-help': 'reportExport', 'data-onb-fold': 'report', open: (report.status === 'failed' || !!report.error) ? true : undefined },
+        h('summary', { className: 'cfdwb-onb-fold-summary' },
+          h('span', { className: 'cfdwb-onb-fold-title' }, h(Icon, { name: 'file', size: 16 }), ' ', T.detailReportTitle),
+          h('span', { className: 'cfdwb-onb-fold-line' }, reportStatus),
+          h('span', { className: 'cfdwb-onb-fold-hint' }, h('span', { className: 'cfdwb-onb-hint-open' }, T.onbDetailsOpen), h('span', { className: 'cfdwb-onb-hint-close' }, T.onbDetailsClose))),
+        h('div', { className: 'cfdwb-onb-fold-body' },
+          report.error ? h('div', { className: 'cfdwb-jobs-warnbox' }, publicScrubText(report.error)) : null,
+          h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: report.error ? '6px' : 0 } }, T.detailReportIndependent)));
 
       const heartbeatCard = runningLive ? h('section', { className: 'cfdwb-card' },
         h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '9px' } }, h(Icon, { name: 'pulse', size: 16 }), h('span', null, T.hbTitle)),
@@ -5587,11 +5906,19 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } },
           T.detailCurrentCase + ': ' + (publicScrubText(job.case_label || job.case_id) || '—') + (stage.id ? ' · ' + stageName : '') + (recon ? ' · ' + T.jobFinalOnlyShort : ''))) : null;
 
-      const helpCard = h('section', { className: 'cfdwb-card', 'data-help': 'helpPanel' },
-        h('h3', { className: 'cfdwb-card-title', style: { marginBottom: '8px' } }, h(Icon, { name: 'info', size: 16 }), h('span', null, T.detailHelpTitle)),
-        h('ul', { className: 'cfdwb-jobs-caveatlist' },
-          h('li', null, T.detailHelp1), h('li', null, T.detailHelp2), h('li', null, T.detailHelp3), h('li', null, T.detailHelp4)));
+      const helpCard = h('details', { className: 'cfdwb-card cfdwb-onb-fold-card', 'data-help': 'helpPanel', 'data-onb-fold': 'help' },
+        h('summary', { className: 'cfdwb-onb-fold-summary' },
+          h('span', { className: 'cfdwb-onb-fold-title' }, h(Icon, { name: 'info', size: 16 }), ' ', T.detailHelpTitle),
+          h('span', { className: 'cfdwb-onb-fold-hint' }, h('span', { className: 'cfdwb-onb-hint-open' }, T.onbDetailsOpen), h('span', { className: 'cfdwb-onb-hint-close' }, T.onbDetailsClose))),
+        h('div', { className: 'cfdwb-onb-fold-body' },
+          h('ul', { className: 'cfdwb-jobs-caveatlist' },
+            h('li', null, T.detailHelp1), h('li', null, T.detailHelp2), h('li', null, T.detailHelp3), h('li', null, T.detailHelp4))));
 
+      const detailTier = jobPlainUseTier(job);
+      const detailFaqA = detailTier === 'quant' ? T.onbDetailFaqAQuant : (detailTier === 'running' ? T.onbDetailFaqRun : (detailTier === 'trend' ? T.onbDetailFaqATrend : T.onbDetailFaqANone));
+      const detailFaq = h('details', { className: 'cfdwb-onb-faq cfdwb-onb-faq-card', 'data-onb-faq': 'detail' },
+        h('summary', null, T.onbDetailFaqQ),
+        h('div', { className: 'cfdwb-onb-faq-a' }, detailFaqA));
       const headerBlock = h('div', { className: 'cfdwb-detail-head' },
         h('div', { className: 'cfdwb-detail-badges' },
           h(StatusPill, { job, T }),
@@ -5600,7 +5927,8 @@ window.__ModuleLoader__.load({
           h('span', { className: 'cfdwb-jobs-muted cfdwb-jobs-mono' }, publicScrubText(job.job_id || jobId)),
           job.job_id ? h(CopyButton, { text: publicScrubText(job.job_id), label: T.copyJobId, T, small: true }) : null),
         h('h2', { className: 'cfdwb-detail-title' }, publicText(job.study_title || job.case_label || job.job_id)),
-        h('p', { className: 'cfdwb-detail-goal' }, T.detailGoalPrefix + (publicScrubText(job.goal_summary || (plan && plan.goal)) || '—')));
+        h('p', { className: 'cfdwb-detail-goal' }, T.detailGoalPrefix + (publicScrubText(job.goal_summary || (plan && plan.goal)) || '—')),
+        h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'detail' }, jobPlainSummary(job, T)));
 
       return h('div', { className: 'cfdwb-jobs-shell', 'data-help': 'jobCard' },
         top,
@@ -5608,6 +5936,7 @@ window.__ModuleLoader__.load({
           T.detailPollDisconnected.replace('{at}', lastDetailAt ? fmtClock(lastDetailAt.toISOString()) : fmtClock(job.updated_at)) + ' · ' + detailError) : null,
         headerBlock,
         hero,
+        detailFaq,
         recon ? h(Banner, { tone: 'neutral', icon: 'i', title: T.detailFinalOnlyBanner }, T.detailFinalOnlyNote) : null,
         errorPanel,
         nextBand,
@@ -6124,24 +6453,28 @@ window.__ModuleLoader__.load({
             h('div', { className: 'km-callout-title' }, h(Icon, { name: 'shield', size: 13 }), ' ', T.kmAuthority),
             data.authority ? h('div', { className: 'cfdwb-km-text' }, data.authority) : null,
             data.boundary_statement ? h('div', { className: 'cfdwb-km-note', style: { marginTop: '4px' } }, (zh ? '边界 / 未覆盖：' : 'Boundary / not covered: ') + data.boundary_statement) : null),
-          h('p', { className: 'cfdwb-km-note' }, T.kmSourceNote + (data.integration_note ? ' ' + data.integration_note : '')),
           Array.isArray(data.warnings) && data.warnings.length ? h('div', { className: 'cfdwb-km-callout amber' },
             h('div', { className: 'km-callout-title' }, '▲ ' + T.kmMapWarning),
             h('div', { className: 'cfdwb-km-warn-list' }, T.kmWarningsNote.replace('{list}', data.warnings.join(', ')))) : null,
-          h('div', { className: 'cfdwb-km-legend' },
-            h('div', { className: 'cfdwb-km-legend-block' },
-              h('span', { className: 'cfdwb-km-legend-title' }, T.kmLegendEdges),
-              h('div', { className: 'cfdwb-km-legend-items' },
-                h('span', { className: 'cfdwb-km-line-item' }, h('span', { className: 'cfdwb-km-line-sample solid', 'aria-hidden': true }), h('span', null, T.kmLegendSolid)),
-                h('span', { className: 'cfdwb-km-line-item' }, h('span', { className: 'cfdwb-km-line-sample dashed', 'aria-hidden': true }), h('span', null, T.kmLegendDashed)))),
-            h('div', { className: 'cfdwb-km-legend-block' },
-              h('span', { className: 'cfdwb-km-legend-title' }, T.kmLegendStatuses),
-              h('div', { className: 'cfdwb-km-legend-grid' }, legendStatuses.map(s => h('span', { key: s.key, className: 'cfdwb-km-status-chip' },
-                h(KmSymbol, { symbol: s.symbol, shape: s.shape, tone: s.tone, small: true }), h('span', null, s.label || s.key))))),
-            h('div', { className: 'cfdwb-km-legend-block' },
-              h('span', { className: 'cfdwb-km-legend-title' }, T.kmKind),
-              h('div', { className: 'cfdwb-km-legend-items' }, kindOpts.map(([v, l]) => h('span', { key: v, className: 'cfdwb-km-chip' }, l)))),
-            h('p', { className: 'cfdwb-km-note' }, T.kmLegendNote))));
+          h('p', { className: 'cfdwb-km-note' }, T.onbMapsPilotNote),
+          h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'map' },
+            h('summary', null, T.onbFaqFoldQ + ' · ' + T.onbLegendFold),
+            h('div', { className: 'cfdwb-onb-faq-a' }, T.onbFaqFoldA),
+            h('p', { className: 'cfdwb-km-note', style: { marginTop: '6px' } }, T.kmSourceNote + (data.integration_note ? ' ' + data.integration_note : '')),
+            h('div', { className: 'cfdwb-km-legend' },
+              h('div', { className: 'cfdwb-km-legend-block' },
+                h('span', { className: 'cfdwb-km-legend-title' }, T.kmLegendEdges),
+                h('div', { className: 'cfdwb-km-legend-items' },
+                  h('span', { className: 'cfdwb-km-line-item' }, h('span', { className: 'cfdwb-km-line-sample solid', 'aria-hidden': true }), h('span', null, T.kmLegendSolid)),
+                  h('span', { className: 'cfdwb-km-line-item' }, h('span', { className: 'cfdwb-km-line-sample dashed', 'aria-hidden': true }), h('span', null, T.kmLegendDashed)))),
+              h('div', { className: 'cfdwb-km-legend-block' },
+                h('span', { className: 'cfdwb-km-legend-title' }, T.kmLegendStatuses),
+                h('div', { className: 'cfdwb-km-legend-grid' }, legendStatuses.map(s => h('span', { key: s.key, className: 'cfdwb-km-status-chip' },
+                  h(KmSymbol, { symbol: s.symbol, shape: s.shape, tone: s.tone, small: true }), h('span', null, s.label || s.key))))),
+              h('div', { className: 'cfdwb-km-legend-block' },
+                h('span', { className: 'cfdwb-km-legend-title' }, T.kmKind),
+                h('div', { className: 'cfdwb-km-legend-items' }, kindOpts.map(([v, l]) => h('span', { key: v, className: 'cfdwb-km-chip' }, l)))),
+              h('p', { className: 'cfdwb-km-note' }, T.kmLegendNote)))));
 
       const subItems = [['network', T.kmNavNetwork, 'activity', nodes.length], ['timeline', T.kmNavTimeline, 'clock', (data.timeline || []).length], ['lessons', T.kmNavLessons, 'book', (data.lessons || []).length], ['questions', T.kmNavQuestions, 'info', (data.open_questions || []).length]];
       const subNavCard = h('section', { className: 'cfdwb-km-card', style: { padding: '10px 12px' } },
@@ -6308,6 +6641,7 @@ window.__ModuleLoader__.load({
       const [lastOverviewAt, setLastOverviewAt] = React.useState(null);
       const [jobsHealth, setJobsHealth] = React.useState({ loading: true, error: '', hasData: false, reporting: null });
       const [artifactsLimit, setArtifactsLimit] = React.useState(12);
+      const [artVisible, setArtVisible] = React.useState(4);
       const [artifactFilter, setArtifactFilter] = React.useState('');
       const kbSeq = React.useRef(0);
       const pfSeq = React.useRef(0);
@@ -6351,7 +6685,16 @@ window.__ModuleLoader__.load({
           if (!next) return;
           setHelpRef(prev => (helpRefSame(prev, next) ? prev : next));
         };
-        const onPointer = (e) => { updateFrom(e && e.target); };
+        let lastPointerAt = '';
+        const onPointer = (e) => {
+          const px = e && e.clientX, py = e && e.clientY;
+          const at = (typeof px === 'number' && typeof py === 'number') ? (px + ',' + py) : '';
+          // Layout shifts or keyboard-triggered scrolling can synthesize mouseover under a stationary pointer;
+          // keep keyboard-focus help unless the pointer has actually moved.
+          if (at && at === lastPointerAt) return;
+          if (at) lastPointerAt = at;
+          updateFrom(e && e.target);
+        };
         const onFocusIn = (e) => { updateFrom(e && e.target); };
         const isAltKey = (e) => !!e && (e.code === 'AltLeft' || e.code === 'AltRight' || e.code === 'AltGraph' || (e.code == null && typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) || e.key === 'Alt');
         const lockNow = () => {
@@ -6640,37 +6983,53 @@ window.__ModuleLoader__.load({
               h('div', { style: { marginTop: '6px' } }, h('button', { type: 'button', className: 'cfdwb-btn', style: { ...btn, minHeight: '40px', padding: '6px 10px' }, onClick: refresh }, T.tasksRefresh)))))
         : null;
 
+      const envErrors = envs.filter(e => e && e.error);
+      const envFold = envs.length === 0 ? h('div', { style: muted }, T.envNone) : h('details', { className: 'cfdwb-onb-fold', 'data-onb-fold': 'env' },
+        h('summary', null, T.onbEnvFold + ' (' + envs.length + ')'),
+        h('div', { style: { marginTop: '6px' } }, envs.map((e, i) =>
+          h('div', { key: i, style: { marginBottom: i < envs.length - 1 ? '10px' : 0 } },
+            e && e.error ? h('div', { style: errText }, publicText(e.error)) : h('div', null,
+              h(KV, { label: T.version, value: publicText(e.version) }))))));
       const envCard = h('section', { style: card, 'aria-busy': loading, 'data-help': 'artifacts' },
         h(CardTitle, null, T.envTitle),
         (loading && !overviewLoaded) ? h('div', { style: muted, role: 'status' }, T.loading) :
           !overviewLoaded ? h('div', { className: 'cfdwb-jobs-errorbox', role: 'alert' }, T.envUnavailable + ': ' + (loadError || T.offline)) :
           h(React.Fragment, null,
           loadError ? h('div', { className: 'cfdwb-jobs-warnbox', role: 'alert', style: { marginBottom: '8px' } }, T.tasksCachedNotice) : null,
-          envs.length === 0 ? h('div', { style: muted }, T.envNone) : envs.map((e, i) =>
-            h('div', { key: i, style: { marginBottom: i < envs.length - 1 ? '10px' : 0 } },
-              e && e.error ? h('div', { style: errText }, publicText(e.error)) : h('div', null,
-                h(KV, { label: T.version, value: publicText(e.version) }))))));
+          envErrors.length ? h('div', { style: { ...errText, marginBottom: '8px' }, role: 'alert' }, envErrors.map(e => publicText(e.error)).join(' · ')) : null,
+          h('p', { className: 'cfdwb-onb-summary' }, envs.length ? T.onbEnvSummary.replace('{n}', String(envs.length)) : T.onbEnvNone),
+          envFold));
 
+      const kbSummaryText = T.onbKbSummary.replace('{v}', String(kbInfo.verified_evidence ?? '—')).replace('{t}', String(kbInfo.evidence ?? '—')).replace('{n}', String(topics.length));
+      const kbFold = h('details', { className: 'cfdwb-onb-fold', 'data-onb-fold': 'kb' },
+        h('summary', null, T.onbKbFold),
+        h('div', { style: { marginTop: '6px' } },
+          h(KV, { label: T.sources, value: (kbInfo.verified_sources ?? '—') + ' / ' + (kbInfo.sources ?? '—') }),
+          h(KV, { label: T.evidence, value: (kbInfo.verified_evidence ?? '—') + ' / ' + (kbInfo.evidence ?? '—') }),
+          h(KV, { label: T.topics, value: topics.length })));
       const kbCard = h('section', { style: card, 'aria-busy': loading, 'data-help': 'evidence' },
         h(CardTitle, null, T.kbTitle),
         (loading && !overviewLoaded) ? h('div', { style: muted, role: 'status' }, T.loading) :
           !overviewLoaded ? h('div', { className: 'cfdwb-jobs-errorbox', role: 'alert' }, T.kbUnavailable + ': ' + (loadError || T.offline)) :
           h(React.Fragment, null,
           loadError ? h('div', { className: 'cfdwb-jobs-warnbox', role: 'alert', style: { marginBottom: '8px' } }, T.tasksCachedNotice) : null,
-          kbInfo.error ? h('div', { style: errText }, publicText(kbInfo.error)) : h('div', null,
-            h(KV, { label: T.sources, value: (kbInfo.verified_sources ?? '—') + ' / ' + (kbInfo.sources ?? '—') }),
-            h(KV, { label: T.evidence, value: (kbInfo.verified_evidence ?? '—') + ' / ' + (kbInfo.evidence ?? '—') }),
-            h(KV, { label: T.topics, value: topics.length }))));
+          kbInfo.error ? h('div', { style: errText, role: 'alert' }, publicText(kbInfo.error)) : h(React.Fragment, null,
+            h('p', { className: 'cfdwb-onb-summary' }, kbSummaryText),
+            kbFold)));
 
       const policyCard = h('section', { style: card, 'data-help': 'routeB' },
         h(CardTitle, null, T.policyTitle),
-        h('p', { style: { ...muted, margin: 0 } }, T.policy),
-        storage.length > 0 ? h('div', { style: { marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--dsw-alias-border-l1)' } },
-          h('div', { style: { ...muted, fontWeight: 600, marginBottom: '4px' } }, T.storageTitle),
-          storage.map((s, i) => h('div', { key: i, style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '2px 0' } },
-            h('span', null, String(s.drive || '?')),
-            h('span', { style: { color: Number(s.free_gb) < 5 ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-primary)' } },
-              String(s.free_gb ?? '—') + ' GB ' + T.storageFree + ' / ' + String(s.total_gb ?? '—') + ' GB')))) : null);
+        h('p', { className: 'cfdwb-onb-summary', style: { margin: 0 } }, T.onbPolicySummary),
+        h('details', { className: 'cfdwb-onb-fold', 'data-onb-fold': 'policy' },
+          h('summary', null, T.onbPolicyFold),
+          h('div', { style: { marginTop: '6px' } },
+            h('p', { style: { ...muted, margin: 0 } }, T.policy),
+            storage.length > 0 ? h('div', { style: { marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--dsw-alias-border-l1)' } },
+              h('div', { style: { ...muted, fontWeight: 600, marginBottom: '4px' } }, T.storageTitle),
+              storage.map((s, i) => h('div', { key: i, style: { ...muted, display: 'flex', justifyContent: 'space-between', gap: '8px', padding: '2px 0' } },
+                h('span', null, String(s.drive || '?')),
+                h('span', { style: { color: Number(s.free_gb) < 5 ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-primary)' } },
+                  String(s.free_gb ?? '—') + ' GB ' + T.storageFree + ' / ' + String(s.total_gb ?? '—') + ' GB')))) : null)));
 
       const trustMap = { external_primary: T.kbTrustExternal, vendor_primary: T.kbTrustVendor, internal: T.kbTrustInternal, secondary: T.kbTrustSecondary };
       const trustCls = { external_primary: '', vendor_primary: ' vendor', internal: ' internal', secondary: ' secondary' };
@@ -6732,6 +7091,9 @@ window.__ModuleLoader__.load({
           query ? h('button', { type: 'button', className: 'cfdwb-search-clear', 'aria-label': T.kbClear, title: T.kbClear, onClick: () => { setQuery(''); setKb(null); setKbError(''); } }, '✕') : null,
           h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-primary cfdwb-search-btn', onClick: searchKb, disabled: kbBusy, 'aria-busy': kbBusy }, kbBusy ? T.loading : T.ask)),
         h('div', { className: 'cfdwb-search-scope' }, h('span', null, T.kbScopeNote), h('span', null, T.kmOpenHint)),
+        h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'knowledge' },
+          h('summary', null, T.onbKbFaqQ),
+          h('div', { className: 'cfdwb-onb-faq-a' }, T.onbKbFaqA)),
         kbError ? h('div', { className: 'cfdwb-callout warn', role: 'alert', style: { marginTop: '10px' } }, h('span', { className: 'callout-ico', 'aria-hidden': true }, '!'), h('span', null, kbError)) : null,
         aliases.length > 0 ? h('div', { className: 'cfdwb-kb-status', style: { marginTop: '10px' } }, T.aliases + ': ' + aliases.map(publicScrubText).join(' / ')) : null,
         (!kb && !kbError) ? h('div', { className: 'cfdwb-live-empty', style: { marginTop: '12px' } }, T.askEmpty) : null,
@@ -6809,14 +7171,18 @@ window.__ModuleLoader__.load({
         const artifactPath = g.path != null && String(g.path).trim()
           ? (publicRelativePath(g.path) || T.artsPathHidden)
           : (publicRelativePath(g.id) || T.artsPathHidden);
+        const artDetailCount = metricParts.length + fileList.length;
         return h('article', { key: g.id || i, className: 'cfdwb-artifact' },
           h('div', { className: 'cfdwb-artifact-head' },
             statusLabel ? h('span', { className: 'cfdwb-jobs-pill ' + pillTone }, h('span', { className: 'ico', 'aria-hidden': true }, pillIcon), h('span', null, String(statusLabel))) : null,
             h('span', { className: 'cfdwb-artifact-modified' }, publicText(g.modified, ''))),
           h('div', { className: 'cfdwb-artifact-path' }, artifactPath),
-          metricParts.length ? h('div', { className: 'cfdwb-artifact-metrics' }, metricParts.map((p, idx) => h('span', { key: idx, className: 'cfdwb-jobs-opchip' }, p))) : null,
-          keyFilesText ? h('div', { className: 'cfdwb-artifact-meta' }, T.artsFiles + ': ' + keyFilesText) : null,
-          counts ? h('div', { className: 'cfdwb-artifact-meta' }, (keyFilesText ? '' : T.artsFiles + ': ') + counts) : null);
+          h('p', { className: 'cfdwb-onb-plain cfdwb-artifact-plain', 'data-onb-plain': 'artifact' }, artifactPlainSummary(g, T)),
+          artDetailCount ? h('details', { className: 'cfdwb-ev-details cfdwb-onb-artifact-detail', 'data-onb-fold': 'artifact' },
+            h('summary', null, T.onbArtFold.replace('{n}', String(artDetailCount))),
+            metricParts.length ? h('div', { className: 'cfdwb-artifact-metrics' }, metricParts.map((p, idx) => h('span', { key: idx, className: 'cfdwb-jobs-opchip' }, p))) : null,
+            keyFilesText ? h('div', { className: 'cfdwb-artifact-meta' }, T.artsFiles + ': ' + keyFilesText) : null,
+            counts ? h('div', { className: 'cfdwb-artifact-meta' }, (keyFilesText ? '' : T.artsFiles + ': ') + counts) : null) : null);
       });
       const artifactsSection = h('section', { className: 'cfdwb-card', 'aria-busy': loading, 'data-help': 'artifacts' },
         h('div', { className: 'cfdwb-card-head' },
@@ -6834,7 +7200,9 @@ window.__ModuleLoader__.load({
                     h('span', { style: muted }, T.artsShowing.replace('{shown}', String(artRecent.length)).replace('{total}', String(artGroupsTotal || artRecent.length)))),
                   artFiltered.length === 0 ? h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.artsNoMatch) :
                     h('div', { role: 'status', 'aria-live': 'polite' },
-                      h('div', { className: 'cfdwb-artifacts' }, artifactRows),
+                      h('div', { className: 'cfdwb-artifacts' }, artifactRows.slice(0, artVisible)),
+                      artFiltered.length > artVisible ? h('div', { style: { marginTop: '9px' } },
+                        h('button', { type: 'button', className: 'cfdwb-btn', style: btn, 'aria-expanded': 'false', onClick: () => setArtVisible(n => n + 4) }, T.onbArtShowMore.replace('{n}', String(Math.min(4, artFiltered.length - artVisible))))) : null,
                       artRecent.length < (Number(artGroupsTotal) || 0) && artifactsLimit < 60 ? h('div', { style: { marginTop: '9px' } },
                         h('button', { type: 'button', className: 'cfdwb-btn', style: btn, disabled: loading, onClick: () => setArtifactsLimit(n => Math.min(60, n + 18)) }, T.artsLoadMore.replace('{shown}', String(artRecent.length)).replace('{total}', String(artGroupsTotal)))) : null),
                   h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '8px' } }, T.artsNote))));
@@ -6893,6 +7261,7 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'cfdwb-eyebrow' }, T.eyebrow),
                 h('h1', { className: 'cfdwb-h1' }, pageTitle),
                 h('p', { className: 'cfdwb-lead' }, pageLead))),
+            h(OnbGuide, { T, tab: activeTab }),
             startCard, offlineBox, partialBanner, tabsBar,
             h('div', { className: 'cfdwb-panels' },
               panel('tasks', h('div', { className: 'cfdwb-panel-stack' },

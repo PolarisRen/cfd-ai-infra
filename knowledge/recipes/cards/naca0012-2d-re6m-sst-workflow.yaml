@@ -1,0 +1,167 @@
+schema: cfdautopipe.community.recipe.v1
+id: naca0012-2d-re6m-sst-workflow
+title: "二维 NACA 0012 高 Re 定常 SST k-ω：Fluent 2025 R1 单网格诊断流程（M=0.15, Re=6e6, α=0°/10°）"
+status: diagnostic_only
+status_reason: >-
+  已完成 Fluent 2025 R1 真 2D、双精度、稳态压力基 RANS（SST k-ω）α=0°/10° 两工况的真实求解与只读回读：
+  α=10° 在单套 53,094 单元网格上 CL=1.078470、CD=0.012729（残差与力窗口达标 auto-stop）；
+  α=0° 力稳定（CL≈-4.8e-5、CD=0.0081127）但 continuity 残差平台约 1.8e-5，未达严格 1e-5。
+  仅单网格、无 GCI/网格无关性；未实现远场点涡修正与 Prt=0.9（Fluent 251 用模型默认）；CD 较 TMR SSTm
+  参考高约 0.3%/2.3%；未完成领域评审/验收，且内部计算不是外部验证证据，故只能 diagnostic_only
+  （仅诊断，不可作验证结论；不是 reviewed/verified，不是 validation 通过）。
+problem_ids: [naca0012-2d-re6m-rans-benchmark]
+approach_type: cfd_solver
+solver: "ANSYS Fluent 2025 R1（25.1.0；2D double precision，pressure-based steady RANS，SST k-ω，6 processes，mode=solver 无 GUI）"
+summary: >-
+  面向 TMR 2DN00 同类二维 NACA 0012 高 Re 附着流问题的 Fluent SST k-ω 稳态流程：
+  M=0.15、Re=6e6、T=300 K、修正尖尾缘几何、500c 圆形远场、53,094 单元（44 层 BL）单网格；
+  SIMPLE + 保守 URF 与二阶离散。α=0°/10° 两工况真实结果仅作内部诊断与 TMR 对照，不可宣称 validation。
+method_summary: >-
+  二维平面、可压缩压力基稳态 RANS，能量开启，理想气体 + Sutherland 黏度 + SST k-ω（transition none）。
+  几何取 TMR 修正尖尾缘 NACA 0012（c=1 m）绕流的 500c 圆形流体面；网格由 Fluent 2D Meshing（PRIME）在
+  SpaceClaim 原生流体面上生成，翼面 44 层边界层。先以 uniform farfield 标准初始化，然后 SIMPLE 稳态迭代；
+  α=0° 跑满 3500 步（达到上限；力稳定，continuity 平台）；α=10° 首段 3575 步触发 auto-stop，但逐迭代
+  最后 100 步力范围略超预设，故从保存 case+data 续算 182 步至累计 3757 步并达到
+  auto_stop_residuals_and_forces_stable。保存后以独立只读会话重开 case+data 复核模型/BC/参考值并复算 CL/CD。
+  先导失败路径：默认 Coupled + pseudo-transient 在 500c 远场/高长宽比 BL 网格上从均匀来流启动不稳定
+  （连续性残差升至 1e5 量级、CL 大幅摆动），已弃用；改 SIMPLE + 保守 URF 后稳定。本流程是稳态流程，
+  不涉及瞬态 flow-time/time_step 推进；不要用 dual_time_iterate 将其误当瞬态算例。
+mesh_and_geometry: >-
+  【几何】TMR 2DN00 修正 NACA 0012（NASA-TMR-NACA0012-2D-002）：原始公式延伸到 x=1.008930411365 的尖尾缘后
+  缩放 1/1.008930411365，使 EOF 在 c=1 闭合，最大厚度约 11.894%；内部用 SpaceClaim 原生面，单流体面
+  geometry/naca0012_2d_tmr_fluid.scdocx，外圆 R=500 m（500c），面积 785,398.08 m²（翼型面积 0.080767 m²），
+  翼面 320 段折线、命名选择 airfoil/farfield。SHA-256 2e13d6921c4a37c050aa2b10a101b0ca713af8101be65b1d3167dbf7ee73899b。
+  【网格】Fluent 2D Meshing 原生 .msh.h5，mesh/naca0012_2d_tmr_yplus1_v2.msh.h5，
+  SHA-256 a057917cd42999a862dcfcfd680e82e7b0ccb802f6b1cb1e502a6b44d67e2ba9：
+  53,094 cells（25,814 三角形 + 27,280 四边形）、93,651 faces、40,557 nodes、6 partitions；
+  fluid 单元区；airfoil 壁面 620 边、farfield 120 边 / pressure-far-field、interior:fluid。
+  翼面 44 层 BL（每层 620 四边形，共 27,280），首层设计厚度 4.0e-6 m、增长率 1.15、名义堆叠 12.47 mm。
+  质量：min Orthogonal Quality 0.0649668（cell 32962/32918 位于尾缘 x≈0.999938, y≈±9.79e-6 的 BL 角部格）；
+  max Skewness 0.910283（同尾缘格，2 个单元 >0.9）、max Aspect Ratio 1294.53（第一层 BL）、
+  max Squish 0.935033；0 个负/零体积单元；最小体积 1.489594e-10 m³。
+  注意：尾缘 BL 角部格是全网格最差质量所在；v2 由 boi_size=0.004 控制翼面 620 边（v1 仅 34,098 cells/338 边已弃用）。
+  仅此一套网格，未做网格无关性/GCI，也未使用 TMR 897×257 C 网格。
+model_and_turbulence: >-
+  稳态压力基 RANS，二维平面（two_dim_space=planar，绝对速度形式），可压缩理想气体，能量开启
+  （viscous_dissipation=False、pressure_work=False）。air：density=ideal-gas，MW=28.9652068 kg/kmol
+  （R≈287.05 J/(kg·K)），Cp=constant 1004.675 J/(kg·K)（γ=1.4），operating_pressure=0 Pa；
+  黏度 Sutherland（μ_ref=1.716e-5 Pa·s，T_ref=273.11 K，S=110.56 K → μ(300 K)=1.84618e-5 Pa·s）；
+  导热率 constant 0.025761258 W/(m·K)（=μ(300K)Cp/0.72，分子 Pr=0.72@300K）。
+  湍流：k-omega，k_omega_model=sst，transition_module=none，wall omega correlation（默认壁面处理），
+  曲率/角流修正关闭，production limiter 默认（clip 10）。入口湍流 Specification=Intensity and Viscosity Ratio：
+  turbulent_intensity=0.00052（0.052%）、turbulent_viscosity_ratio=0.009
+  → k=1.5(U·TI)²=1.10024e-3 m²/s²、ω=ρk/(μ·μt/μ)=1.40832e4 s^-1。
+  【未匹配 TMR 项】Prt：Fluent 2025 R1 k-ω SST 无 turbulent_prandtl_number 数值入口，使用模型内部默认（未回读），
+  未能设 TMR 的 Prt=0.9；热导率只能 constant 而非随 T Sutherland（Fluent 251 不允许该选项），仅保证 300 K 时 Pr=0.72；
+  未使用点涡远场修正（500c 原样）；翼面绝热用 Heat Flux=0 W/m²（Fluent 251 枚举无 Adiabatic）。上述偏差必须随结果披露。
+numerical_settings: >-
+  【参考/来流】T≈300 K，M=0.15 → U∞=52.0828426644 m/s，ρ∞=2.1268190426 kg/m³，
+  p∞(gauge，op=0)=183151.0219 Pa，μ∞=1.84617969e-5 Pa·s，q∞=2884.629 Pa，c=1 m → Re=6e6；
+  Fluent reference：area=1.0、depth=1.0、length=1.0、velocity=52.0828426644、density=2.1268190426、
+  viscosity=1.84617969e-5、temperature=300、pressure=183151.02、gamma=1.4。
+  【边界】farfield type=pressure-far-field：gauge 183151.0219 Pa、M=0.15、T=300 K，
+  flow_direction α=0°→[1,0]；α=10°→[0.984807753,0.173648178]；
+  airfoil=wall（stationary、no-slip、standard roughness height 0、Heat Flux=0）。
+  【离散/格式】gradient=least-squares cell-based；pressure=second-order；density/momentum/energy/k/omega=
+  second-order-upwind；压力-速度耦合 SIMPLE（segregated，非 pseudo-transient）；URF：pressure 0.3、momentum 0.6、
+  temperature/k/omega 0.7、density/body-force/turbulent-viscosity 1.0。
+  【初始化】standard（farfield 均匀来流）：p=183151.022 Pa、T=300 K、k=1.10024e-3、ω=1.40832e4、
+  u=U∞cosα、v=U∞sinα；未用 hybrid 或圆柱的 PISO/瞬态设置。
+  【收敛门控/预算】稳态迭代上限 3500 步（α=0° 达上限，非 auto-stop）；残差目标 1e-5；
+  α=10° 采用分块检查：残差窗口最大 ≤1e-5，且最后 100 步逐迭代 CL 范围 ≤1e-4、CD 范围 ≤5e-6，连续两块满足
+  auto_stop；首段 3575 步 chunk 级满足但逐迭代窗口略超，续算 182 步后满足（累计 3757 步）。
+  α=0°：末步 continuity 1.3544e-5、x/y-velocity ~5.1e-11/2.5e-11、energy 3.59e-12、k 2.02e-7、ω 3.49e-7；
+  最后 100 步 continuity 最大 2.6442e-5（>1e-5），主残差在 ~1000–3500 步平台 1.2e-5–2.7e-5（中位 ~1.8e-5）；
+  最后 100 步 CL 范围 1.792e-6、CD 范围 2.630e-7，质量/能量净不平衡相对量级 2.59e-10/8.37e-12。
+  α=10°：末步 continuity 1.268e-6、x/y-velocity 8.3e-11/4.7e-11、energy 4.87e-12、k 6.29e-7、ω 2.93e-7；
+  最后 100 步 continuity 最大 1.5431e-6、k 最大 7.52e-7、ω 3.09e-7；最后 100 步 CL 范围 9.077e-5、CD 范围 3.758e-6；
+  质量/能量净不平衡相对量级 2.50e-12/2.08e-10。
+postprocessing: >-
+  force report definitions：cd（category=drag，力方向=[cosα,sinα,0]）与 cl（category=lift，力方向=[−sinα,cosα,0]），
+  zones=[airfoil]；report file 每步写实测 CL/CD，另每 chunk 用 report_definitions.compute(["cd","cl"]) 独立读取；
+  保存 case.h5+data.h5 后独立会话重开并用同一 compute 复算（α=0° CL=-4.7958574e-5、CD=0.0081127045；
+  α=10° CL=1.078470016、CD=0.0127290496）。
+  y+ 与 Cp 取 Fluent 导出的 620 个 airfoil 表面节点：α=0° y+ min 0.086 / p05 0.268 / 中位 0.473 / 平均 0.470 /
+  p95 0.633 / max 0.661，>1 的节点 0/620；α=10° y+ min 0.074 / p05 0.189 / 中位 0.437 / 平均 0.456 /
+  p95 0.781 / max 1.464，>1 的节点 19/620（约 3%，全部在 x/c≤0.0188 前缘吸力峰附近，max 在 x/c≈0.0004）。
+  Cp（q∞=2884.629 Pa）：α=0° 范围 -0.412…0.998；α=10° 范围 -5.587…1.000，未做逐点 TMR 曲线验收。
+  收敛图 convergence.png、场图 field_*.png、contour_*.png 与后处理脚本见内部诊断工作目录（不随公开仓库分发）
+  （未产出 Cf 曲线：Fluent ASCII 导出不接受 skin-friction-coefficient 字段名）。
+  【TMR SSTm 对照，仅对照不是验收阈值】TMR SSTm（CFL3D/FUN3D/NTS，897×257 C 网格，来自 docs/计算设置_二维NACA0012.md）：
+  α=0° CL≈0、CD=0.00808–0.00809；α=10° CL=1.0765–1.0840（NTS 1.0765/CFL3D 1.0778/FUN3D 1.0840）、
+  CD=0.01236–0.01253。内部结果：α=0° CL=-4.79586e-5（|CL|<1e-3，视为≈0），CD=0.008112705（比上界高约 0.28%，
+  比均值高约 0.34%）；α=10° CL=1.078470（-0.16% vs 均值，在 TMR 三代码范围内），CD=0.012729050
+  （比上界 0.01253 高约 1.59%，比均值高约 2.28%）。CD 偏高不能单独归因于模型误差或网格误差。
+  【复现索引】报告 SST_SOLVE_REPORT.md（内部，不随公开仓库分发）
+  （SHA-256 fc3736395a85fb02279de412639bff38d63d4785fb1999347965cab1ffbaf812）；
+  最终 α=10°（run_sst_alpha10_cont1/）：case.h5 sha256 08298bb14345ccaf6dd42496e7d8969ca42f092b9a321f83486930a3b2c15574、
+  data.h5 sha256 fda075a5797a51d1be47011ccffbde309284d5542357cb379dec82cf5b98204f、
+  force_history.json sha256 39a97fb61b1bc5b97d408e78ab6e2a9616bb8d330e1c8cf64ddfc5e377f2699e、
+  run_summary.json sha256 a4ab54c1cbf74587e9dfc304009a51ed6a49b0f63a52f73c23ae77e1fb92c7ca、
+  verify_readback.json sha256 6926a33672066ad81eada37f4b5e5bd2df312583ed27848d1b4ac8bd972cf1d6；
+  α=0°（run_sst_alpha0/）：case.h5 sha256 31df280fb9afb6a92ad1a7db37c5ff1595e5dbb91b12917fa4b2a13b795f8dbd、
+  data.h5 sha256 a0cf56aff86db9d7c8bcc97f16ed16e0b94576562da659e5edd72e8cd10ab2bb、
+  force_history.json sha256 447a881bfa62945011ff22a4319d4eedb70aa496c1e339127bff066e5dd69fbc、
+  run_summary.json sha256 66144f047ba762467d707500253cb459819bad523cbc47e01f40eb13408f3adf；
+  脚本：run_naca_sst_2d.py (sha256 270a4f176562b0ac2725ff54697b75eb944b1070b03673d6c0e0dc660a963c9a)、
+  continue_naca_sst_2d.py (sha256 76e40292a3f0ff28a18efde32cbb9d249b0e56c225e3ac38ce2f9a368619db52)、
+  postprocess_naca_run.py、verify_saved_case.py；设置依据外链 docs/计算设置_二维NACA0012.md。
+validation_evidence:
+  - kind: reasoning
+    ref: "internal-run:naca0012_2d-sst-alpha0-alpha10"
+    note: >-
+      内部 Fluent 2025 R1 自算记录（不是外部证据、不是第三方验证、不构成 validation）：见内部诊断记录
+      SST_SOLVE_REPORT.md 与 run_sst_alpha0/、run_sst_alpha10_cont1/（均不随公开仓库分发）；
+      结果与 TMR 仅作对照，且单网格/无 GCI/无点涡修正/Prt 未匹配/α=0 residual 未达严格目标。仅支持
+      diagnostic_only 状态，不足以升级为 verified/reviewed。
+  - kind: literature_evidence
+    ref: NASA-TMR-NACA0012-2D-001
+    note: "TMR 2DN00 工况 M=0.15、Re=6e6、全湍流、入口湍流报告与 ~500c/点涡远场要求；仅外部工况依据，不是本库结果。"
+  - kind: literature_evidence
+    ref: NASA-TMR-NACA0012-2D-002
+    note: "TMR 修正尖尾缘 NACA 0012 几何定义（x=1.008930411365 延伸后缩放，最大厚度约 11.894%）；仅外部几何口径。"
+  - kind: literature_evidence
+    ref: NASA-TMR-NACA0012-2D-003
+    note: "TMR 推荐对比量（CL/CD/Cp/Cf，α=0/10/15）及近失速二维实验三维影响、无 Cf 实验数据的限制；不是本库验收阈值。"
+  - kind: literature_evidence
+    ref: NASA-TMR-NACA0012-2D-004
+    note: "TMR 收录的 Ladson 数字化数据：Re=6e6、M=0.15、带 transition tripping 的 80/120/180 grit；属 tripped 数据，不能等同全湍流自由转捩或本库结果。"
+limitations:
+  - "仅单套自建 PRIME 网格（53,094 cells，620 翼面边），未做三套网格/GCI/网格无关性；TMR 897×257 C 网格结果不同，CD 偏高约 2.3% 不能单独归因。"
+  - "未实现远场点涡修正（500c 圆远场原样使用）；TMR 在其 500c 网格上仍推荐点涡修正。"
+  - "Prt 未能设为 TMR 的 0.9：Fluent 2025 R1 k-ω SST 无可用数值入口，使用模型默认（未回读）；热导率 constant（Pr=0.72@300 K）而非 Sutherland，偏离 TMR 热物性设置。"
+  - "α=0° continuity 最终 1.3544e-5、最后 100 步最大 2.6442e-5（平台约 1.8e-5），未达严格 1e-5；仅力系数稳定，不能宣称全残差收敛。"
+  - "只做 α=0°/10° 稳态 SST；未做 α=15°、SA 对照、URANS/失速/转捩、三维、Cf 曲线、逐点 Cp/Cf 数字对照或网格 GCI。"
+  - "本结果仅是内部诊断/对照（diagnostic_only），不是 validation 通过或外部已核验证据；未完成独立领域评审。"
+  - "网格尾缘 BL 角部格质量最差（min OQ 0.06497、max skew 0.9103、2 个 >0.9），虽无负体积/检查通过，但局部质量限制需在网格敏感性中复查。"
+  - "内部 run 采用 pressure-far-field、翼面 Heat Flux=0 W/m² 表示绝热（Fluent 251 无 Adiabatic 枚举），两者均如实记录；热流表 airfoil≈−0。"
+  - "数据/脚本位于内部工作目录（不随公开仓库分发，不是公共归档，也未注册到 cases/catalog.yaml）；复现前须核验哈希与 Fluent 版本。"
+known_pitfalls:
+  - "把单网格 α=10° CL 落在 TMR SSTm 三代码范围内、CD 约高 2.3% 当作 validation 通过；TMR 参考不是验收阈值或真值。"
+  - "用默认 Coupled + pseudo-transient 直接在 500c 远场/高长宽比 BL 网格上冷启动：本算例实测不稳定（连续性残差升至 1e5 量级、CL/CD 摆动）；本流程改用 SIMPLE + 保守 URF 从均匀来流稳定启动。"
+  - "把 standard 初始化默认速度当来流：Fluent compute_defaults 默认速度可为 0，本流程显式写 u=U∞cosα、v=U∞sinα 并回读。"
+  - "把 3500 步上限或 2000–5000 步建议当成收敛证明；α=0° 达上限仍未达严格残差目标，必须看残差窗口、力窗口与质量/能量不平衡。"
+  - "只看 chunk 端点 CL/CD 就 auto-stop：α=10° 首段 3575 步 chunk 级达标但最后 100 步逐迭代 CD 范围略超，故续算 182 步后才收口。"
+  - "把 Prt 当已设 0.9 或把 Fluent 的 constant 热导率当作 Sutherland；实际为模型默认 Prt（未回读）+ constant k，均与 TMR 有偏差。"
+  - "把 Ladson tripped（grit）数字化实验当作全湍流自由转捩真值；也不要把 α=15° 稳态解在失速附近力振荡时硬平均当作 TMR 值。"
+  - "将为稳态 NACA 流程使用瞬态 dual_time_iterate/time_steps 或把 solve.iterate 的迭代数当作 flow-time/time-step；本问题为 steady RANS，无物理时间推进。"
+  - "把 NACA 0012 2D 高 Re 问题与三维有限翼 NACA 0012 Re_c=1000 DNS 基准混用；两者物理与网格完全不同。"
+  - "忽略 y+ 必须由求解后壁面剪切/密度/黏度节点检查（本流程 α=10° 前缘吸力峰 19/620 节点 y+>1）；不能用首层设计高度代替。"
+related_evidence:
+  - NASA-TMR-NACA0012-2D-001
+  - NASA-TMR-NACA0012-2D-002
+  - NASA-TMR-NACA0012-2D-003
+  - NASA-TMR-NACA0012-2D-004
+related_cases: []
+authors: ["PolarisRen"]
+source: >-
+  内部流程整理自内部诊断记录 SST_SOLVE_REPORT.md、run_sst_alpha0/、run_sst_alpha10_cont1/ 与 scripts/
+  （均不随公开仓库分发）；设置依据 docs/计算设置_二维NACA0012.md 与已核验证据
+  NASA-TMR-NACA0012-2D-001~004（knowledge/evidence/nasa-tmr-naca0012-2d.yaml）。不含私有数据或第三方受限材料。
+license: CC-BY-4.0
+license_note: "本配方卡内容采用 CC-BY-4.0；代码/脚本采用 GPL-3.0-or-later；外部 TMR 方法事实仅引用已核验 EV-ID 与短摘要，不复制第三方全文/图表；内部 run 为自算记录（非外部验证）。"
+reviewed_by: []
+reviewed_at: null
+created: '2026-12-26'
+updated: '2026-12-26'
+tags: [naca0012, 2d, airfoil, re6e6, mach-0.15, steady-rans, sst-k-omega, fluent, tmr, diagnostic, single-mesh]

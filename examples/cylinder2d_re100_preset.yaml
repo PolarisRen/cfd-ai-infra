@@ -1,0 +1,56 @@
+# 二维 Re=100 圆柱绕流：计算设置预设继承示例（与 examples/cylinder2d_re100.yaml 同一物理基线）
+#
+# 层叠：presets/common_numerics.yaml -> presets/incomp_laminar_transient.yaml -> 本算例覆盖
+#   - common_numerics: 空间二阶离散、残差目标 1e-5、结果/保存/报告基线
+#   - incomp_laminar_transient: pressure-based / laminar / transient、energy=false、
+#     PISO、unsteady-2nd-order、每步 20 次内迭代、600 时间步 × dt=0.05 s
+#   - 本文件只写算例专属项：路径、Re=100 物性、边界名、参考值、输出目录
+# 物理：D=1 m, U=1 m/s, rho=1 kg/m3, mu=0.01 Pa*s => Re = rho*U*D/mu = 100
+# 网格：沿用 examples/cylinder2d_re100.yaml 指向的已准备 2D case（只读输入；本文件不启动求解）。
+extends: ../presets/incomp_laminar_transient.yaml
+
+name: cylinder2d_re100_preset
+dimension: 2d
+mesh_mode: manual
+case_file: "../data/runs/route_2d/cylinder_re100/mesh_prepared/cylinder_re100_fine_named.cas.h5"
+geometry:
+  file: ""
+  units: m
+  reference_length: 1.0            # 圆柱直径 D=1 m（供网格/预检启发式；不影响已给 case）
+mesh:
+  engine: auto
+  method: auto
+fluid:
+  # Re=100 的介质/尺度；不同 Re 的算例在这里覆盖，不改场景模板
+  density: 1.0
+  viscosity: 0.01
+boundary:
+  boundaries:
+    inlet:
+      type: velocity-inlet
+      magnitude: 1.0
+      # 通用 3 分量写法；2D 求解器只暴露 2 个 flow_direction 分量，第三分量=0 时自动跳过
+      direction: [1.0, 0.0, 0.0]
+      initial_gauge_pressure: 0.0
+    outlet:
+      type: pressure-outlet
+      gauge_pressure: 0.0
+    cylinder:
+      type: wall
+      no_slip: true
+    top:
+      type: symmetry
+    bottom:
+      type: symmetry
+results:
+  forces: [cylinder]
+  # 力系数参考值：必须与入口速度/密度和圆柱直径一致（area=1、length=1 对应 2D 单位深度）
+  reference:
+    velocity: 1.0
+    density: 1.0
+    area: 1.0
+    length: 1.0
+    lift_axis: y
+    drag_axis: x
+# 新输出目录，避免覆盖 examples/cylinder2d_re100.yaml 的既有试算目录
+output_dir: "../data/runs/route_2d/cylinder_re100/workflow_preset_trial"

@@ -1,0 +1,84 @@
+# STAR-CCM+ 2306 内置球体外流案例（用户无需命令行/宏）
+# 在对话中说“用 STAR-CCM+ 跑内置球体算例”，助手会展示本计划并先请用户确认；
+# 确认后通过既有 CFDAutoPipe 运行工具执行，项目 run 与实时进度/结果自动登记。
+#
+# 说明：
+# - 这是 6,964-cell 粗网格的“工程路径 smoke”，不是验证级 CFD / 完整 P2 / SUBOFF。
+# - 求解器路由：顶层 solver: starccm（默认 fluent；也可用 backend 作为别名）。
+# - 网格/物理/几何为此内置模板固定的 STAR-CCM+ 设置；修改不支持的值会被 preflight 拒绝。
+name: starccm_sphere_sst
+solver: starccm
+dimension: 3d
+mesh_mode: manual
+
+geometry:
+  units: m
+  reference_length: 0.2
+  domain_type: with_farfield
+  parametric:
+    starccm_template: sphere_external
+    builtin: true
+
+mesh:
+  method: auto
+  engine: auto
+  level: coarse
+
+fluid:
+  model: pressure-based
+  viscosity_model: k-omega-sst
+  time: steady
+  density: 1.18415
+  viscosity: 1.85508e-5
+  temperature: 298.15
+  operating_pressure: 0.0
+  energy: false
+
+boundary:
+  boundaries:
+    inlet:
+      type: velocity-inlet
+      magnitude: 0.5
+      direction: [1.0, 0.0, 0.0]
+    outlet:
+      type: pressure-outlet
+      gauge_pressure: 0.0
+    sphere_wall:
+      type: wall
+    walls_ymin:
+      type: symmetry
+    walls_ymax:
+      type: symmetry
+    walls_zmin:
+      type: symmetry
+    walls_zmax:
+      type: symmetry
+
+solve:
+  max_iterations: 1000
+  monitors: [residuals, forces]
+  convergence:
+    chunk_iterations: 25
+    residual_target: 0.0001
+    force_rel_tol: 0.001
+    force_window_chunks: 4
+    max_wall_ms: 240000
+    solver_timeout_s: 300
+    realtime: true
+
+results:
+  forces: [sphere_wall]
+  reference:
+    velocity: 0.5
+    density: 1.18415
+    area: 0.031415926535897934
+    length: 0.2
+    lift_axis: y
+    drag_axis: x
+    moment_axis: z
+
+report:
+  auto: false
+  format: md
+
+output_dir: "../projects/starccm_sphere_3d"

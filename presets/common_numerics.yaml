@@ -1,0 +1,51 @@
+# presets/common_numerics.yaml —— 跨场景数值基线（与维度/时间模型/可压缩性/网格无关）
+#
+# 被场景模板 extends；算例可覆盖任意字段，写 null 可删除继承来的键。
+# 合并规则与来源记录见 presets/README.md 与 cfdautopipe/presets.py。
+#
+# 依据（只读文档/已核验知识/实际读回）：
+# - docs/计算设置_二维圆柱Re100.md §1、§4：pressure second-order；momentum
+#   second-order upwind；gradient least-squares-cell-based；residual 1e-5 目标。
+# - docs/计算设置_二维NACA0012.md §3.2：pressure second-order；动量/能量/湍流
+#   second-order upwind；gradient least-squares cell-based；残差 ~1e-5 或更低。
+# - Fluent 2025 R1 2D pressure-based (SST k-omega) 实际设置树读回：
+#   内部 Fluent 2025 R1 设置读回记录（不随公开仓库分发）的 pre_init.methods
+#     spatial_discretization.gradient_scheme = least-square-cell-based
+#     spatial_discretization.discretization_scheme.{pressure,mom} = second-order(-upwind)
+# - 这些点路径由 planner 的 apply_pyfluent_api 在 initialize/iterate 之前施加（见
+#   planner.default_plan）；本次改动未启动 Fluent，真实运行仍须在 live setup 读回里
+#   逐项确认（节点不存在/值不被允许时 apply_pyfluent_api 会 fail-closed）。
+#
+# 这里只放两个场景都成立的项：
+# - 不放 transient_time_step / transient_formulation / PISO / max_iter_per_time_step
+#   （仅瞬态，见 incomp_laminar_transient.yaml）；
+# - 不放 energy / 温度、k、omega、density 的离散与物性（仅可压 RANS，见 comp_rans_steady.yaml）；
+# - 不放 geometry/case_file/boundary/output_dir（算例专属）；
+# - 不放 solve.monitors 的报告名（新算例没有 CL/CD report definition；残差判据由
+#   solve.convergence.residuals 写入各方程，不依赖报告名）。
+# 适用边界：下面三条空间离散点路径是按 pressure-based（两套文档都是压力基）的 Fluent
+# 2025R1 设置树核验的；density-based 求解器的 methods 树不同（如 amg-c/nut 等键）。
+# 若算例改用 density-based，请先在自己的算例层用 null 删除这三条并按实机读回换成
+# 对应键；在没有读回验证前，本基线只声称覆盖 pressure-based 场景。
+solve:
+  # 0 = auto（进程数由环境决定）；不要把某台机器的并行数写进通用基线
+  parallel: 0
+  convergence:
+    # 残差收敛目标：set_monitors -> 各方程 absolute_criteria；convergence.py 也读它。
+    # 它是目标阈值，不是“已收敛”的证明；达不到时按诊断流程处理，不要事后放宽。
+    residuals: 1.0e-5
+  pyfluent_overrides:
+    # 二阶空间离散（梯度 + 压力 + 动量）：两个场景共用
+    "solution.methods.spatial_discretization.gradient_scheme": "least-square-cell-based"
+    "solution.methods.spatial_discretization.discretization_scheme.pressure": "second-order"
+    "solution.methods.spatial_discretization.discretization_scheme.mom": "second-order-upwind"
+results:
+  # 结果/保存基线：圆柱与 NACA 2D 基线都会保存压力、速度并归档 csv/png 与 h5 case
+  fields: [pressure, velocity]
+  export_formats: [csv, png]
+  # h5 -> planner.write_case 写 <name>.cas.h5（见 planner.default_plan 的 csfx 映射）
+  save_format: h5
+report:
+  # 交付基线：求解结束后自动产出 docx 报告；报告中的收敛/验证口径不因本预设改变
+  auto: true
+  format: docx

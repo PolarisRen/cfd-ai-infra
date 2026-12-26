@@ -25,6 +25,8 @@ The run completed to `t = 90 s`, but its continuity residual never fell below th
 | **Check the evidence and limits** | [Figure provenance, statistics and SHA-256 values](docs/images/README.md) — including why this single-mesh run is not validation-grade. |
 | **See the read-only UI** | [Public workbench UI animation](docs/images/workbench_public_ui_qa.gif) — hover help with typeset formulas, limitations and a dark theme (browser QA sample data, not solver results). See also the [tutorials index](docs/tutorials/README.md) and the [public UI README](integrations/dsh/cfd-workbench-public/README.en.md) for the independent Chinese/English switch and read-only display boundaries. |
 | **Update or plan STAR-CCM+** | [Safe updating guide](docs/UPDATING.en.md) ([简体中文](docs/UPDATING.md)) and the [STAR-CCM+ 2306 offline adapter plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) ([简体中文](docs/STARCCM_2306_ADAPTER_PLAN.md)). |
+| **Try the built-in STAR-CCM+ sphere case** | [Sphere config example](examples/starccm_sphere_3d.yaml) (`solver: starccm`, fixed 6,964-cell coarse mesh, engineering-path smoke only, not validation-grade; requires explicit user approval and a local licence). |
+| **Read V&V methodology and read-only inspection** | [CFD V&V methodology references](docs/CFD_VV_METHODOLOGY.md) and the [read-only case inspection MVP](docs/只读案例信息读回_MVP.md) (Chinese). |
 
 > **Sharing the demo?** The figures and GIFs are CC-BY-4.0 (*CFDAutoPipe contributors, maintainer: PolarisRen*); keep the limits with them. The [promotion kit](docs/PROMOTION.en.md) ([简体中文](docs/PROMOTION.md)) has asset links, short/long post drafts and safe wording.
 
@@ -58,6 +60,37 @@ direction, execution/approval/evidence chain and extension rules.
 
 - **Deterministic execution helpers** for configuration validation, planning,
   mesh/solver adapters, run snapshots, structured results and report export.
+- **Calculation-settings presets** (`cfdautopipe/presets.py`, `presets/`,
+  `examples/cylinder2d_re100_preset.yaml`): YAML-level `extends` resolves a
+  recursive "base numerics -> scenario template -> case override" chain, with
+  `null` deletion, strict field checks, per-leaf source tracking, deterministic
+  resolved config/hash and `load_preset_sim`/`resolve_preset_file`/
+  `write_resolved_config` helpers. Ships `common_numerics`,
+  `incomp_laminar_transient` and `comp_rans_steady`.
+- **Managed run lifecycle** (`cfdautopipe/run_lifecycle.py`): custom scripts and
+  PyFluent runners can reuse the project run directory, `run.json`/result
+  records, automatic registry entry, job-progress store (stages, heartbeat,
+  residual/force samples and bounded log tail) and read-only workbench views;
+  `wrap_runner` wraps existing runners and `run_approval` consent stays a
+  caller responsibility before launch.
+- **Transient iteration guard** (`cfdautopipe/transient_guard.py` and
+  `tools.iterate`): a transient time advance must call
+  `dual_time_iterate(N, n)` via `time_steps=N`; mistaking `iterate(n)` for
+  physical time advancement fails in preflight with a clear error, while an
+  explicit `intent="inner_only"` is audited with a warning. Steady calls keep
+  `iterate(n)`. Provides clock readback/recording and guard snapshots.
+- **Read-only case inspection** (`cfdautopipe/case_inspect.py`, CLI
+  `inspect-case`): reads Fluent `.cas.h5/.msh.h5/.dat.h5`, STAR-CCM+ `.sim`,
+  project run directories, STL/STEP/SpaceClaim `.scdocx` and Gmsh ASCII v2
+  `.msh` into unified `cfdautopipe.case_inspection.v1` JSON (`null` plus reason
+  in `missing_fields`), hashes before/after, and never saves, initializes or
+  iterates. `--app` is an explicit opt-in for live read-only reopening; static
+  mode needs no licence. See
+  [docs/只读案例信息读回_MVP.md](docs/只读案例信息读回_MVP.md) (Chinese).
+- **Offline mesh-size budgeting** (`cfdautopipe/mesh_budget.py`): order-of-magnitude
+  cell/memory/runtime estimates from Reynolds/physical/geometry/ boundary-layer
+  inputs, with assumptions, missing inputs and limits reported; never launches
+  a mesher or solver.
 - **Safe batch planning/execution** (`cfdautopipe/batch_run.py`): immutable
   batch records with SHA-256 bindings for plans/YAML/meshes/inputs, explicit
   approval checks, strictly sequential execution, resumable state and budget
@@ -79,6 +112,13 @@ direction, execution/approval/evidence chain and extension rules.
   the optional DSH workbench UI adapter under `integrations/dsh/cfd-workbench-public/`
   (hover help, formula explanations, run progress, knowledge/preflight and
   field-watch visualisation).
+- **Public read-only workbench UI refresh**: every read-only tab adds a
+  plain-language newcomer overview ("What is this page for / What can I do now /
+  Where to look first / Which results are not directly usable"), while
+  technical details and FAQs are collapsed by default with native `<details>`;
+  key notices and limits stay visible. The focus area marks unconfigured
+  metrics as system placeholders rather than a user choice. The public variant
+  still contains no internal ARL views or data.
 - **Offline engineering helpers**, including boundary-layer first-cell height
   estimation, capability discovery, workflow guidance and field-watch helpers.
 - **MCP integration points** so an external assistant can call read-only tools
@@ -88,6 +128,17 @@ direction, execution/approval/evidence chain and extension rules.
   forms and an offline validator. Seed cards are drafts/proposals; read each
   card's status and notes. The example geometry STL binaries are not shipped;
   their procedural-generation problem and recipe cards are included.
+- **Current knowledge seeds**: **8 problem cards / 10 recipe cards** (all
+  `draft` / `proposed` / `diagnostic_only`; 0 `reviewed`, 0 `verified`) with
+  **44 verified evidence IDs**. New cards cover a 2D NACA 0012 high-Re RANS
+  benchmark and diagnostic workflow, plus 3D thin-span cylinder mesh quality
+  and a Poly-Hexcore watertight workflow (internal mesh trials only, not
+  validation-grade).
+- **CFD analysis assistant Skill** ([integrations/cfd-skill/SKILL.md](integrations/cfd-skill/SKILL.md)):
+  asks clarifying plain-language questions first, explains limits, requires the
+  **user to choose the focus metrics** (the assistant must not select or write
+  them without confirmation), requires explicit user confirmation before heavy
+  work, and documents the STAR-CCM+ built-in sphere user entry and its limits.
 - **Document normalization and templates** (`cfdautopipe/case_documents.py`,
   `templates/documents/`) for read-only classification, safe naming, metadata
   extraction and manifest validation. No Office/browser/solver is started.
@@ -99,13 +150,25 @@ direction, execution/approval/evidence chain and extension rules.
   `scripts/update_cfdautopipe.py`): checks published versions and updates a
   clean clone only after explicit confirmation; see
   [docs/UPDATING.en.md](docs/UPDATING.en.md).
-- **STAR-CCM+ 2306 offline adapter** (`cfdautopipe/starccm_adapter.py`,
-  `starccm_macro.py`, `starccm_output.py`, `starccm-probe`): read-only
-  detection, dry-run plan and explicit fake backend; the P2 offline pieces add
-  a Java-macro preview-only generator and an offline log parser. Real
-  STAR-CCM+ 2306 execution, Java compilation/API validation and `.sim` parsing
-  are not implemented yet. See
+- **STAR-CCM+ 2306 adapter and built-in sphere entry**: the offline adapter
+  (`cfdautopipe/starccm_adapter.py`, `starccm_macro.py`, `starccm_output.py`,
+  `starccm-probe`) provides read-only detection, dry-run plans and an explicit
+  fake backend; P2 offline pieces add a Java-macro preview-only generator and an
+  offline log parser. The new **built-in external-sphere user entry**
+  (`cfdautopipe/starccm_sphere.py`, `examples/starccm_sphere_3d.yaml`,
+  `cfdautopipe/starccm_assets/`, `solver: starccm`) provides a fixed
+  1.5 x 0.8 x 0.8 m duct minus an r = 0.1 m sphere, 3D steady SST k-omega,
+  6,964-cell coarse-mesh workflow: before approval it returns
+  `approval_required` plus plan/preflight and starts nothing; after explicit
+  user approval it records the run via `run_lifecycle`, streams live progress
+  and reads back `.sim` reports plus residual/force history. It is a fixed
+  template **engineering-path smoke/experience, not validation-grade CFD**, and
+  does not support arbitrary geometry/SUBOFF/PMM. See
   [docs/STARCCM_2306_ADAPTER_PLAN.en.md](docs/STARCCM_2306_ADAPTER_PLAN.en.md).
+  Using a real STAR-CCM+ installation additionally requires a local install
+  with `CFDAUTOPIPE_STARCCM_HOME` (or `STARCCM_HOME`) and the licence
+  environment configured; no machine-specific path is baked into this
+  repository.
 - **Optional saturation statistics in reports** (`cfdautopipe/report_saturation.py`):
   transcribes existing transient saturation statistics/evidence into reports,
   leaves missing values as `NOT_RUN`, and does not recompute statistics or
@@ -114,16 +177,26 @@ direction, execution/approval/evidence chain and extension rules.
 - **Offline tests and small examples** that do not require a running Fluent
   session.
 
-## Status (2026-12-23)
+## Status (2026-12-26)
 
-This public v1.5.0 tree passes the offline regression suite: **165 passed,
+This public **v1.6.0** tree passes the offline regression suite: **174 passed,
 1 explicit skip (real-solver layer not selected), 0 failed, 0 timed out**
-(2026-12-23 16:20, 68.2 s, 166 collected). The isolated public UI tests with
-headless Edge pass **69 checks, 0 failures**, capture 5 screenshots and pass
-6/6 UI test methods. No real Fluent/Ansys solver is started by the tests or by
-the planning/approval/runtime-estimate helpers. See [docs/UPDATING.en.md](docs/UPDATING.en.md) for the safe
-update flow and the [STAR-CCM+ 2306 offline plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md)
-for the current adapter scope.
+(2026-12-26 16:26, 80.8 s, 175 collected; recorded in `output/test_run.json`,
+ignored by Git). The isolated headless-Edge public UI scenario passes
+**73 checks, 0 failures** with 5 screenshots and 6/6 UI test methods when a
+local React runtime is supplied; without the browser runtime or optional
+dependencies the affected browser/optional tests are explicitly skipped while
+static and Node-semantics tests still run. No real Fluent/Ansys solver is
+started by the tests or by planning/approval/runtime-estimate helpers; the
+STAR-CCM+ entry tests use a temporary placeholder launcher/licence environment
+and never start a real solver.
+
+See [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md) for public V&V
+methodology reading notes (DOIs/links only, no PDF originals, not a claim that
+CFDAutoPipe itself is validated), [docs/UPDATING.en.md](docs/UPDATING.en.md) for
+the safe update flow and the
+[STAR-CCM+ 2306 offline plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) for adapter
+scope.
 
 ## Important boundaries
 
@@ -300,8 +373,11 @@ matrix, real-Fluent release smoke checklist and CI layers.
 | Path | Purpose |
 |---|---|
 | `cfdautopipe/` | Core library, adapters, validation, snapshots, reporting, document helpers and MCP surface |
+| `presets/` | Reusable calculation-settings presets (`common_numerics` / `incomp_laminar_transient` / `comp_rans_steady`) |
+| `cfdautopipe/starccm_assets/` | Small STL and fixed Java macros required by the built-in STAR-CCM+ sphere template |
 | `webui/` | Read-only workbench UI and API |
 | `integrations/dsh/cfd-workbench-public/` | Public read-only workbench UI plugin variant |
+| `integrations/cfd-skill/` | CFD analysis assistant Skill (user-selected focus metrics, explicit confirmation before heavy work) |
 | `examples/` | Small example configurations (example STL geometry binaries are not shipped) |
 | `cases/`, `templates/` | Generic case index/schema and project, problem, recipe and document templates |
 | `knowledge/problems/`, `knowledge/recipes/` | Community problem and recipe cards with schemas and catalogs |
