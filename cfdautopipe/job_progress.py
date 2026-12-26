@@ -1256,6 +1256,106 @@ def _clean_slice_bounds(raw: Any) -> Optional[Dict[str, List[float]]]:
     return out or None
 
 
+_SLICE_REL_FILE_RE = re.compile(
+    r"^(?:field_slices/)?[A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.(?:png|json)$")
+
+
+def _clean_slice_rel_file(value: Any) -> Optional[str]:
+    if not isinstance(value, str) or len(value) > 200:
+        return None
+    if value.startswith("/") or "\\" in value or ".." in value:
+        return None
+    if not _SLICE_REL_FILE_RE.match(value):
+        return None
+    return value
+
+
+def _clean_slice_provenance(raw: Any) -> Optional[Dict[str, Any]]:
+    """Whitelist/bound audit provenance attached to a field-slices summary.
+
+    Only relative artifact names, SHA-256 digests, counts and fixed labels are
+    kept: never absolute host paths or raw exception/root strings.
+    """
+    if not isinstance(raw, Mapping):
+        return None
+    out: Dict[str, Any] = {}
+    for key, max_len in (("kind", 80), ("source", 80), ("source_stage", 60),
+                         ("sampling_mode", 80), ("generated_at", 40),
+                         ("library", 120), ("manifest", 200), ("notes", 300),
+                         ("derivation", 600)):
+        val = raw.get(key)
+        if isinstance(val, str) and val.strip():
+            out[key] = sanitize_text(val, max_len=max_len)
+    for key in ("realtime", "live_step"):
+        if isinstance(raw.get(key), bool):
+            out[key] = raw[key]
+    for key in ("row_count", "cross_check_rows", "grid_cells"):
+        iv = _opt_int(raw.get(key))
+        if iv is not None and 0 <= iv <= 100000000:
+            out[key] = iv
+    for key in ("cross_check_max_abs_diff", "grid_fill", "grid_fill_min"):
+        fv = _finite(raw.get(key))
+        if fv is not None and fv >= 0.0:
+            out[key] = fv
+    manifest = _clean_slice_rel_file(raw.get("manifest"))
+    if manifest and manifest.endswith(".json"):
+        out["manifest"] = manifest
+    else:
+        out.pop("manifest", None)
+    csv_in = raw.get("source_csv")
+    if isinstance(csv_in, (list, tuple)):
+        csv_out: List[Dict[str, Any]] = []
+        for ent in list(csv_in)[:8]:
+            if not isinstance(ent, Mapping):
+                continue
+            e: Dict[str, Any] = {}
+            for key, max_len in (("name", 160), ("path", 160), ("role", 160)):
+                val = ent.get(key)
+                if isinstance(val, str) and val.strip() and "\\" not in val \
+                        and ".." not in val and not val.startswith("/"):
+                    e[key] = sanitize_text(val, max_len=max_len)
+            sha = ent.get("sha256")
+            if isinstance(sha, str) and re.fullmatch(r"[A-Fa-f0-9]{64}", sha):
+                e["sha256"] = sha
+            rows = _opt_int(ent.get("rows"))
+            if rows is not None and 0 <= rows <= 100000000:
+                e["rows"] = rows
+            nb = _opt_int(ent.get("bytes"))
+            if nb is not None and 0 <= nb <= 512 * 1024 * 1024:
+                e["bytes"] = nb
+            if e.get("name") and e.get("sha256"):
+                csv_out.append(e)
+        if csv_out:
+            out["source_csv"] = csv_out
+    outs_in = raw.get("outputs")
+    if isinstance(outs_in, (list, tuple)):
+        outs_out: List[Dict[str, Any]] = []
+        for ent in list(outs_in)[:16]:
+            if not isinstance(ent, Mapping):
+                continue
+            e: Dict[str, Any] = {}
+            kind = ent.get("kind")
+            if isinstance(kind, str) and kind.strip():
+                e["kind"] = sanitize_text(kind, max_len=40)
+            can = ent.get("variable")
+            if isinstance(can, str) and can.strip():
+                e["variable"] = sanitize_text(can, max_len=80)
+            rel = _clean_slice_rel_file(ent.get("file"))
+            if rel:
+                e["file"] = rel
+            sha = ent.get("sha256")
+            if isinstance(sha, str) and re.fullmatch(r"[A-Fa-f0-9]{64}", sha):
+                e["sha256"] = sha
+            nb = _opt_int(ent.get("bytes"))
+            if nb is not None and 0 <= nb <= 128 * 1024 * 1024:
+                e["bytes"] = nb
+            if e.get("file") and e.get("sha256"):
+                outs_out.append(e)
+        if outs_out:
+            out["outputs"] = outs_out
+    return out or None
+
+
 def _clean_slice_summary(raw: Any) -> Dict[str, Any]:
     """Whitelist/bound one field-slices summary (metadata + stats + PNG refs only).
 
@@ -1269,13 +1369,15 @@ def _clean_slice_summary(raw: Any) -> Dict[str, Any]:
     status = str(raw.get("status") or "")
     if status in _SLICE_STATUSES:
         out["status"] = status
-    for key in ("available", "enabled", "supported"):
+    for key in ("available", "enabled", "supported", "realtime", "live_step"):
         if isinstance(raw.get(key), bool):
             out[key] = raw[key]
     for key, max_len in (("schema", 80), ("dimension", 8), ("policy", 60),
                          ("driver", 40),
                          ("center_source", 40), ("surface_unit", 20),
                          ("sampled_at", 40), ("sampling_source", 120),
+                         ("generated_at", 40), ("source", 80), ("source_stage", 60),
+                         ("sampling_mode", 80),
                          ("reason", 240), ("config_error", 240)):
         if isinstance(raw.get(key), str) and raw[key].strip():
             out[key] = sanitize_text(raw[key], max_len=max_len)
@@ -1317,8 +1419,9 @@ def _clean_slice_summary(raw: Any) -> Dict[str, Any]:
     if isinstance(art, Mapping):
         aout: Dict[str, Any] = {}
         fn = art.get("file")
-        if isinstance(fn, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,159}\.json", fn):
-            aout["file"] = fn
+        rel_fn = _clean_slice_rel_file(fn)
+        if rel_fn and rel_fn.endswith(".json"):
+            aout["file"] = rel_fn
         sha = art.get("sha256")
         if isinstance(sha, str) and re.fullmatch(r"[A-Fa-f0-9]{64}", sha):
             aout["sha256"] = sha
@@ -1327,6 +1430,9 @@ def _clean_slice_summary(raw: Any) -> Dict[str, Any]:
             aout["bytes"] = nb
         if aout:
             out["artifact"] = aout
+    prov = _clean_slice_provenance(raw.get("provenance"))
+    if prov:
+        out["provenance"] = prov
     slices_in = raw.get("slices")
     if isinstance(slices_in, (list, tuple)):
         slices: List[Dict[str, Any]] = []
@@ -1442,6 +1548,8 @@ def _clean_slice_summary(raw: Any) -> Dict[str, Any]:
             errs.append(ent)
         if errs:
             out["errors"] = errs
+        elif isinstance(raw.get("errors"), (list, tuple)):
+            out["errors"] = []
     # A summary without any ok/partial slice carrying an available variable can
     # only be an explicit unavailable/disabled marker; never promote it.
     if out.get("status") in ("sampled", "partial"):
@@ -2131,6 +2239,17 @@ def project_job_detail(meta: Mapping[str, Any], events_result: Mapping[str, Any]
         ev_type = str(ev.get("type") or "")
         ts = touch(ev)
         if terminal:
+            # Additive post-terminal field-slice backfill event: an audit-safe
+            # append-only update that never changes status/outcome/finished_at
+            # or any earlier event; it only replaces the latest slice metric.
+            if ev_type == "field_slices":
+                cleaned_slices = _clean_slice_summary(ev.get("field_slices"))
+                if cleaned_slices and (
+                        cleaned_slices.get("slices")
+                        or cleaned_slices.get("status")
+                        in ("unavailable", "disabled", "not_sampled")):
+                    field_slices_latest = cleaned_slices
+                    field_slices_updated = ts
             continue
 
         def _ev_stage() -> Optional[Dict[str, Any]]:

@@ -82,5 +82,6 @@
 | `results.save_format` | 保存格式（引擎侧） | 不入解（IO） | applied |
 | `results.pressure_plane` | 平面压力 CSV 导出 | 不入解（后处理） | applied |
 | `results.force_zone_ids` | 力 UDF 作用壁面 | 不入解（后处理） | applied |
+| `results.field_slices` | 运行终态默认速度幅值/压力场切片（2D=1 个 XY 面，3D=3 个正交中面；只读场采样，JSON/PNG 写入文件） | 不入解（后处理） | applied |
 | `report.auto` | 分支判断：分支决定是否产出报告 | 不入解（改变产出物）（改变产出物；有施加点，非 gate —— 裁定(b)） | applied |
 | `report.format` | 报告格式（报告层） | 不入解 | applied |

@@ -18,8 +18,14 @@ Refresh the workbench page, reopen a new session or have the host reload the plu
 
 ### Run progress
 - Job list and details (`/api/jobs`, `/api/jobs/<id>`) show, read-only, status, stage, heartbeat, progress, focus metrics, residual/force history, live flow-field probes, default velocity/pressure field slices and final availability.
+- Default page size is 50; layout follows the real workbench container width (`ResizeObserver`): <1500px switches detail to one column, and <1280px collapses the right help rail into a top-bar "Help / ?" drawer button so a non-maximized real host no longer squeezes charts. Entering a detail scrolls to top; returning to the task list restores its scroll position. Top-bar "Refresh everything" refreshes global status, the job list and the current detail.
+- `order=updated` sorts by update time descending, breaking same-second ties by `finished_at` descending (exact ties keep previous order); Chinese goals are preferred with a "Show original" disclosure; empty/error states use friendly copy without exposing internal codes.
+- STAR-CCM+ residual keys `k` and `epsilon` have separate curves/legends (never merged into `other`) with new bilingual labels and styles.
 - Only genuinely reported data points are shown: if not reported, display "not reported/waiting"; never interpolate, draw placeholder curves, or invent 0 or ETA.
 - Green is reserved only for strictly converged results with no warnings and complete evidence; unconverged, warned, diagnostic-only and rebuilt old jobs keep honest notes and cannot be treated as quantitative conclusions or validation passed.
+
+### Compact first screen (v1.7.1)
+- The newcomer overview is collapsed into a single summary row by default and the start/guide bar is compact, so existing Bull/RAE task cards are visible on the first screen; technical details and limits remain expandable.
 
 ### Validation archive
 - Keeps the "Validation archive" read-only tab and generic entry, explaining result availability, limitations and how to check evidence.
@@ -38,7 +44,7 @@ Refresh the workbench page, reopen a new session or have the host reload the plu
 - The public edition does not show history-library summaries/record totals, raw log tails, technical operation details or raw error excerpts; artifact status and metrics map only generic fields, and non-public judgement fields such as acceptance/disposition are not shown.
 
 ### Hover help, Alt (left or right) locking and formulas
-- A fixed help panel on the right on desktop; on narrow screens it moves below the content and can be collapsed; triggered by mouse hover and keyboard focus.
+- A fixed/sticky help panel on the right for container widths ≥1280px. Below 1280px the rail collapses into a top-bar "Help / ?" button that opens a scrollable drawer with backdrop and Escape/close controls instead of squeezing the main content. Hover and keyboard focus trigger help; Tab switching and Alt (left or right) locking remain.
 - Hold Alt (left or right; labelled AltGr on some keyboards) to lock the current entry; while locked, the help area can be scrolled and formulas read; releasing Alt or window blur unlocks automatically. Only Alt (left or right)/AltGraph is intercepted, without affecting normal input.
 - Contains 34 bilingual concept entries (including Reynolds number, drag/lift coefficient, residuals, convergence criteria, added mass, default field slices, etc.); formulas are typeset by a local lightweight LaTeX subset renderer, with no external resources and no raw HTML injection; parse failures fall back to the original text with a note.
 
@@ -52,8 +58,8 @@ Refresh the workbench page, reopen a new session or have the host reload the plu
 - Images load only when backend `field_slices.available` is true, the plane status is ok/partial, the variable is available and `png.url` passes the `/api/jobs/<job_id>/field_slices/<file>.png` controlled-path check. `not_sampled/disabled/unavailable`, missing data or load failures show an explicit reason; no placeholder image is shown, arbitrary file paths are never assembled and external URLs or `innerHTML` are not used. STAR-CCM+ and other drivers without slice sampling explicitly say it is not connected.
 
 ### Focus metric confirmation (the only write)
-- When no focus metrics are configured, cards and details explicitly say "system placeholder metrics (not confirmed by user)", not a project goal or user choice. Clicking "Choose focus metrics" opens a lightweight panel; choose 1-4 metrics from `GET /api/job_focus/options` without any default preselection and confirm via `POST /api/job_focus` with `{job_id, metrics, note?}` only when clicking "Confirm focus metrics".
-- On success it shows "Focus metrics saved; refreshing the current job" and refreshes to the confirmed order or an honest missing reason. Cancel, option-load failure or POST failure keep the placeholder and show the error; no fake success. The panel supports keyboard focus, Escape close, native checkbox/textarea/button and `role=region`/`aria-live`/`role=alert`.
+- When no focus metrics are configured, cards and details explicitly say "system placeholder metrics (not confirmed by user)", not a project goal or user choice. Clicking "Choose focus metrics" opens a full-width panel; choose 1-4 metrics from `GET /api/job_focus/options` without any default preselection. Options show friendly names, units and descriptions rather than raw metric ids; the panel has no inner mini-scroll box and keeps a sticky confirmation bar. An optional note may be entered; `POST /api/job_focus` with `{job_id, metrics, note?}` is sent only when clicking "Confirm focus metrics".
+- On success it shows "Focus metrics saved; refreshing the current job" and refreshes to the confirmed order or an honest missing reason. Cancel, Escape, option-load failure or POST failure write nothing and keep the placeholder with an error; no fake success. The panel supports keyboard focus, native checkbox/textarea/button and `role=region`/`aria-live`/`role=alert`.
 - `GET /api/job_focus/options` is read-only over the registry (including `reattachment_length_ratio` (RL/h), `lift_to_drag` (L/D), `max_mach`, `shock_position_xc`, `continuity`, `CD`, `CL` and others); `POST /api/job_focus` is accepted only on `127.0.0.1`, with `application/json`, exactly one existing `job_id|study_id`, 1-4 unique registered ids (no unknown fields, overlong notes or invalid JSON), and atomically updates the existing local `job_focus.json`. Cross-origin browser requests or disallowed `Origin` values (including `null`) are refused; all other POSTs (run, approval, cancel, other writes, `/api/job_focus/confirm`, etc.) remain 404.
 
 ### Appearance and accessibility

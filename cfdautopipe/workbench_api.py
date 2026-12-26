@@ -2353,6 +2353,19 @@ def preflight(yaml_path: Any) -> Dict[str, Any]:
                 "warnings": [], "path": rp.relative_to(ROOT.resolve()).as_posix()}
 
 
+def _job_sort_timestamp(value: Any) -> float:
+    """Return a comparable POSIX timestamp for stable secondary job ordering."""
+    if not isinstance(value, str) or not value.strip():
+        return 0.0
+    try:
+        text = value.strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        return datetime.fromisoformat(text).timestamp()
+    except (TypeError, ValueError, OverflowError, OSError):
+        return 0.0
+
+
 def jobs_list(*, status: Any = "active", route: Any = None, limit: Any = 50,
               cursor: Any = None, order: Any = None,
               now: Any = None, stale_after_s: Any = None) -> Dict[str, Any]:
@@ -2374,6 +2387,16 @@ def jobs_list(*, status: Any = "active", route: Any = None, limit: Any = 50,
     # Additive solver classification for every returned job (legacy payloads
     # without the field are inferred from owner_label/study_id/case).
     try:
+        if (isinstance(result, dict) and result.get("ok") is True
+                and isinstance(result.get("jobs"), list)
+                and (order is None or str(order).strip().lower() == "updated")):
+            # Backfill can refresh updated_at for several historical runs to the
+            # same second; keep the primary recent-updated order and break ties
+            # by later finished_at, preserving original order for exact ties.
+            result["jobs"].sort(key=lambda j: (
+                -_job_sort_timestamp(j.get("updated_at")) if isinstance(j, dict) else 0.0,
+                -_job_sort_timestamp(j.get("finished_at")) if isinstance(j, dict) else 0.0,
+            ))
         if (isinstance(result, dict) and result.get("ok") is True
                 and isinstance(result.get("jobs"), list)):
             from cfdautopipe.job_progress import infer_job_solver, build_job_title_parts, job_display_title

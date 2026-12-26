@@ -215,8 +215,8 @@ _SPECS: Sequence[Dict[str, Any]] = (
         "source_field": "CL/CD（终态 result/snapshot 的 CL、CD；活动任务用真实事件 CL、CD）",
         "availability_zh": "终态优先由最终 artifact 的真实 CL/CD 计算；活动任务可用真实事件 CL、CD 计算；CD 为 0 或缺失时不可用",
         "availability_en": "At terminal state computed from real CL/CD in the final artifact, if present; active jobs may use real event CL/CD; unavailable when CD is zero or missing",
-        "note_zh": "由同一来源层级的真实 CL、CD 相除得到；CD 为 0 时不计算，绝不用 0 或无穷大填充。",
-        "note_en": "Real CL divided by real CD from the same source tier; never computed when CD is zero and never filled with zero or infinity.",
+        "note_zh": "按气动惯例，L/D = C_L/C_D，为量纲一的风轴升阻比；C_L、C_D 取同一来源层级/同一参考量的真实风轴系数，不用机体轴总力 X 冒充阻力；CD 为 0 或缺失时不计算，绝不用 0 或无穷大填充。",
+        "note_en": "By the standard aerodynamic convention L/D = C_L/C_D is the dimensionless wind-axis lift-to-drag ratio; C_L and C_D come from the same source tier/reference quantities and body-axis Fx is never used as drag; never computed when CD is zero or missing, and never filled with zero or infinity.",
     },
     {
         "id": "reattachment_length_ratio", "label_zh": "再附着长度 RL/h", "label_en": "Reattachment length RL/h",
@@ -224,8 +224,8 @@ _SPECS: Sequence[Dict[str, Any]] = (
         "source_field": "result.rl_from_tauw_probes[-1]",
         "availability_zh": "仅终态：Bull BFS 真实壁面剪切应力（tau_w）QoI 探针给出的 RL/h 序列最后一个数值；历史运行没有该字段时不可用",
         "availability_en": "Final result only: last value of the real wall shear stress (tau_w) QoI probe series for Bull BFS RL/h; unavailable when an older run lacks the field",
-        "note_zh": "再附着长度除以台阶高度 h；取真实探针序列最新值，不插值、不编造；qoi_stable 等结果元数据不改变取值来源。",
-        "note_en": "Reattachment length normalized by step height h; takes the latest real probe value without interpolation or invention; result metadata such as qoi_stable does not change the value source.",
+        "note_zh": "再附着长度 RL 除以台阶高度 h（量纲一）；本指标取 run 后处理得到的真实壁面剪切应力 τ_w 探针终值，其定义为下壁面流向剪切由负转正的线性插值零点。Bull (2013) §4.6.2.1 原文以距底壁 0.01h 处流向速度由负转正定义 RL，并以 Table 4.3 对照 Kim et al. (1987) 的 7.0±1；两种定义不可混称（本项目同算例 τ_w 法 6.2989、0.01h 速度法 6.1404）。仅单网格且未严格收敛时，只作对照/趋势，不作验证级结论。",
+        "note_en": "Reattachment length RL normalized by step height h (dimensionless). The value is the final real wall-shear-stress (tau_w) probe from run postprocessing, defined by the linear zero crossing where bottom-wall streamwise shear changes from negative to positive. Bull (2013) §4.6.2.1 measured RL on a line 0.01 above the bottom wall by the backward-to-forward streamwise velocity sign change, and compared with Kim et al. (1987) 7.0±1 in Table 4.3. The two definitions must not be conflated (same-run values here: tau_w 6.2989 vs 0.01h velocity 6.1404). With one grid and strict convergence unmet, treat only as a comparison/trend, not validation-level evidence.",
     },
     {
         "id": "max_mach", "label_zh": "最大 Mach", "label_en": "Maximum Mach",
@@ -233,8 +233,8 @@ _SPECS: Sequence[Dict[str, Any]] = (
         "source_field": "focus_metrics.json:max_mach / result.max_mach (field_mach_number.csv 的 mach-number 列最大值)",
         "availability_zh": "仅终态：优先读取 run 目录只读派生 sidecar focus_metrics.json 的 max_mach（由最终场导出 CSV 的 mach-number 列取最大值）；缺失时不可用",
         "availability_en": "Final result only: prefers max_mach in the run-directory read-only focus_metrics.json sidecar (maximum of the mach-number column in the final exported field CSV); unavailable when absent",
-        "note_zh": "从最终导出的真实节点 Mach 场取值，不用来流 Mach、初始段或旧 run 的值替代。",
-        "note_en": "Maximum of the real final exported nodal Mach field; never substituted with freestream Mach, an earlier segment, or another run.",
+        "note_zh": "当地 Mach 数为 M = |V|/a（理想气体 a = sqrt(γRT)，量纲一）；本指标取最终导出的真实节点场 mach-number 列的最大值，不用来流 Mach、初始段、旧 run 或解析估计替代。近壁节点最大值受网格/后处理位置影响，仅作终态观察，不作验证级结论。",
+        "note_en": "Local Mach number is M = |V|/a (ideal gas a = sqrt(gamma R T), dimensionless); the metric is the maximum of the mach-number column in the real final exported nodal field, never replaced by freestream Mach, an earlier segment, another run, or an analytic estimate. A near-wall nodal maximum depends on mesh/postprocessing location and is a final-state observation, not validation-level evidence.",
     },
     {
         "id": "shock_position_xc", "label_zh": "上表面激波位置 x/c", "label_en": "Upper-surface shock location x/c",
@@ -242,8 +242,8 @@ _SPECS: Sequence[Dict[str, Any]] = (
         "source_field": "focus_metrics.json:shock_position_xc / result.shock_position_xc (postprocess_summary.json cp.evaluation_vs_reference.shock_upper_from_Cp.x_over_c)",
         "availability_zh": "仅终态：优先读取 run 目录只读派生 sidecar focus_metrics.json 的 shock_position_xc（后处理由上表面 Cp 正梯度检测得到的 x/c）；缺失时不可用",
         "availability_en": "Final result only: prefers shock_position_xc in the run-directory read-only focus_metrics.json sidecar (upper-surface x/c from Cp positive-gradient detection in postprocess); unavailable when absent",
-        "note_zh": "上表面激波位置由真实终态上表面 Cp 分布后处理检测，不插值或猜测；缺测时不填 0。",
-        "note_en": "Upper-surface shock location comes from postprocessing the real final upper-surface Cp distribution; never interpolated, guessed, or zero-filled when missing.",
+        "note_zh": "上表面激波位置代理：对最终上表面 Cp(x) 在 x/c∈[0.25,0.86] 内等距取 500 点线性插值，取最大正 dCp/dx 的位置（并要求 dCp/dx>0.25 检测到正梯度）。它是 Cp 梯度代理而非激波中心直接测量，受测点分布/离散与网格影响；本项目的参考 Cp 为二次再分发风洞数据，不能据此作验证级激波捕捉声明。Spalart & Allmaras (1994) 对 RAE2822 的激波位置讨论仅作模型/稳态局限背景，不是本算例对照。",
+        "note_en": "Upper-surface shock-location proxy: linearly resample final upper-surface Cp(x) on 500 equally spaced x/c in [0.25,0.86] and take the location of maximum positive dCp/dx (requiring dCp/dx>0.25 to detect a positive gradient). It is a Cp-gradient proxy, not a direct shock-centre measurement, and depends on station spacing and mesh. The reference Cp used here is secondary redistributed wind-tunnel data, so this cannot support a validation-level shock-capturing claim. Spalart & Allmaras (1994) RAE2822 shock-location discussions provide model/steady-state context only and are not a same-case comparison.",
     },
 )
 

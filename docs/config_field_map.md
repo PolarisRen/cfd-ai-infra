@@ -69,7 +69,7 @@
 | `report.language` | zh | applied | assign@report_hook.py:149 |
 | `results.contours` | {} | applied | assign@solve.py:1224 |
 | `results.export_formats` | ['csv', 'png'] | applied | iter@results.py:51 |
-| `results.field_slices` | {'enabled': True, 'variables': ['velocit | applied | assign@field_slices.py:1301 |
+| `results.field_slices` | {'enabled': True, 'variables': ['velocit | applied | assign@field_slices.py:1309 |
 | `results.fields` | ['velocity', 'pressure'] | applied | iter@results.py:81 |
 | `results.force_zone_ids` | [] | applied | assign@solve.py:803 |
 | `results.forces` | [] | applied | read@planner.py:158 |

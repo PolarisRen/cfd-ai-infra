@@ -239,8 +239,12 @@ async function run() {
   const copyProbe = await ev(`(() => { const root = document.querySelector('.cfdwb-root'); const t = ((root && root.textContent) || '').replace(/\\s+/g, ' '); return { hasGeneric: /左右均可|left or right/i.test(t), hasOldZh: /右\\s*Alt|右侧\\s*Alt|仅左侧\\s*Alt/.test(t), hasOldEn: /(Right Alt|right Alt|Only right Alt)/i.test(t) }; })()`);
   check('help_copy_uses_generic_alt_not_right_only', !!copyProbe && copyProbe.hasGeneric === true && copyProbe.hasOldZh === false && copyProbe.hasOldEn === false, copyProbe);
   check('panel_overflow_y_auto', !!init && init.overflowY === 'auto', init && init.overflowY);
-  const onbInit = await ev(`(() => { const g = document.querySelector('[data-onb-guide="tasks"]'); const f = g ? g.querySelector('details[data-onb-faq="page"]') : null; return { exists: !!g, text: g ? g.innerText : '', faqOpen: f ? f.open : null }; })()`);
-  check('onboarding_tasks_guide_visible_and_faq_collapsed', onbInit.exists && onbInit.text.indexOf('这页是做什么的') >= 0 && onbInit.text.indexOf('我现在能做什么') >= 0 && onbInit.text.indexOf('哪些结果还不能直接用') >= 0 && onbInit.faqOpen === false, onbInit);
+  const onbInit = await ev(`(() => { const g = document.querySelector('[data-onb-guide="tasks"]'); const f = g ? g.querySelector('details[data-onb-faq="page"]') : null; const sum = g ? g.querySelector('summary') : null; return { exists: !!g, open: g ? g.open : null, summary: sum ? sum.innerText : '', fullText: g ? g.textContent : '', faqOpen: f ? f.open : null }; })()`);
+  check('onboarding_tasks_guide_compact_summary_visible_and_collapsed',
+    onbInit.exists && onbInit.open === false && onbInit.summary.indexOf('运行进度 · 新人速览') >= 0 &&
+    onbInit.summary.indexOf('先看下面任务卡') >= 0 && onbInit.fullText.indexOf('这页是做什么的') >= 0 &&
+    onbInit.fullText.indexOf('我现在能做什么') >= 0 && onbInit.fullText.indexOf('哪些结果还不能直接用') >= 0 &&
+    onbInit.faqOpen === false, onbInit);
   await shot('01_initial.png');
 
   const hTab = await hover('#cfdwb-tab-tasks');
@@ -398,7 +402,7 @@ async function run() {
   await ev(`(() => { document.getElementById('cfdwb-appearance-light').click(); return true; })()`);
   await sleep(120);
 
-  // Mobile 390 layout: no horizontal overflow, panel below content, collapsible, scrollable.
+  // Mobile 390 layout: no horizontal overflow; container-aware help rail is hidden and opens as a drawer.
   await viewport(390, 844);
   await ev(`window.scrollTo(0, 0)`);
   await sleep(220);
@@ -409,13 +413,18 @@ async function run() {
     return { vw: window.innerWidth, docScroll: document.documentElement.scrollWidth, rootScroll: root.scrollWidth, docOverflow: document.documentElement.scrollWidth - window.innerWidth,
       layoutDisplay: getComputedStyle(layout).display, layoutDir: getComputedStyle(layout).flexDirection, helpPos: getComputedStyle(p).position,
       helpWidth: pr.width, helpLeft: pr.left, helpRight: pr.right, helpTop: pr.top, mainBottom: mr.bottom, mainTop: mr.top,
+      rail: root.getAttribute('data-help-rail'), drawer: root.getAttribute('data-help-drawer'),
+      hasOpenBtn: !!document.querySelector('[data-help-open]'),
       overflowY: getComputedStyle(p.querySelector('.cfdwb-help-body')).overflowY, bad };
   })()`);
   check('mobile_390_no_horizontal_overflow', m.docOverflow <= 1 && m.bad.length === 0, m);
-  check('mobile_390_help_below_content_not_overlay', m.layoutDisplay === 'flex' && m.layoutDir === 'column' && m.helpPos === 'static' && m.helpTop >= m.mainBottom - 2 && m.helpLeft >= -1 && m.helpRight <= m.vw + 1 && m.overflowY === 'auto', m);
-  await ev(`document.querySelector('.cfdwb-help').scrollIntoView({ block: 'start' })`);
+  check('mobile_390_help_rail_hidden_with_visible_help_button', m.rail === 'hidden' && m.drawer === 'closed' && m.hasOpenBtn && m.helpWidth === 0 && m.layoutDisplay === 'block' && m.mainBottom < 9000, m);
+  await ev(`document.querySelector('[data-help-open]').click(); true`);
+  await waitFor("document.querySelector('.cfdwb-root').getAttribute('data-help-drawer') === 'open' && !!document.querySelector('.cfdwb-help.is-drawer') && !!document.querySelector('.cfdwb-help-backdrop')");
   await sleep(160);
-  await shot('05_mobile_390_help.png');
+  const mDrawer = await ev(`(() => { const p = document.querySelector('.cfdwb-help.is-drawer'); const r = p.getBoundingClientRect(); const body = p.querySelector('.cfdwb-help-body'); return { width: r.width, left: r.left, right: r.right, top: r.top, bottom: r.bottom, vw: window.innerWidth, vh: window.innerHeight, pos: getComputedStyle(p).position, overflowY: getComputedStyle(body).overflowY, textLen: body.innerText.trim().length, backdrop: !!document.querySelector('.cfdwb-help-backdrop') }; })()`);
+  check('mobile_390_help_drawer_opens_in_viewport_scrollable_with_backdrop', mDrawer.pos === 'fixed' && mDrawer.width >= 250 && mDrawer.width <= mDrawer.vw - 10 && mDrawer.left >= -1 && mDrawer.right <= mDrawer.vw + 1 && mDrawer.top >= -1 && mDrawer.bottom <= mDrawer.vh + 1 && mDrawer.overflowY === 'auto' && mDrawer.textLen > 20 && mDrawer.backdrop, mDrawer);
+  await shot('05_mobile_390_help_drawer.png');
   // Hover/focus still updates on mobile width.
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 2, y: 2, button: 'none', pointerType: 'mouse' });
   await sleep(150);
@@ -423,6 +432,11 @@ async function run() {
   await sleep(220);
   const mHelp = await state();
   check('mobile_390_help_still_updates_on_focus', mHelp.current === 'progress' && mHelp.title.length > 2, { current: mHelp.current, title: mHelp.title });
+  await ev(`document.querySelector('.cfdwb-help-drawer-close').click(); true`);
+  await waitFor("document.querySelector('.cfdwb-root').getAttribute('data-help-drawer') === 'closed' && !document.querySelector('.cfdwb-help.is-drawer') && !document.querySelector('.cfdwb-help-backdrop')");
+  await sleep(120);
+  const mClosed = await ev(`(() => { const p = document.querySelector('.cfdwb-help'); return { drawer: document.querySelector('.cfdwb-root').getAttribute('data-help-drawer'), width: p.getBoundingClientRect().width }; })()`);
+  check('mobile_390_help_drawer_close_restores_hidden_rail', mClosed.drawer === 'closed' && mClosed.width === 0, mClosed);
 
   // Public generic UI: five tabs, knowledge/preflight, maps, artifacts, no legacy DOM or calls.
   await viewport(1360, 900);

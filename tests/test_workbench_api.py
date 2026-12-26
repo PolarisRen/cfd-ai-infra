@@ -1096,6 +1096,46 @@ def test_jobs_api_solver_field_default_limit_50_and_no_test_filtering():
                     th.join(timeout=3)
 
 
+
+def test_jobs_order_updated_same_second_breaks_ties_by_finished_at():
+    """Backfilled jobs sharing an updated_at second are ordered by finished_at desc."""
+    with tempfile.TemporaryDirectory() as td:
+        data_root = Path(td) / "data"
+        data_root.mkdir()
+        with mock.patch.dict(os.environ, {"CFDAUTOPIPE_JOB_STORE_DIR": ""}, clear=False):
+            store_dir = JP.resolve_store_dir(data_root)
+            seed_ts = "2026-12-19T08:10:00Z"
+            for jid, finished in (("run_early", "2026-12-19T08:01:00Z"),
+                                  ("run_late", "2026-12-19T08:05:00Z")):
+                w = JP.ProgressWriter(store_dir, meta={
+                    "job_id": jid, "study_id": "tie_study", "route": "B",
+                    "study_title": "Tie fixture " + jid}, clock=lambda: finished)
+                w.job_created(status="queued", ts=finished)
+                w.status_changed("running", ts=finished)
+                w.job_finished("completed", outcome={
+                    "grade": "unconverged", "convergence_claimed": False}, ts=finished)
+                ev = w.field_slices({
+                    "status": "sampled", "available": True,
+                    "realtime": False, "live_step": False,
+                    "source": "final_export_backfill", "source_stage": "final_result",
+                    "slices": [{"id": "xy_plane", "axis": "z", "plane": "xy",
+                                "status": "ok", "variables": {}}],
+                }, ts=seed_ts)
+                assert ev is not None
+            now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+            with mock.patch.object(W, "_central_data_root", return_value=data_root):
+                for kwargs in ({"order": "updated"}, {"order": None}):
+                    res = W.jobs_list(status="all", limit=50, now=now, **kwargs)
+                    assert res["ok"] is True, res
+                    jobs = res["jobs"]
+                    assert [j["job_id"] for j in jobs] == ["run_late", "run_early"], (
+                        kwargs, [(j["job_id"], j.get("updated_at"), j.get("finished_at"))
+                                 for j in jobs])
+                    assert jobs[0]["updated_at"] == jobs[1]["updated_at"] == seed_ts
+                    assert jobs[0]["finished_at"] == "2026-12-19T08:05:00Z"
+                    assert jobs[1]["finished_at"] == "2026-12-19T08:01:00Z"
+
+
 if __name__ == "__main__":
     failed = []
     for _name, _fn in sorted(globals().items()):

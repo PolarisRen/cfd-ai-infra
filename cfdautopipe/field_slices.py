@@ -675,7 +675,15 @@ def _render_png(grid_2d: Any, path: Path, *, title: str, unit: str,
     img = grid_img.resize((target_w, target_h), resample=Image.NEAREST)
     # White background + colorbar + title strip.
     pad_top, pad_side, bar_w, bar_gap = 30, 10, 14, 8
-    canvas_w = target_w + pad_side * 2 + bar_gap + bar_w
+    bar_x = pad_side + target_w + bar_gap
+    vmax_label = f"{vmax:.4g}"
+    vmin_label = f"{vmin:.4g}"
+    # Reserve enough right margin that scientific-notation color-scale labels
+    # (e.g. 5.784e+04) are never clipped by the canvas edge.
+    _probe = ImageDraw.Draw(Image.new("RGB", (1, 1), (255, 255, 255)))
+    label_w = max(24, int(math.ceil(max(
+        _probe.textlength(vmax_label), _probe.textlength(vmin_label)))) + 6)
+    canvas_w = bar_x + bar_w + label_w
     canvas_h = target_h + pad_top + 12
     canvas = Image.new("RGBA", (canvas_w, canvas_h), (255, 255, 255, 255))
     # Draw opaque background behind data so NaN bins read white, not transparent.
@@ -690,13 +698,13 @@ def _render_png(grid_2d: Any, path: Path, *, title: str, unit: str,
     bfrac = (bpos - blo)[:, None]
     bar_rgb = stops[blo] * (1.0 - bfrac) + stops[blo + 1] * bfrac
     bar[:] = np.clip(np.round(bar_rgb[:, None, :] * 255.0), 0, 255).astype(np.uint8)
-    canvas.paste(Image.fromarray(bar, mode="RGB"), (pad_side + target_w + bar_gap, pad_top))
+    canvas.paste(Image.fromarray(bar, mode="RGB"), (bar_x, pad_top))
     draw = ImageDraw.Draw(canvas)
     draw.text((pad_side, 6), f"{title}  [{unit}]  min={vmin:.6g} max={vmax:.6g}",
               fill=(20, 20, 20, 255))
-    draw.text((pad_side + target_w + bar_gap, pad_top - 14), f"{vmax:.3g}",
+    draw.text((bar_x + bar_w + 3, pad_top - 14), vmax_label,
               fill=(20, 20, 20, 255))
-    draw.text((pad_side + target_w + bar_gap, pad_top + target_h - 2), f"{vmin:.3g}",
+    draw.text((bar_x + bar_w + 3, pad_top + target_h - 2), vmin_label,
               fill=(20, 20, 20, 255))
     if img.getbbox() is None:
         pass

@@ -18,6 +18,27 @@ window.__ModuleLoader__.load({
       "refresh": "刷新",
       "loading": "加载中…",
       "error": "请求失败",
+      "helpButton": "帮助 / ?",
+      "helpDrawerLabel": "帮助说明（抽屉）",
+      "helpClose": "关闭帮助",
+      "refreshAllTitle": "刷新全部：全局状态、任务列表和当前详情",
+      "tasksRefresh": "刷新任务",
+      "tasksRefreshTitle": "刷新任务列表和当前详情",
+      "onbCompactHint": "先看下面任务卡的状态、结论和结束时间；展开看完整说明。",
+      "goalOriginal": "查看原文",
+      "verificationCustomLifecycle": "自定义运行流程（非标准验证级别）",
+      "verificationInternal": "内部记录级别（非标准验证级别）",
+      "reasonNotExtracted": "尚未提取到这一步",
+      "reasonNoSlice": "尚未收到场切片记录",
+      "reasonUnknown": "尚未提供更多说明",
+      "detailMomentsMissing": "力矩数值尚未提取到这一步；仅显示已上报的力系数或合力。",
+      "focusCatForce": "力",
+      "focusCatMoment": "力矩",
+      "focusCatCoefficient": "系数",
+      "focusCatResidual": "残差",
+      "focusUnitDimensionless": "无量纲",
+      "copyActionTitle": "复制与文本操作",
+      "copyActionBody": "只复制当前按钮对应的文字到剪贴板，不会发送消息、启动计算或修改任务。",
       "offlineHint": "只读服务未启动。可在仓库执行 python -m cfdautopipe.workbench_api；宿主启动后插件会自动尝试拉起。",
       "envTitle": "ANSYS 环境",
       "version": "版本",
@@ -504,6 +525,8 @@ window.__ModuleLoader__.load({
       "resZvel": "Z 向速度",
       "resNut": "湍流黏性",
       "resTke": "湍动能 Tke",
+      "resK": "k（湍流动能）",
+      "resEpsilon": "epsilon（湍流耗散率）",
       "resSdr": "比耗散率 Sdr",
       "kbTrustExternal": "外部一手文献",
       "kbTrustVendor": "厂商一手文档",
@@ -730,6 +753,27 @@ window.__ModuleLoader__.load({
       "refresh": "Refresh",
       "loading": "Loading…",
       "error": "Request failed",
+      "helpButton": "Help / ?",
+      "helpDrawerLabel": "Help drawer",
+      "helpClose": "Close help",
+      "refreshAllTitle": "Refresh everything: global status, task list and current detail",
+      "tasksRefresh": "Refresh tasks",
+      "tasksRefreshTitle": "Refresh the task list and current detail",
+      "onbCompactHint": "See task status, verdict and finish time below first; expand for the full guide.",
+      "goalOriginal": "Show original",
+      "verificationCustomLifecycle": "Custom run lifecycle (not a validation level)",
+      "verificationInternal": "Internal record level (not a validation level)",
+      "reasonNotExtracted": "Not extracted yet at this stage",
+      "reasonNoSlice": "No field-slice record received yet",
+      "reasonUnknown": "No further detail provided yet",
+      "detailMomentsMissing": "Moment values have not been extracted yet; only reported force coefficients or net force are shown.",
+      "focusCatForce": "Force",
+      "focusCatMoment": "Moment",
+      "focusCatCoefficient": "Coefficient",
+      "focusCatResidual": "Residual",
+      "focusUnitDimensionless": "dimensionless",
+      "copyActionTitle": "Copy and text actions",
+      "copyActionBody": "Copies only the text for this button to the clipboard; it never sends a message, starts compute or edits tasks.",
       "offlineHint": "Read-only service is not reachable. Run python -m cfdautopipe.workbench_api in the repository; the host plugin will try to start it automatically.",
       "envTitle": "ANSYS environment",
       "version": "Version",
@@ -1216,6 +1260,8 @@ window.__ModuleLoader__.load({
       "resZvel": "Z-velocity",
       "resNut": "Turb. viscosity",
       "resTke": "Turbulent kinetic energy (Tke)",
+      "resK": "k (turbulent kinetic energy)",
+      "resEpsilon": "epsilon (turbulent dissipation rate)",
       "resSdr": "Specific dissipation (Sdr)",
       "kbTrustExternal": "External primary",
       "kbTrustVendor": "Vendor primary",
@@ -2286,6 +2332,8 @@ window.__ModuleLoader__.load({
 .cfdwb-jobs-chart .series-nut{stroke:var(--cfd-c-nut)} .cfdwb-jobs-chart .dot-nut{fill:var(--cfd-c-nut)}
 .cfdwb-jobs-chart .series-tke{stroke:var(--cfd-c-energy)} .cfdwb-jobs-chart .dot-tke{fill:var(--cfd-c-energy)}
 .cfdwb-jobs-chart .series-sdr{stroke:var(--cfd-c-nut)} .cfdwb-jobs-chart .dot-sdr{fill:var(--cfd-c-nut)}
+.cfdwb-jobs-chart .series-k{stroke:var(--cfd-c-energy)} .cfdwb-jobs-chart .dot-k{fill:var(--cfd-c-energy)}
+.cfdwb-jobs-chart .series-epsilon{stroke:var(--cfd-c-nut)} .cfdwb-jobs-chart .dot-epsilon{fill:var(--cfd-c-nut)}
 .cfdwb-jobs-chart .series-other{stroke:var(--cfd-c-other)} .cfdwb-jobs-chart .dot-other{fill:var(--cfd-c-other)}
 .cfdwb-chart-caption{font-size:11.5px;line-height:1.6;color:var(--cfd-ink-3)}
 .cfdwb-res-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:7px 10px;margin-top:10px;min-width:0}
@@ -2297,6 +2345,7 @@ window.__ModuleLoader__.load({
 .cfdwb-res-item.ri-xvel .ri-dot{background:var(--cfd-c-xvel)} .cfdwb-res-item.ri-yvel .ri-dot{background:var(--cfd-c-yvel)}
 .cfdwb-res-item.ri-zvel .ri-dot{background:var(--cfd-c-zvel)} .cfdwb-res-item.ri-nut .ri-dot{background:var(--cfd-c-nut)}
 .cfdwb-res-item.ri-tke .ri-dot{background:var(--cfd-c-energy)} .cfdwb-res-item.ri-sdr .ri-dot{background:var(--cfd-c-nut)}
+.cfdwb-res-item.ri-k .ri-dot{background:var(--cfd-c-energy)} .cfdwb-res-item.ri-epsilon .ri-dot{background:var(--cfd-c-nut)}
 .cfdwb-trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:9px;min-width:0}
 .cfdwb-trend-card{background:var(--cfd-surface);border:1px solid var(--cfd-line);border-radius:14px;padding:10px 11px 8px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .cfdwb-trend-head{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:650;color:var(--cfd-ink-2);line-height:1.45}
@@ -2991,6 +3040,143 @@ window.__ModuleLoader__.load({
 
 `;
 
+    const V2_CSS_FEEDBACK = `
+/* ===== Feedback-driven container layout, compact first screen and readable details ===== */
+.cfdwb-root{container-type:inline-size;container-name:cfdwb;overflow-x:clip}
+.cfdwb-shell{padding-top:18px;gap:12px}
+.cfdwb-eyebrow{margin-bottom:3px;font-size:11.5px}
+.cfdwb-h1{font-size:32px;margin-bottom:4px}
+.cfdwb-lead{font-size:13px;line-height:1.6}
+.cfdwb-panels{gap:12px}
+.cfdwb-tabs{padding:4px;border-radius:14px}
+.cfdwb-tab{padding:7px 13px;min-height:36px;font-size:13px}
+.cfdwb-root.is-help-rail-hidden .cfdwb-layout{display:block;padding:0 16px;max-width:none}
+.cfdwb-root.is-help-rail-hidden .cfdwb-layout>.cfdwb-shell{max-width:none;width:100%;margin:0;padding:14px 0 28px;gap:10px}
+.cfdwb-root.is-help-rail-hidden .cfdwb-topbar>.cfdwb-topbar-in{max-width:none;padding:8px 16px}
+.cfdwb-root.is-help-rail-hidden .cfdwb-layout>.cfdwb-help:not(.is-drawer){display:none}
+.cfdwb-root.is-help-rail-hidden .cfdwb-eyebrow{margin-bottom:1px;font-size:11px}
+.cfdwb-root.is-help-rail-hidden .cfdwb-h1{font-size:28px;margin-bottom:2px}
+.cfdwb-root.is-help-rail-hidden .cfdwb-lead{font-size:12px;line-height:1.5}
+.cfdwb-root.is-help-rail-hidden .cfdwb-tabs{padding:3px;border-radius:13px}
+.cfdwb-root.is-help-rail-hidden .cfdwb-tab{min-height:34px;padding:6px 12px;font-size:12.5px}
+.cfdwb-help-open{min-height:36px;padding:5px 11px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cfdwb-help-open .help-q{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;border:1.5px solid currentColor;font-size:11px;font-weight:800;line-height:1;flex:0 0 auto}
+.cfdwb-help.is-drawer{display:flex!important;position:fixed;top:0;right:0;bottom:0;width:min(420px,calc(100vw - 28px));height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;margin:0;z-index:90;border-radius:18px 0 0 18px;box-shadow:-12px 0 36px rgba(15,23,42,.24);overflow:hidden}
+.cfdwb-help.is-drawer .cfdwb-help-body{max-height:none;min-height:0;flex:1 1 auto;padding-bottom:14px}
+.cfdwb-help.is-drawer .cfdwb-help-head{padding-top:14px}
+.cfdwb-help-drawer-close{min-height:32px;padding:5px 10px;border-radius:9px;font-size:12px;font-weight:650;background:var(--cfd-surface);border:1px solid var(--cfd-line-2);color:var(--cfd-ink-2);cursor:pointer;font-family:inherit}
+.cfdwb-help-drawer-close:hover{border-color:var(--cfd-brand);color:var(--cfd-brand)}
+.cfdwb-help-drawer-x{width:30px;height:30px;padding:0;border-radius:9px;border:1px solid var(--cfd-line-2);background:var(--cfd-surface);color:var(--cfd-ink-2);font-size:17px;line-height:1;cursor:pointer;font-family:inherit}
+.cfdwb-help-drawer-x:hover{border-color:var(--cfd-brand);color:var(--cfd-brand)}
+.cfdwb-help-backdrop{position:fixed;inset:0;z-index:80;display:block;width:100%;height:100%;margin:0;padding:0;border:0;background:rgba(15,23,42,.36);cursor:pointer}
+/* Compact onboarding: summary bar + expandable full four-question guide */
+.cfdwb-onb.cfdwb-onb-compact{display:block;margin:0;padding:0;border-radius:14px;background:var(--cfd-brand-soft);overflow:hidden;box-sizing:border-box}
+.cfdwb-onb-compact>summary.cfdwb-onb-summary-bar{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0;min-height:36px;padding:6px 11px;cursor:pointer;box-sizing:border-box}
+.cfdwb-onb-compact>summary.cfdwb-onb-summary-bar::-webkit-details-marker{display:none}
+.cfdwb-onb-compact>summary.cfdwb-onb-summary-bar::after{content:'▾';margin-left:auto;flex:0 0 auto;font-size:11px;color:var(--cfd-brand);font-weight:700}
+.cfdwb-onb-compact[open]>summary.cfdwb-onb-summary-bar::after{content:'▴'}
+.cfdwb-onb-compact>summary.cfdwb-onb-summary-bar:hover .cfdwb-onb-title{color:var(--cfd-brand)}
+.cfdwb-onb-compact .cfdwb-onb-badge{padding:1px 7px;font-size:10.5px;line-height:1.5}
+.cfdwb-onb-compact .cfdwb-onb-title{font-size:13px;line-height:1.4;margin:0}
+.cfdwb-onb-compact .cfdwb-onb-sum-hint{font-size:11px;line-height:1.4;color:var(--cfd-ink-2);min-width:0;overflow-wrap:anywhere;flex:1 1 260px}
+.cfdwb-onb-compact .cfdwb-onb-body{padding:4px 12px 10px;border-top:1px solid var(--cfd-brand-line);min-width:0}
+.cfdwb-onb-compact .cfdwb-onb-rows{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:5px 12px;margin-top:5px}
+.cfdwb-onb-compact .cfdwb-onb-q{font-size:11.5px;line-height:1.4}
+.cfdwb-onb-compact .cfdwb-onb-a{font-size:11.5px;line-height:1.55}
+.cfdwb-onb-compact .cfdwb-onb-faq{margin-top:4px;padding-top:0;padding-bottom:0}
+.cfdwb-onb-compact .cfdwb-onb-faq>summary{min-height:30px;font-size:11.5px}
+.cfdwb-onb-compact .cfdwb-onb-faq-a{font-size:12px;line-height:1.6}
+/* Compact start-analysis bar (keeps the full existing copy and button contract) */
+.cfdwb-start{padding:8px 12px;gap:3px;border-radius:14px}
+.cfdwb-start-main{gap:7px 10px;flex-wrap:nowrap;align-items:center}
+.cfdwb-start-copy{gap:8px;flex:1 1 280px;align-items:center}
+.cfdwb-start-ico{width:30px;height:30px;border-radius:9px}
+.cfdwb-start-kicker{font-size:10.5px;margin-bottom:1px;line-height:1.3}
+.cfdwb-start-title{font-size:13px;line-height:1.35}
+.cfdwb-start-lead{font-size:11px;line-height:1.4;margin-top:1px}
+.cfdwb-start-actions{flex-direction:row;align-items:center;gap:7px;flex:0 1 auto;min-width:0}
+.cfdwb-start-btn{min-height:34px;padding:5px 11px;font-size:12.5px}
+.cfdwb-start-hint{max-width:230px;font-size:10.5px;line-height:1.4;text-align:left}
+/* Jobs toolbar + card density for a task-first first screen */
+.cfdwb-jobs-shell{gap:8px}
+.cfdwb-focus-summary{padding:8px 11px;gap:4px;border-radius:14px}
+.cfdwb-focus-summary-title{font-size:12.5px}
+.cfdwb-focus-summary-note{font-size:11px;line-height:1.45}
+.cfdwb-focus-sum-list{gap:3px}
+.cfdwb-focus-sum-item{padding:4px 7px;gap:1px 7px;font-size:11.5px}
+.cfdwb-brief{padding:7px 10px;font-size:11.5px;line-height:1.55;border-radius:12px;gap:7px}
+.cfdwb-brief .brief-ico{width:18px;height:18px;font-size:11px}
+.cfdwb-filterbar{padding:6px 8px;gap:5px;border-radius:13px}
+.cfdwb-solver-filter{gap:4px}
+.cfdwb-jobs-chip{min-height:30px;padding:4px 9px;font-size:11.5px;gap:4px}
+.cfdwb-jobs-input,.cfdwb-jobs-select{min-height:32px;padding:4px 8px;font-size:12px;border-radius:10px}
+.cfdwb-jobs-btn-small{min-height:32px;padding:4px 9px}
+.cfdwb-section{gap:6px}
+.cfdwb-section-title{font-size:13.5px}
+.cfdwb-section-count{min-width:22px;height:20px;font-size:11px}
+.cfdwb-section-head{padding:0 1px}
+.cfdwb-job-stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:10px;align-items:start;min-width:0}
+.cfdwb-jobcard,.cfdwb-jobs-jobcard{padding:11px 14px 9px;gap:4px;border-radius:15px}
+.cfdwb-job-top{gap:4px 10px}
+.cfdwb-job-title{font-size:16px;line-height:1.36;margin-top:1px}
+.cfdwb-onb-plain{margin:2px 0 1px;font-size:12.5px;line-height:1.5}
+.cfdwb-job-verdict{font-size:12.5px;line-height:1.5}
+.cfdwb-job-bottom{gap:4px 10px;margin-top:1px}
+.cfdwb-job-facts{font-size:11.5px;line-height:1.45;gap:1px 0}
+.cfdwb-job-id{font-size:10.5px;line-height:1.35}
+.cfdwb-job-side{gap:0}
+.cfdwb-job-side .cfdwb-jobs-btn-link{min-height:30px;padding:3px 4px;font-size:12px}
+.cfdwb-jobs-btn-link{min-height:32px}
+/* Detail layout follows the measured workbench container, not only the window. */
+.cfdwb-root.is-detail-narrow .cfdwb-detail-grid{grid-template-columns:minmax(0,1fr)}
+.cfdwb-root.is-detail-narrow .cfdwb-detail-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.cfdwb-root.is-detail-narrow .cfdwb-detail-main,.cfdwb-root.is-detail-narrow .cfdwb-detail-side{gap:12px}
+.cfdwb-detail-focus{margin:1px 0 10px;min-width:0}
+.cfdwb-root.is-help-rail-hidden .cfdwb-detail-head{scroll-margin-top:70px}
+.cfdwb-live-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.cfdwb-live-grid.single{grid-template-columns:minmax(0,1fr)}
+.cfdwb-res-chart-box{padding:8px 9px 6px;min-width:0}
+.cfdwb-res-chart-box svg,.cfdwb-force-chart-box svg{display:block;width:100%;min-width:0;height:auto}
+.cfdwb-res-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:6px 8px;margin-top:8px}
+.cfdwb-res-item{align-items:start;padding:6px 8px;gap:2px 6px}
+.cfdwb-res-item .ri-name{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;min-width:0;line-height:1.38;font-size:11.5px}
+.cfdwb-res-item .ri-val{white-space:nowrap;align-self:start;font-size:11.5px;line-height:1.4}
+.cfdwb-res-item .ri-dot{margin-top:4px}
+.cfdwb-trend-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.cfdwb-trend-card{padding:9px 10px 8px}
+/* Focus confirmation panel: full-width card flow, readable option grid, visible sticky action bar. */
+.cfdwb-focus-panel{width:100%;box-sizing:border-box;padding:13px 15px;gap:9px;border-radius:14px;scroll-margin-top:72px}
+.cfdwb-focus-panel-head{gap:8px 12px}
+.cfdwb-focus-panel-title{font-size:14px}
+.cfdwb-focus-panel-desc{font-size:12px;line-height:1.6}
+.cfdwb-focus-options{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:7px;max-height:none;overflow:visible;padding:0}
+.cfdwb-focus-option{padding:8px 9px;gap:7px;border-radius:10px;min-height:44px}
+.cfdwb-focus-option input{margin-top:3px;width:16px;height:16px}
+.cfdwb-focus-option-text{gap:1px}
+.cfdwb-focus-option-text strong{font-size:13px;line-height:1.35;font-weight:680}
+.cfdwb-focus-option-meta{font-size:11px;line-height:1.4;color:var(--cfd-ink-3);overflow-wrap:anywhere}
+.cfdwb-focus-selected,.cfdwb-focus-options-hint,.cfdwb-focus-note-label,.cfdwb-focus-panel-note{font-size:12px;line-height:1.55}
+.cfdwb-focus-note{min-height:50px;font-size:12.5px;line-height:1.55;padding:8px 10px}
+.cfdwb-focus-panel-actions{position:sticky;bottom:-1px;z-index:5;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:1px;padding:9px 0 5px;background:var(--cfd-surface);border-top:1px solid var(--cfd-line)}
+.cfdwb-focus-panel-actions .cfdwb-jobs-btn{min-height:36px;padding:6px 12px;font-size:12.5px}
+.cfdwb-detail-goal-orig{margin:3px 0 0;font-size:11.5px;line-height:1.55;color:var(--cfd-ink-3);min-width:0}
+.cfdwb-detail-goal-orig>summary{cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:26px;color:var(--cfd-brand);font-weight:600}
+.cfdwb-detail-goal-orig>p{margin:4px 0 0;padding:6px 8px;border-left:2px solid var(--cfd-line-2);background:var(--cfd-surface-2);border-radius:0 8px 8px 0;color:var(--cfd-ink-2);overflow-wrap:anywhere;font-size:11.5px;line-height:1.55}
+@media (max-width:760px){
+  .cfdwb-root.is-help-rail-hidden .cfdwb-layout{padding:0 10px}
+  .cfdwb-root.is-help-rail-hidden .cfdwb-shell{padding-top:10px}
+  .cfdwb-start{padding:8px 10px}
+  .cfdwb-start-main{flex-wrap:wrap}
+  .cfdwb-start-actions{flex:1 1 100%;flex-wrap:wrap;gap:5px 8px}
+  .cfdwb-start-btn{min-height:36px}
+  .cfdwb-start-hint{max-width:none;flex:1 1 180px}
+  .cfdwb-focus-panel{padding:11px 11px;border-radius:12px}
+  .cfdwb-focus-options{grid-template-columns:minmax(0,1fr)}
+  .cfdwb-job-stack{grid-template-columns:minmax(0,1fr)}
+  .cfdwb-help.is-drawer{width:min(420px,calc(100vw - 12px));border-radius:16px 0 0 16px}
+}
+`;
+
     /* ---------- v2 presentational helpers (pure, no business writes) ---------- */
     /* ===== Hover help: bilingual registry, safe math renderer, inference, panel ===== */
     const HELP_UI = {
@@ -3024,6 +3210,10 @@ window.__ModuleLoader__.load({
       },
     };
     const HELP_ENTRIES = {
+      "copyAction": {
+        "zh": { "title": "复制与文本操作", "body": "只把当前按钮对应的文字复制到剪贴板，不会发送消息、启动计算或修改任务；复制结果会明确显示成功或失败。", "note": "" },
+        "en": { "title": "Copy and text actions", "body": "Copies only the text for this button to the clipboard; it never sends a message, starts compute or edits tasks. Success and failure are reported explicitly.", "note": "" },
+      },
       "routeB": {
         "zh": {
           "title": "已有网格 · 直接配置计算（通用路径）",
@@ -3861,23 +4051,27 @@ window.__ModuleLoader__.load({
       }
       return out;
     }
-    function HelpPanel({ T, helpRef, locked, collapsed, onToggle, panelRef }) {
+    function HelpPanel({ T, helpRef, locked, collapsed, onToggle, panelRef, isDrawer, onCloseDrawer }) {
       const ui = helpUiFor(T);
       const entry = !helpRef ? null : (helpRef.id ? helpEntryFor(helpRef.id, T) : helpFallbackEntry(helpRef, T));
       const title = entry ? entry.title : ui.title;
       const stateText = locked ? ui.lockedHint : ui.stateTracking;
       return h('aside', {
-        className: 'cfdwb-help' + (locked ? ' is-locked' : '') + (collapsed ? ' is-collapsed' : ''),
+        className: 'cfdwb-help' + (locked ? ' is-locked' : '') + (collapsed ? ' is-collapsed' : '') + (isDrawer ? ' is-drawer' : ''),
         role: 'complementary', 'aria-label': ui.regionLabel,
         'data-cfd-help-panel': 'true', 'data-help-locked': locked ? 'true' : 'false',
+        'data-cfd-help-drawer': isDrawer ? 'true' : 'false',
         'data-help-current': helpRef ? (helpRef.id || ('fallback:' + helpRef.kind)) : '',
+        tabIndex: isDrawer ? -1 : undefined,
         ref: panelRef,
       },
         h('div', { className: 'cfdwb-help-head' },
           h('div', { className: 'cfdwb-help-headtext' },
             h('div', { className: 'cfdwb-help-kicker' }, ui.kicker),
             h('h2', { className: 'cfdwb-help-title' }, renderHelpRich(title, T, 'ht'))),
-          h('span', { className: 'cfdwb-help-state', 'data-help': 'helpLock', title: ui.lockTip }, stateText)),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', flex: '0 0 auto' } },
+            h('span', { className: 'cfdwb-help-state', 'data-help': 'helpLock', title: ui.lockTip }, stateText),
+            isDrawer ? h('button', { type: 'button', className: 'cfdwb-help-drawer-x', 'aria-label': T.helpClose || ui.collapse || 'Close', title: T.helpClose || ui.collapse || 'Close', onClick: onCloseDrawer }, '×') : null)),
         h('div', { className: 'cfdwb-help-body', id: 'cfdwb-help-body', role: 'region', 'aria-label': ui.bodyLabel, 'aria-live': 'polite', tabIndex: 0 },
           entry
             ? h(React.Fragment, null,
@@ -3888,7 +4082,9 @@ window.__ModuleLoader__.load({
             : h('p', { className: 'cfdwb-help-lead' }, ui.lead)),
         h('div', { className: 'cfdwb-help-foot' },
           h('span', null, locked ? ui.lockedFoot : ui.followFoot),
-          h('button', { type: 'button', className: 'cfdwb-help-toggle', onClick: onToggle, 'aria-expanded': collapsed ? 'false' : 'true', 'aria-controls': 'cfdwb-help-body', 'data-help': 'helpPanel' }, collapsed ? ui.expand : ui.collapse)));
+          isDrawer
+            ? h('button', { type: 'button', className: 'cfdwb-help-drawer-close', onClick: onCloseDrawer, 'data-help': 'helpPanel' }, T.helpClose || ui.collapse || 'Close')
+            : h('button', { type: 'button', className: 'cfdwb-help-toggle', onClick: onToggle, 'aria-expanded': collapsed ? 'false' : 'true', 'aria-controls': 'cfdwb-help-body', 'data-help': 'helpPanel' }, collapsed ? ui.expand : ui.collapse)));
     }
 
     const ICON_PATHS = {
@@ -4011,6 +4207,8 @@ window.__ModuleLoader__.load({
       const s = String(eq || '').toLowerCase().replace(/_/g, '-');
       if (s.indexOf('continu') >= 0) return 'continuity';
       if (s.indexOf('energy') >= 0) return 'energy';
+      if (s === 'k' || s === 'k-turbulent-kinetic-energy') return 'k';
+      if (s === 'epsilon' || s === 'eps' || s.indexOf('turbulence-dissipation') >= 0) return 'epsilon';
       if (s.indexOf('tke') >= 0 || s.indexOf('turbulent-kinetic') >= 0 || s.indexOf('kinetic-energy') >= 0) return 'tke';
       if (s.indexOf('sdr') >= 0 || s.indexOf('specific-dissipation') >= 0 || s.indexOf('dissipation-rate') >= 0) return 'sdr';
       if (s.indexOf('nut') >= 0 || s.indexOf('turb') >= 0 || s.indexOf('visc') >= 0) return 'nut';
@@ -4025,7 +4223,7 @@ window.__ModuleLoader__.load({
     function eqLabel(T, eq) {
       const k = eqKeyFor(eq);
       const raw = String(eq || '').trim();
-      const map = { continuity: T.resContinuity, energy: T.resEnergy, xvel: T.resXvel, yvel: T.resYvel, zvel: T.resZvel, nut: T.resNut, tke: T.resTke || 'Tke', sdr: T.resSdr || 'Sdr' };
+      const map = { continuity: T.resContinuity, energy: T.resEnergy, xvel: T.resXvel, yvel: T.resYvel, zvel: T.resZvel, nut: T.resNut, tke: T.resTke || 'Tke', sdr: T.resSdr || 'Sdr', k: T.resK || 'k (turbulent kinetic energy)', epsilon: T.resEpsilon || 'epsilon (turbulent dissipation rate)' };
       if (/momentum/i.test(raw) && (k === 'xvel' || k === 'yvel' || k === 'zvel')) return raw + ' · ' + (map[k] || raw);
       return map[k] || raw || '—';
     }
@@ -4035,7 +4233,7 @@ window.__ModuleLoader__.load({
       const latest = (r.latest && typeof r.latest === 'object') ? r.latest : {};
       const all = Object.keys(samples).concat(Object.keys(latest));
       const keys = [];
-      ['continuity', 'energy', 'xvel', 'yvel', 'zvel', 'nut', 'tke', 'sdr'].forEach(k => { if (all.some(eq => eqKeyFor(eq) === k)) keys.push(k); });
+      ['continuity', 'energy', 'xvel', 'yvel', 'zvel', 'nut', 'tke', 'sdr', 'k', 'epsilon'].forEach(k => { if (all.some(eq => eqKeyFor(eq) === k)) keys.push(k); });
       all.forEach(eq => { const k = eqKeyFor(eq); if (keys.indexOf(k) < 0) keys.push(k); });
       return keys;
     }
@@ -4825,16 +5023,17 @@ window.__ModuleLoader__.load({
         [T.onbQFirst, T['onb' + k + 'First']],
         [T.onbQDetail, T['onb' + k + 'Detail']],
       ];
-      return h('section', { className: 'cfdwb-onb', 'data-onb-guide': tab, 'data-help': 'about', 'aria-labelledby': 'cfdwb-onb-title-' + tab },
-        h('div', { className: 'cfdwb-onb-head' },
-          h('span', { className: 'cfdwb-onb-badge' }, h(Icon, { name: 'info', size: 14 }), h('span', null, T.onbGuideTitle)),
+      return h('details', { className: 'cfdwb-onb cfdwb-onb-compact', 'data-onb-guide': tab, 'data-help': 'about', 'aria-labelledby': 'cfdwb-onb-title-' + tab },
+        h('summary', { className: 'cfdwb-onb-summary-bar' },
+          h('span', { className: 'cfdwb-onb-badge' }, h(Icon, { name: 'info', size: 13 }), h('span', null, T.onbGuideTitle)),
           h('h2', { id: 'cfdwb-onb-title-' + tab, className: 'cfdwb-onb-title' }, T['onb' + k + 'Title']),
-          h('p', { className: 'cfdwb-onb-hint' }, T.onbGuideHint)),
-        h('div', { className: 'cfdwb-onb-rows' }, rows.map(([q, a], i) => h('div', { key: i, className: 'cfdwb-onb-row' },
-          h('span', { className: 'cfdwb-onb-q' }, q), h('p', { className: 'cfdwb-onb-a' }, a)))),
-        h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'page' },
-          h('summary', null, T.onbFaqQ),
-          h('div', { className: 'cfdwb-onb-faq-a' }, T['onb' + k + 'Faq'])));
+          h('span', { className: 'cfdwb-onb-sum-hint' }, T.onbCompactHint || T.onbGuideHint)),
+        h('div', { className: 'cfdwb-onb-body' },
+          h('div', { className: 'cfdwb-onb-rows' }, rows.map(([q, a], i) => h('div', { key: i, className: 'cfdwb-onb-row' },
+            h('span', { className: 'cfdwb-onb-q' }, q), h('p', { className: 'cfdwb-onb-a' }, a)))),
+          h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'page' },
+            h('summary', null, T.onbFaqQ),
+            h('div', { className: 'cfdwb-onb-faq-a' }, T['onb' + k + 'Faq']))));
     }
 
     function titleClean(v) {
@@ -5080,6 +5279,20 @@ window.__ModuleLoader__.load({
               h('div', { className: 'cfdwb-focus-stage' }, n == null ? focusAvailabilityText(m, T) : focusStageText(m, T)));
           })));
     }
+    function focusMetricMetaText(m, T) {
+      const zh = isZhDict(T);
+      const catRaw = String((m && m.category) || '').toLowerCase();
+      const catMap = {
+        force: T.focusCatForce || (zh ? '力' : 'Force'),
+        moment: T.focusCatMoment || (zh ? '力矩' : 'Moment'),
+        coefficient: T.focusCatCoefficient || (zh ? '系数' : 'Coefficient'),
+        residual: T.focusCatResidual || (zh ? '残差' : 'Residual'),
+      };
+      const cat = catMap[catRaw] || '';
+      const unitRaw = String((m && m.unit != null) ? m.unit : '').trim();
+      const unit = (!unitRaw || unitRaw === '1' || unitRaw === '-') ? (T.focusUnitDimensionless || (zh ? '无量纲' : 'dimensionless')) : unitRaw;
+      return [cat, unit].filter(Boolean).join(' · ');
+    }
     function FocusConfirmPanel({ jobId, T, onClose, onConfirmed, panelId }) {
       const [loadState, setLoadState] = React.useState({ loading: true, error: '', metrics: [], max: 4 });
       const [selected, setSelected] = React.useState([]);
@@ -5175,8 +5388,7 @@ window.__ModuleLoader__.load({
                       }),
                       h('span', { className: 'cfdwb-focus-option-text' },
                         h('strong', null, label),
-                        h('span', { className: 'cfdwb-focus-option-meta' },
-                          [m.category, m.unit, id].filter(Boolean).join(' · '))));
+                        h('span', { className: 'cfdwb-focus-option-meta' }, focusMetricMetaText(m, T))));
                   })),
                 h('div', { className: 'cfdwb-focus-selected', role: 'status', 'aria-live': 'polite' },
                   String(T.focusSelected || '').replace('{n}', String(selected.length)).replace('{max}', String(max))),
@@ -5186,14 +5398,14 @@ window.__ModuleLoader__.load({
                   value: note, placeholder: T.focusNotePlaceholder || '',
                   onChange: e => setNote(e && e.target ? e.target.value : ''),
                 }),
+                saveError ? h('div', { className: 'cfdwb-focus-panel-error', role: 'alert', 'aria-live': 'assertive' }, saveError) : null,
+                h('div', { className: 'cfdwb-focus-panel-note' }, T.focusPanelFoot || ''),
                 h('div', { className: 'cfdwb-focus-panel-actions' },
                   h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small', onClick: onClose, disabled: saving }, T.focusCancel || 'Cancel'),
                   h('button', {
                     type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-primary cfdwb-jobs-btn-small', 'data-focus-submit': 'true',
                     disabled: saving || !selected.length, onClick: submit,
-                  }, saving ? (T.focusConfirmSaving || T.loading) : (T.focusConfirm || ''))),
-                saveError ? h('div', { className: 'cfdwb-focus-panel-error', role: 'alert', 'aria-live': 'assertive' }, saveError) : null,
-                h('div', { className: 'cfdwb-focus-panel-note' }, T.focusPanelFoot || ''))));
+                  }, saving ? (T.focusConfirmSaving || T.loading) : (T.focusConfirm || ''))))));
     }
     function FocusArea({ focus, jobId, T, onFocusChanged }) {
       const [open, setOpen] = React.useState(false);
@@ -5207,7 +5419,7 @@ window.__ModuleLoader__.load({
         setSaved(T.focusSaved || '');
         if (typeof onFocusChanged === 'function') onFocusChanged(jobId, data);
       };
-      return h('div', { className: 'cfdwb-focus-area', 'data-focus-area': jobId || '' },
+      return h('div', { className: 'cfdwb-focus-area', 'data-focus-area': jobId || '', 'data-help': 'focus' },
         saved ? h('div', { className: 'cfdwb-focus-saved', role: 'status', 'aria-live': 'polite' }, saved) : null,
         h(FocusMetrics, { focus, T }),
         canEdit ? h('div', { className: 'cfdwb-focus-actions' },
@@ -5458,6 +5670,46 @@ window.__ModuleLoader__.load({
       } catch (e) { /* fallback */ }
       return fallback();
     }
+    function friendlyReasonText(raw, T) {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s) return '';
+      const zh = isZhDict(T);
+      const k = s.toLowerCase();
+      if (k === 'not_yet_extracted' || k === 'not_extracted' || k === 'extraction_pending') return T.reasonNotExtracted || (zh ? '尚未提取到这一步' : 'Not extracted yet at this stage');
+      if (k === 'no_field_slices_event' || k === 'no_field_slices' || k === 'not_sampled') return T.reasonNoSlice || (zh ? '尚未收到场切片记录' : 'No field-slice record received yet');
+      if (k.indexOf('starccm') >= 0 && k.indexOf('field') >= 0) return zh ? 'STAR-CCM+ 尚未接入场切片' : 'Field slices are not wired for STAR-CCM+ yet';
+      if (k === 'disabled') return zh ? '切片采样已关闭' : 'Field-slice sampling is off';
+      if (/^[A-Z][A-Z0-9_]*$/.test(s) || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(s)) return T.reasonUnknown || (zh ? '尚未提供更多说明' : 'No further detail provided yet');
+      return publicScrubText(s.length > 160 ? s.slice(0, 159) + '…' : s);
+    }
+    function verificationLevelLabel(raw, T) {
+      const s = String(raw == null ? '' : raw).trim();
+      if (!s) return '—';
+      const zh = isZhDict(T);
+      const k = s.toLowerCase();
+      if (k === 'custom_run_lifecycle') return T.verificationCustomLifecycle || (zh ? '自定义运行流程（非标准验证级别）' : 'Custom run lifecycle (not a validation level)');
+      if (/^[A-Z][A-Z0-9_]*$/.test(s) || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(s)) return T.verificationInternal || (zh ? '内部记录级别（非标准验证级别）' : 'Internal record level (not a validation level)');
+      return publicScrubText(s.length > 120 ? s.slice(0, 119) + '…' : s);
+    }
+    function goalPlainForDisplay(job, T) {
+      const raw = String((job && (job.goal_summary || (job.plan && job.plan.goal))) || '').trim();
+      if (!raw) return { plain: '—', original: '', changed: false };
+      const zh = isZhDict(T);
+      if (!zh) return { plain: raw, original: raw, changed: false };
+      const low = raw.toLowerCase();
+      const cjk = /[\u4e00-\u9fff]/.test(raw);
+      const ascii = (raw.match(/[A-Za-z]/g) || []).length;
+      let plain = '';
+      if (low.indexOf('bull 2013') >= 0 || low.indexOf('backward-facing step') >= 0) {
+        plain = '用 Fluent 二维稳态标准 k-ε 与标准壁面函数、自建结构化四边形网格，复核 Bull 2013 第4章的后台阶分离流与再附着长度。';
+      } else if (low.indexOf('rae2822') >= 0) {
+        plain = '从已保存的 1500 步 RAE2822 SA 算例继续求解，最多再迭代 1200 步，做有界原型验证。';
+      } else if (!cjk || ascii > raw.length * 0.6) {
+        plain = raw.length > 108 ? raw.slice(0, 107).trim() + '…' : raw;
+      }
+      if (!plain || plain === raw) return { plain: publicScrubText(raw), original: publicScrubText(raw), changed: false };
+      return { plain, original: publicScrubText(raw), changed: true };
+    }
     function friendlyErr(e, T) {
       const raw = e && e.message ? String(e.message) : String(e || '');
       if (/Failed to fetch|NetworkError|Load failed|fetch failed|TypeError/i.test(raw)) return T.tasksLoadErrorDesc;
@@ -5644,7 +5896,7 @@ window.__ModuleLoader__.load({
         });
       };
       return h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' } },
-        h('button', { type: 'button', className: 'cfdwb-jobs-btn' + (small ? ' cfdwb-jobs-btn-small' : '') + (className ? ' ' + className : ''), onClick },
+        h('button', { type: 'button', className: 'cfdwb-jobs-btn' + (small ? ' cfdwb-jobs-btn-small' : '') + (className ? ' ' + className : ''), 'data-help': 'copyAction', onClick },
           state === 'ok' ? T.detailCopied : (state === 'fail' ? T.copyFailed : label)),
         state === 'ok' ? h('span', { className: 'cfdwb-jobs-copied', role: 'status', 'aria-live': 'polite' }, T.detailCopied) : null);
     }
@@ -5783,7 +6035,46 @@ window.__ModuleLoader__.load({
         body);
     }
 
-    function JobsPanel({ T, active, onHealth }) {
+    function sortJobsForDisplay(jobs, order) {
+      const list = (Array.isArray(jobs) ? jobs : []).filter(j => j && typeof j === 'object');
+      if (order !== 'updated') return list;
+      const ts = (v) => { const n = Date.parse(String(v == null ? '' : v)); return Number.isFinite(n) ? n : 0; };
+      return list.map((j, i) => ({ j, i })).sort((a, b) => {
+        const u = ts(b.j.updated_at) - ts(a.j.updated_at);
+        if (u !== 0) return u;
+        const f = ts(b.j.finished_at) - ts(a.j.finished_at);
+        if (f !== 0) return f;
+        return a.i - b.i;
+      }).map(x => x.j);
+    }
+    function pageScrollSnapshot() {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return { x: 0, y: 0, els: [] };
+      const els = [];
+      const seen = [];
+      const add = (el) => { if (el && typeof el.scrollTop === 'number' && seen.indexOf(el) < 0) { seen.push(el); els.push({ el, top: el.scrollTop }); } };
+      add(document.scrollingElement);
+      add(document.documentElement);
+      add(document.body);
+      let node = document.getElementById('cfdwb-main');
+      for (let depth = 0; node && depth < 8; depth += 1) { add(node); node = node.parentElement; }
+      return { x: typeof window.scrollX === 'number' ? window.scrollX : 0, y: typeof window.scrollY === 'number' ? window.scrollY : 0, els };
+    }
+    function scrollPageToTop() {
+      if (typeof window === 'undefined' || typeof document === 'undefined') return;
+      try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
+      [document.scrollingElement, document.documentElement, document.body].forEach(el => { if (el) { try { el.scrollTop = 0; } catch (e) { /* ignore */ } } });
+      let node = document.getElementById('cfdwb-main');
+      for (let depth = 0; node && depth < 8; depth += 1) {
+        try { node.scrollTop = 0; } catch (e) { /* ignore */ }
+        node = node.parentElement;
+      }
+    }
+    function restorePageScroll(snapshot) {
+      if (!snapshot || typeof window === 'undefined') return;
+      try { window.scrollTo(snapshot.x || 0, snapshot.y || 0); } catch (e) { /* ignore */ }
+      (snapshot.els || []).forEach(item => { try { if (item && item.el) item.el.scrollTop = item.top || 0; } catch (e) { /* ignore */ } });
+    }
+    function JobsPanel({ T, active, onHealth, refreshTick }) {
       const [payload, setPayload] = React.useState(null);
       const [loading, setLoading] = React.useState(false);
       const [jobsError, setJobsError] = React.useState('');
@@ -5810,6 +6101,8 @@ window.__ModuleLoader__.load({
       const detailRef = React.useRef(null);
       const selectedRef = React.useRef(selectedJobId);
       const activeRef = React.useRef(active);
+      const listScrollRef = React.useRef(null);
+      const lastRefreshTickRef = React.useRef(Number(refreshTick) || 0);
       const [liveDetails, setLiveDetails] = React.useState({});
       const liveSeq = React.useRef(0);
       React.useEffect(() => { payloadRef.current = payload; }, [payload]);
@@ -5848,7 +6141,7 @@ window.__ModuleLoader__.load({
           if (seq !== jobsSeq.current) return true;
           if (!data || data.ok === false) throw new Error((data && data.message) || T.error);
           const rawJobs = Array.isArray(data.jobs) ? data.jobs.filter(j => j && typeof j === 'object') : [];
-          const visibleJobs = rawJobs.filter(j => !isTestNoiseJob(j));
+          const visibleJobs = sortJobsForDisplay(rawJobs.filter(j => !isTestNoiseJob(j)), order);
           const nextData = Object.assign({}, data, { jobs: visibleJobs, hidden_test_count: rawJobs.length - visibleJobs.length });
           payloadRef.current = nextData;
           setPayload(nextData); setJobsError(''); setLastJobsAt(new Date());
@@ -5887,6 +6180,15 @@ window.__ModuleLoader__.load({
         fetchJobs(false);
         if (selectedRef.current) fetchDetail(selectedRef.current, false);
       }, [fetchJobs, fetchDetail]);
+      React.useEffect(() => {
+        const tick = Number(refreshTick) || 0;
+        if (tick === lastRefreshTickRef.current) return;
+        lastRefreshTickRef.current = tick;
+        if (tick > 0) {
+          fetchJobs(false);
+          if (selectedRef.current) fetchDetail(selectedRef.current, false);
+        }
+      }, [refreshTick, fetchJobs, fetchDetail]);
 
       // Jobs list polling: only while this tab is mounted/visible; stops when all jobs terminal and no error.
       React.useEffect(() => {
@@ -5938,13 +6240,28 @@ window.__ModuleLoader__.load({
       }, [active, selectedJobId, fetchDetail]);
 
       const openJob = (jobId) => {
+        listScrollRef.current = pageScrollSnapshot();
         setSelectedJobId(jobId); storageSet('cfdwb_selected_job', jobId); writeHashState({ job: jobId });
         setDetail(null); setDetailError(''); setDetail404(false);
+        scrollPageToTop();
       };
       const back = () => {
         setSelectedJobId(''); storageSet('cfdwb_selected_job', ''); writeHashState({ job: '' });
         setDetail(null); setDetailError(''); setDetail404(false);
       };
+      const usePageLayoutEffect = React.useLayoutEffect || React.useEffect;
+      usePageLayoutEffect(() => {
+        if (selectedJobId) {
+          scrollPageToTop();
+          return;
+        }
+        const snap = listScrollRef.current;
+        if (!snap) return;
+        restorePageScroll(snap);
+        let t = null;
+        try { t = setTimeout(() => { listScrollRef.current = null; restorePageScroll(snap); }, 0); } catch (e) { listScrollRef.current = null; }
+        return () => { if (t != null) clearTimeout(t); };
+      }, [selectedJobId]);
       const refreshAll = () => { fetchJobs(false); if (selectedJobId) fetchDetail(selectedJobId, false); };
 
       if (selectedJobId) {
@@ -5959,7 +6276,7 @@ window.__ModuleLoader__.load({
           h(BatchProgressPanel, { T, active }));
       }
 
-      const allJobs = (payload && Array.isArray(payload.jobs)) ? payload.jobs.filter(j => j && typeof j === 'object') : [];
+      const allJobs = sortJobsForDisplay((payload && Array.isArray(payload.jobs)) ? payload.jobs : [], order);
       const hiddenTestCount = (payload && Number(payload.hidden_test_count)) || 0;
       const reporting = (payload && payload.reporting && typeof payload.reporting === 'object') ? payload.reporting : {};
       const isReconMode = reporting.mode === 'reconstructed_final_only' || (allJobs.some(isReconstructedJob) && !reporting.live_progress_enabled);
@@ -6062,7 +6379,7 @@ window.__ModuleLoader__.load({
                 h('button', { key: 'solver-' + k, type: 'button', className: 'cfdwb-jobs-chip cfdwb-solver-chip', 'data-solver-filter': k, 'aria-pressed': solverFilter === k, onClick: () => setSolverFilter(k) }, label + ' ' + n))),
             [['all', T.tasksFilterAll, counts.all], ['active', T.tasksFilterActive, counts.active], ['waiting', T.tasksFilterWaiting, counts.waiting], ['ended', T.tasksFilterEnded, counts.ended]].map(([k, label, n]) =>
               h('button', { key: k, type: 'button', className: 'cfdwb-jobs-chip', 'aria-pressed': statusFilter === k, onClick: () => setStatusFilter(k) }, label + ' ' + n)),
-            h('input', { className: 'cfdwb-jobs-input', type: 'search', value: query, placeholder: T.tasksSearchPlaceholder, 'aria-label': T.tasksSearchPlaceholder, style: { flex: '1 1 200px' }, onChange: e => setQuery(e.target.value) }),
+            h('input', { className: 'cfdwb-jobs-input', type: 'search', value: query, placeholder: T.tasksSearchPlaceholder, 'aria-label': T.tasksSearchPlaceholder, style: { flex: '1 1 140px' }, onChange: e => setQuery(e.target.value) }),
             h('select', { className: 'cfdwb-jobs-select', 'aria-label': T.tasksRouteAll, value: routeFilter, onChange: e => setRouteFilter(e.target.value) },
               h('option', { value: 'all' }, T.tasksRouteAll), h('option', { value: 'B' }, T.tasksRouteB), h('option', { value: 'A', disabled: true }, T.tasksRouteA)),
             h('select', { className: 'cfdwb-jobs-select', 'aria-label': T.tasksSortLabel, value: order, onChange: e => setOrder(e.target.value) },
@@ -6103,7 +6420,7 @@ window.__ModuleLoader__.load({
             h('span', null, h('strong', null, T.tasksOverviewPrefix + ' · '), overviewText)),
           h('div', { className: 'cfdwb-listbar-right' },
             lastJobsAt ? h('span', { className: 'cfdwb-jobs-muted' }, T.detailPageUpdated + ' ' + fmtClock(lastJobsAt.toISOString())) : null,
-            h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small', onClick: refreshAll, disabled: loading }, h(Icon, { name: 'refresh', size: 14 }), loading ? T.loading : T.tasksRefresh))) : null,
+            h('button', { type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small', onClick: refreshAll, disabled: loading, title: T.tasksRefreshTitle || T.tasksRefresh }, h(Icon, { name: 'refresh', size: 14 }), loading ? T.loading : (T.tasksRefresh || T.refresh)))) : null,
         content,
         guidePanel,
         h(BatchProgressPanel, { T, active }));
@@ -6179,6 +6496,10 @@ window.__ModuleLoader__.load({
       const outcomeDesc = grade === 'not_assessed' ? T.detailOutcomeCurrentDesc : (grade === 'diagnostic_only' ? T.detailDiagnosticNote : (grade === 'converged_unvalidated' ? T.stCompletedDesc : ((grade === 'unconverged' || grade === 'warning') ? T.stCompletedWithWarningsDesc : T.detailNoData)));
       const outcomeCan = grade === 'diagnostic_only' ? T.archiveCanUseText : (grade === 'converged_unvalidated' ? T.stCompletedDesc : ((grade === 'unconverged' || grade === 'warning') ? T.stCompletedWithWarningsDesc : T.detailOutcomeCurrentDesc));
       const outcomeCannot = grade === 'diagnostic_only' ? T.detailOutcomeDiagnosticCannot : T.detailOutcomeNotValidation;
+      const verificationRaw = String(outcome.verification_level || '');
+      const goalForDisplay = goalPlainForDisplay(job, T);
+      const forceReasonRaw = typeof forces.reason === 'string' ? forces.reason : '';
+      const momentReasonRaw = typeof moments.reason === 'string' ? moments.reason : '';
 
       const kpiCaseValue = (cp.completed != null ? cp.completed : '—') + ' / ' + (cp.total != null ? cp.total : '—');
       let kpiStageValue = stageName;
@@ -6285,7 +6606,7 @@ window.__ModuleLoader__.load({
       const gpStats = [
         { label: T.gradePanelClaim, value: outcome.convergence_claimed === true ? (zh ? '是（仍需人工复核）' : 'yes (manual review still required)') : (zh ? '否 / 未声明' : 'no / not claimed') },
         { label: T.detailKpiCase, value: kpiCaseValue },
-        { label: T.gradePanelLevel, value: String(outcome.verification_level || '—'), wide: true },
+        { label: T.gradePanelLevel, value: verificationLevelLabel(verificationRaw, T), raw: verificationRaw || undefined, wide: true },
         { label: T.gradePanelScope, value: gpScope, wide: true },
       ];
       const heroIcon = vTone === 'danger' ? '×' : (vTone === 'ok' ? '✓' : (vTone === 'run' ? '●' : '▲'));
@@ -6301,7 +6622,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-grade-kicker' }, runningLive ? T.livePanelKicker : T.gradePanelKicker),
           h('div', { className: 'cfdwb-grade-title' }, panelTitle),
           h('div', { className: 'cfdwb-grade-stats' }, gpStats.map((g, i) => h('div', { key: i, className: 'cfdwb-grade-stat' + (g.wide ? ' wide' : '') },
-            h('div', { className: 'cfdwb-grade-stat-label' }, g.label), h('div', { className: 'cfdwb-grade-stat-value' }, g.value)))),
+            h('div', { className: 'cfdwb-grade-stat-label' }, g.label), h('div', { className: 'cfdwb-grade-stat-value', 'data-raw': g.raw || undefined }, g.value)))),
           h('div', { className: 'cfdwb-grade-foot' }, runningLive ? T.livePanelFoot : T.gradePanelFoot)));
 
       const nextActions = (err && Array.isArray(err.next_action_keys) && err.next_action_keys.length) ? err.next_action_keys : ['copy_error', 'ask_assistant', 'reauthorize_new_job', 'check_evidence'];
@@ -6427,8 +6748,11 @@ window.__ModuleLoader__.load({
         ? h('div', null,
           recon ? h('div', { className: 'cfdwb-jobs-muted', style: { marginBottom: '5px' } }, T.detailForcesFinalOnly) : null,
           h('div', { className: 'cfdwb-chipset' }, forceParts.length ? forceParts.map((x, i) => h('span', { key: i, className: 'cfdwb-jobs-opchip' }, x)) : h('span', { className: 'cfdwb-jobs-muted' }, T.detailNoData)),
-          h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '6px' } }, (forcesComplete ? T.detailForcesComplete : T.detailForcesIncomplete)))
-        : h('div', { className: 'cfdwb-live-empty', role: 'status' }, T.detailForcesUnavailable + ' ' + T.detailForcesNotExtracted + (forces.reason ? ' (' + forces.reason + ')' : ''));
+          h('div', { className: 'cfdwb-jobs-muted', style: { marginTop: '6px' }, 'data-reason': forceReasonRaw || momentReasonRaw || undefined },
+            (forcesComplete ? T.detailForcesComplete : T.detailForcesIncomplete) +
+            (!forcesComplete && forces.available && !moments.available ? ' · ' + (T.detailMomentsMissing || friendlyReasonText(momentReasonRaw, T)) : '')))
+        : h('div', { className: 'cfdwb-live-empty', role: 'status', 'data-reason': forceReasonRaw || undefined },
+            T.detailForcesUnavailable + ' ' + T.detailForcesNotExtracted + (forceReasonRaw ? ' (' + friendlyReasonText(forceReasonRaw, T) + ')' : ''));
       const liveIntro = runningLive
         ? (stepTotal ? T.liveFrameIntro.replace('{done}', String(stepCur != null ? stepCur : '—')).replace('{total}', String(stepTotal)) : T.liveFrameIntroNoTotal.replace('{done}', String(stepCur != null ? stepCur : '—')))
         : '';
@@ -6489,7 +6813,7 @@ window.__ModuleLoader__.load({
       const planCard = h('details', { className: 'cfdwb-card cfdwb-onb-fold-card', 'data-help': 'mesh', 'data-onb-fold': 'plan' },
         h('summary', { className: 'cfdwb-onb-fold-summary' },
           h('span', { className: 'cfdwb-onb-fold-title' }, h(Icon, { name: 'book', size: 16 }), ' ', T.detailPlanTitle),
-          h('span', { className: 'cfdwb-onb-fold-line' }, routeShort(T, job) + ' · ' + onbClip(publicScrubText(plan.goal || job.goal_summary) || '—', 52)),
+          h('span', { className: 'cfdwb-onb-fold-line' }, routeShort(T, job) + ' · ' + onbClip(goalForDisplay.plain, 52)),
           h('span', { className: 'cfdwb-onb-fold-hint' }, h('span', { className: 'cfdwb-onb-hint-open' }, T.onbDetailsOpen), h('span', { className: 'cfdwb-onb-hint-close' }, T.onbDetailsClose))),
         h('div', { className: 'cfdwb-onb-fold-body' },
           h('dl', { className: 'cfdwb-jobs-kv' },
@@ -6637,7 +6961,10 @@ window.__ModuleLoader__.load({
           h('span', { className: 'cfdwb-jobs-muted cfdwb-jobs-mono' }, publicScrubText(job.job_id || jobId)),
           job.job_id ? h(CopyButton, { text: publicScrubText(job.job_id), label: T.copyJobId, T, small: true }) : null),
         h('h2', { className: 'cfdwb-detail-title' }, publicText(jobDisplayTitle(job, T))),
-        h('p', { className: 'cfdwb-detail-goal' }, T.detailGoalPrefix + (publicScrubText(job.goal_summary || (plan && plan.goal)) || '—')),
+        h('p', { className: 'cfdwb-detail-goal' }, T.detailGoalPrefix + goalForDisplay.plain),
+        goalForDisplay.changed ? h('details', { className: 'cfdwb-detail-goal-orig', 'data-goal-orig': 'true' },
+          h('summary', null, T.goalOriginal || (zh ? '查看原文' : 'Show original')),
+          h('p', null, goalForDisplay.original)) : null,
         h('p', { className: 'cfdwb-onb-plain', 'data-onb-plain': 'detail' }, jobPlainSummary(job, T)));
 
       return h('div', { className: 'cfdwb-jobs-shell', 'data-help': 'jobCard' },
@@ -7363,11 +7690,56 @@ window.__ModuleLoader__.load({
       const [helpRef, setHelpRef] = React.useState(null);
       const [helpLocked, setHelpLocked] = React.useState(false);
       const [helpCollapsed, setHelpCollapsed] = React.useState(false);
+      const [rootWidth, setRootWidth] = React.useState(() => (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 1440);
+      const [helpDrawerOpen, setHelpDrawerOpen] = React.useState(false);
+      const [jobsRefreshTick, setJobsRefreshTick] = React.useState(0);
       const rootRef = React.useRef(null);
       const helpPanelRef = React.useRef(null);
       const helpLockedRef = React.useRef(false);
       const helpRefRef = React.useRef(null);
       helpRefRef.current = helpRef;
+      const helpRailHidden = rootWidth > 0 && rootWidth < 1280;
+      const detailNarrow = rootWidth > 0 && rootWidth < 1500;
+      React.useEffect(() => {
+        const el = rootRef.current;
+        if (!el) return undefined;
+        const readWidth = () => {
+          let w = 0;
+          try { w = el.getBoundingClientRect ? el.getBoundingClientRect().width : 0; } catch (e) { w = 0; }
+          if (!w) w = el.clientWidth || 0;
+          if (w > 0) setRootWidth(prev => Math.abs(prev - w) > 0.5 ? w : prev);
+        };
+        readWidth();
+        let ro = null;
+        try {
+          if (typeof ResizeObserver !== 'undefined') {
+            ro = new ResizeObserver(readWidth);
+            ro.observe(el);
+          }
+        } catch (e) { ro = null; }
+        if (typeof window !== 'undefined') window.addEventListener('resize', readWidth);
+        return () => {
+          if (ro) { try { ro.disconnect(); } catch (e) { /* ignore */ } }
+          if (typeof window !== 'undefined') window.removeEventListener('resize', readWidth);
+        };
+      }, []);
+      React.useEffect(() => {
+        if (helpRailHidden) return undefined;
+        if (helpDrawerOpen) setHelpDrawerOpen(false);
+        return undefined;
+      }, [helpRailHidden, helpDrawerOpen]);
+      React.useEffect(() => {
+        if (!helpDrawerOpen) return undefined;
+        try { if (helpPanelRef.current && typeof helpPanelRef.current.focus === 'function') helpPanelRef.current.focus(); } catch (e) { /* focus best-effort */ }
+        const onEsc = (e) => {
+          if (e && e.key === 'Escape') {
+            try { e.preventDefault(); } catch (err) { /* ignore */ }
+            setHelpDrawerOpen(false);
+          }
+        };
+        if (typeof window !== 'undefined') window.addEventListener('keydown', onEsc);
+        return () => { if (typeof window !== 'undefined') window.removeEventListener('keydown', onEsc); };
+      }, [helpDrawerOpen]);
       React.useEffect(() => {
         startMountedRef.current = true;
         return () => {
@@ -7450,7 +7822,8 @@ window.__ModuleLoader__.load({
         };
       }, [T]);
 
-      const refresh = React.useCallback(async () => {
+      const refresh = React.useCallback(async (fromTopbar) => {
+        if (fromTopbar === true) setJobsRefreshTick(v => v + 1);
         setLoading(true); setLoadError(''); setExamplesError(''); setArtifactsError('');
         const [ovRes, exRes, artRes] = await Promise.allSettled([
           getJson('/api/overview'), getJson('/api/examples'),
@@ -7668,8 +8041,14 @@ window.__ModuleLoader__.load({
               h('span', null, statusText),
               (healthTone === 'ok' && lastOverviewAt) ? h('span', { className: 'cfdwb-status-time' }, '· ' + fmtClock(lastOverviewAt.toISOString())) : null),
             h(LanguageControl, { lang, onChange: (next) => { if (typeof onLangChange === 'function') onLangChange(next); }, T }),
+            helpRailHidden ? h('button', {
+              type: 'button', className: 'cfdwb-btn cfdwb-help-open', 'data-help-open': 'true',
+              'aria-expanded': helpDrawerOpen ? 'true' : 'false', 'aria-controls': 'cfdwb-help-body',
+              'aria-label': T.helpDrawerLabel || T.helpButton || 'Help', title: T.helpDrawerLabel || T.helpButton || 'Help',
+              onClick: () => setHelpDrawerOpen(v => !v),
+            }, h('span', { className: 'help-q', 'aria-hidden': true }, '?'), h('span', null, T.helpButton || '帮助 / ?')) : null,
             h(AppearanceControl, { appearance, onChange: changeAppearance, T }),
-            h('button', { type: 'button', className: 'cfdwb-btn cfdwb-top-refresh', onClick: refresh, disabled: loading, 'aria-busy': loading }, h(Icon, { name: 'refresh', size: 14 }), h('span', null, loading ? T.loading : T.refresh)))));
+            h('button', { type: 'button', className: 'cfdwb-btn cfdwb-top-refresh', onClick: () => refresh(true), disabled: loading, 'aria-busy': loading, title: T.refreshAllTitle || T.refresh }, h(Icon, { name: 'refresh', size: 14 }), h('span', null, loading ? T.loading : T.refresh)))));
 
       const offlineBox = offlineNow
         ? h('div', { className: 'cfdwb-offline', role: 'alert', 'data-help': 'artifacts' },
@@ -7677,7 +8056,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-jobs-errorbox' },
             h('div', { style: { marginBottom: '5px', fontWeight: 600 } }, loadError || T.offline),
             h('div', { className: 'cfdwb-jobs-muted' }, T.offlineHint),
-            h('div', { style: { marginTop: '8px' } }, h('button', { type: 'button', className: 'cfdwb-btn', style: btn, onClick: refresh, disabled: loading }, T.tasksRetry))))
+            h('div', { style: { marginTop: '8px' } }, h('button', { type: 'button', className: 'cfdwb-btn', style: btn, onClick: () => refresh(true), disabled: loading }, T.tasksRetry))))
         : null;
 
       const partialBanner = (!loading && overview && partialMessages.length)
@@ -7687,7 +8066,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'bar-title' }, T.partialHealth),
             h('div', { className: 'bar-desc' },
               partialMessages.slice(0, 4).map((p, i) => h('div', { key: i }, p.label + ': ' + p.msg)),
-              h('div', { style: { marginTop: '6px' } }, h('button', { type: 'button', className: 'cfdwb-btn', style: { ...btn, minHeight: '40px', padding: '6px 10px' }, onClick: refresh }, T.tasksRefresh)))))
+              h('div', { style: { marginTop: '6px' } }, h('button', { type: 'button', className: 'cfdwb-btn', style: { ...btn, minHeight: '40px', padding: '6px 10px' }, onClick: () => refresh(true) }, T.tasksRefresh)))))
         : null;
 
       const envErrors = envs.filter(e => e && e.error);
@@ -7957,10 +8336,19 @@ window.__ModuleLoader__.load({
         h('div', { style: grid3 }, envCard, kbCard, policyCard));
       const pageTitle = activeTab === 'archive' ? T.tabArchive : (activeTab === 'knowledge' ? T.tabKnowledge : (activeTab === 'maps' ? T.tabMaps : (activeTab === 'assets' ? T.tabAssets : T.tabTasks)));
       const pageLead = activeTab === 'archive' ? T.archiveSubtitle : (activeTab === 'knowledge' ? T.knowledgeSubtitle : (activeTab === 'maps' ? T.mapsSubtitle : (activeTab === 'assets' ? T.assetsSubtitle : T.subtitle)));
-      return h('div', { className: 'cfdwb-root', 'data-cfd-theme': theme, 'data-cfd-appearance': appearance, ref: rootRef },
-        h('style', null, CSS + V2_CSS_A + V2_CSS_B + V2_CSS_C + V2_CSS_KM + V2_CSS_START),
+      return h('div', {
+        className: 'cfdwb-root' + (helpRailHidden ? ' is-help-rail-hidden' : '') + (detailNarrow ? ' is-detail-narrow' : ''),
+        'data-cfd-theme': theme, 'data-cfd-appearance': appearance, ref: rootRef,
+        'data-container-width': String(Math.round(rootWidth)), 'data-help-rail': helpRailHidden ? 'hidden' : 'docked',
+        'data-help-drawer': helpDrawerOpen && helpRailHidden ? 'open' : 'closed',
+      },
+        h('style', null, CSS + V2_CSS_A + V2_CSS_B + V2_CSS_C + V2_CSS_KM + V2_CSS_START + V2_CSS_FEEDBACK),
         h('a', { className: 'cfdwb-skip', href: '#cfdwb-main' }, T.skipToContent),
         topbar,
+        helpRailHidden && helpDrawerOpen ? h('button', {
+          type: 'button', className: 'cfdwb-help-backdrop', 'aria-label': T.helpClose || 'Close help', tabIndex: -1,
+          onClick: () => setHelpDrawerOpen(false),
+        }) : null,
         h('div', { className: 'cfdwb-layout' },
           h('main', { id: 'cfdwb-main', className: 'cfdwb-shell' },
             h('div', { className: 'cfdwb-pagehead' },
@@ -7972,7 +8360,7 @@ window.__ModuleLoader__.load({
             startCard, offlineBox, partialBanner, tabsBar,
             h('div', { className: 'cfdwb-panels' },
               panel('tasks', h('div', { className: 'cfdwb-panel-stack' },
-                h(JobsPanel, { T, active: activeTab === 'tasks', onHealth: setJobsHealth }))),
+                h(JobsPanel, { T, active: activeTab === 'tasks', onHealth: setJobsHealth, refreshTick: jobsRefreshTick }))),
               panel('archive', archivePanel),
               panel('knowledge', knowledgePanel),
               panel('maps', h(KnowledgeMapPanel, { T, active: activeTab === 'maps' })),
@@ -7987,6 +8375,7 @@ window.__ModuleLoader__.load({
           h(HelpPanel, {
             T, helpRef, locked: helpLocked, collapsed: helpCollapsed,
             onToggle: () => setHelpCollapsed(v => !v), panelRef: helpPanelRef,
+            isDrawer: helpRailHidden && helpDrawerOpen, onCloseDrawer: () => setHelpDrawerOpen(false),
           })));
     }
 

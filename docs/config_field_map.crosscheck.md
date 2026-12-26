@@ -1,7 +1,7 @@
 # 配置字段分类表 · 交叉验证（机器 vs 人工）
 
 > `scripts/crosscheck_config_map.py` 生成。两份**独立来源**：机器（③ 事实层）与人工 sidecar。
-- 共同字段：73  一致：73  不一致：0  人工待验：0
+- 共同字段：74  一致：74  不一致：0  人工待验：0
 
 | 字段 | 机器 | 人工 | 判定 |
 |---|---|---|---|
@@ -59,6 +59,7 @@
 | `report.format` | applied | applied | OK |
 | `results.contours` | applied | applied | OK |
 | `results.export_formats` | applied | applied | OK |
+| `results.field_slices` | applied | applied | OK |
 | `results.fields` | applied | applied | OK |
 | `results.force_zone_ids` | applied | applied | OK |
 | `results.forces` | applied | applied | OK |

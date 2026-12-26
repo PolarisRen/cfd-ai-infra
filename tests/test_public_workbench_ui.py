@@ -123,8 +123,10 @@ REQUIRED_BROWSER_CHECKS = (
     "panel_expands_again",
     "dark_theme_recolors_help_panel",
     "mobile_390_no_horizontal_overflow",
-    "mobile_390_help_below_content_not_overlay",
+    "mobile_390_help_rail_hidden_with_visible_help_button",
+    "mobile_390_help_drawer_opens_in_viewport_scrollable_with_backdrop",
     "mobile_390_help_still_updates_on_focus",
+    "mobile_390_help_drawer_close_restores_hidden_rail",
     "generic_tabs_present",
     "no_legacy_terms_in_rendered_dom",
     "knowledge_tab_renders_search_and_preflight",
@@ -152,7 +154,7 @@ REQUIRED_BROWSER_CHECKS = (
     "language_switch_exposes_no_internal_data",
     "api_requests_get_only_loopback",
     "no_page_errors",
-    "onboarding_tasks_guide_visible_and_faq_collapsed",
+    "onboarding_tasks_guide_compact_summary_visible_and_collapsed",
     "onboarding_assets_guide_and_default_folds",
     "english_onboarding_guide_renders",
     "onboarding_every_tab_has_guide_and_collapsed_faq",
@@ -736,6 +738,7 @@ def test_public_starccm_metrics_and_solver_helpers_node():
         "resContinuity": "连续性", "resEnergy": "能量", "resXvel": "X 向速度",
         "resYvel": "Y 向速度", "resZvel": "Z 向速度", "resNut": "湍流黏性",
         "resTke": "湍动能 Tke", "resSdr": "比耗散率 Sdr",
+        "resK": "k（湍流动能）", "resEpsilon": "epsilon（湍流耗散率）",
     }
     program = "\n".join([
         api_src,
@@ -746,8 +749,10 @@ def test_public_starccm_metrics_and_solver_helpers_node():
         "  'Y-momentum': [{i: 1, v: 0.3}, {i: 2, v: 0.15}],",
         "  'Z-momentum': [{i: 1, v: 0.4}, {i: 2, v: 0.2}],",
         "  Tke: [{i: 1, v: 0.5}, {i: 2, v: 0.25}],",
-        "  Sdr: [{i: 1, v: 0.6}, {i: 2, v: 0.3}]",
-        "}, latest: {Continuity: 0.05, 'X-momentum': 0.1, 'Y-momentum': 0.15, 'Z-momentum': 0.2, Tke: 0.25, Sdr: 0.3}};",
+        "  Sdr: [{i: 1, v: 0.6}, {i: 2, v: 0.3}],",
+        "  k: [{i: 1, v: 0.031}, {i: 2, v: 0.016}],",
+        "  epsilon: [{i: 1, v: 0.0071}, {i: 2, v: 0.0036}]",
+        "}, latest: {Continuity: 0.05, 'X-momentum': 0.1, 'Y-momentum': 0.15, 'Z-momentum': 0.2, Tke: 0.25, Sdr: 0.3, k: 0.016, epsilon: 0.0036}};",
         "const keys = residualKeysOf(residuals);",
         "const infos = keys.map(k => residualInfoFor(residuals, k));",
         "const labels = infos.map(x => eqLabel(T, x.eq));",
@@ -778,14 +783,15 @@ def test_public_starccm_metrics_and_solver_helpers_node():
                               encoding="utf-8", errors="replace", timeout=30)
     assert proc.returncode == 0, proc.stderr[-1500:]
     out = json.loads(proc.stdout)
-    assert out["keys"] == ["continuity", "xvel", "yvel", "zvel", "tke", "sdr"], out
+    assert out["keys"] == ["continuity", "xvel", "yvel", "zvel", "tke", "sdr", "k", "epsilon"], out
     assert "other" not in out["keys"]
-    assert len(set(out["labels"])) == 6, out["labels"]
+    assert len(set(out["labels"])) == 8, out["labels"]
     assert out["labels"][0] == "连续性"
     for label, raw in zip(out["labels"][1:4], ("X-momentum", "Y-momentum", "Z-momentum")):
         assert raw in label, (raw, label)
     assert "Tke" in out["labels"][4] and "Sdr" in out["labels"][5], out["labels"]
-    assert all(abs(a - b) < 1e-12 for a, b in zip(out["values"], [0.05, 0.1, 0.15, 0.2, 0.25, 0.3])), out["values"]
+    assert out["labels"][6] == "k（湍流动能）" and out["labels"][7] == "epsilon（湍流耗散率）", out["labels"]
+    assert all(abs(a - b) < 1e-12 for a, b in zip(out["values"], [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.016, 0.0036])), out["values"]
     assert out["panels"] == [["CD", 2, 0.4997], ["CL", 2, 0.006]], out["panels"]
     assert out["forcePanels"] == [["Fx", 2, 0.0023], ["Fy", 2, 0.000028]], out["forcePanels"]
     assert out["coefPanels"] == ["CD", "CL"] and out["count"] == 2 and out["hasTime"] is False, out

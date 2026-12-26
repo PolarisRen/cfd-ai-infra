@@ -1,6 +1,6 @@
 # 默认速度/压力场切片（`results.field_slices`）
 
-> 状态（v1.7.0）：后端采样、进度投影、只读 API 与测试已实现；`RunLifecycle` adapter 与 STAR 显式 `not_sampled`/unsupported 状态已加入；**公开只读工作台 UI 已接入** `metrics.field_slices` 摘要、真实 PNG 与缺失空态（见 §5.2）。
+> 状态（v1.7.1）：后端采样、进度投影、只读 API 与测试已实现；`RunLifecycle` adapter 与 STAR 显式 `not_sampled`/unsupported 状态已加入；**公开只读工作台 UI 已接入** `metrics.field_slices` 摘要、真实 PNG 与缺失空态（见 §5.2）；新增已完成旧 run 的只读最终导出回填（`final_export_backfill`）与 post-terminal 进度投影（见 §5.3）。
 > 本文中的“真实环境采样”指在本地 Fluent 2025 R1 + PyFluent 0.42.1 环境只读重开已有 solved case/data 后采样；相关内部验证记录不随公开仓库分发，也不是求解收敛或验证级结论。
 
 ## 1. 默认规则
@@ -162,6 +162,17 @@ API 工程与 STAR 许可证验证，不在当前实现范围内，因此明确�
   `tests/test_field_focus_ui.py`（与用户确认关注指标共用）与
   `tests/test_public_workbench_ui.py`。
 
+### 5.3 已完成旧 run 的只读最终导出回填（`final_export_backfill`，v1.7.1）
+
+针对字段采样代码上线前已完成、但已有最终导出 CSV 的真实 run，新增离线模块 `cfdautopipe/field_slices_backfill.py` 与测试 `tests/test_field_slices_backfill.py`（4 项）。它**不启动 Fluent/STAR、不求解，也不重新跑网格**：只读源 run 的最终导出 CSV（坐标 + 值），复用 `field_slices` 同一 `_grid_dims` / `_render_png` 代码生成默认 2D 单个 `xy_plane`（轴 z、位置 0、u=x、v=y）的 `velocity-magnitude` + `pressure` PNG、有界 JSON 与审计 manifest，写入 `<job_dir>/field_slices/`；随后向 `<job_dir>/progress.jsonl` **原子追加**一条 `field_slices` 事件（旧文件字节为精确前缀，不改旧事件/旧进度/旧结果/CSV/case/data/旧图，不触碰 `data/job_focus.json`）。
+
+- `job_progress.project_job_detail` 允许 `job_finished` 之后追加的 `field_slices` 仅更新最新切片指标，不改变终态 `status`/`outcome`/`finished_at`；历史/旧任务不因此被伪造成 live。若运行中的长驻 API 进程早于本次逻辑启动，需要重启一次才能加载新的投影行为；数据回填本身不需要重写。
+- **Provenance 契约**：`metrics.field_slices` 顶层保留并暴露 `source="final_export_backfill"`、`source_stage="final_result"`、`driver="fluent"`、`supported=true`、`available=true`、`status="sampled"`、`sampling_mode="final_export_backfill"`、`realtime=false`、`live_step=false`、`sampled_at` / `generated_at`、`sampling_source="final_export_csv_backfill"`。其中 `sampled_at`/`generated_at` 是回填生成时间，不是原运行当时的实时步或终态采样时间；PNG 标题标记 `[final export backfill]` 以避免与实时采样混淆。
+- 嵌套 `provenance` 只保留白名单元数据：`kind`、`source`、`source_stage`、`sampling_mode`、`derivation`、`library`、`generated_at`、`realtime`、`live_step`、`row_count`、`grid_cells`、`grid_fill`、`grid_fill_min`、`source_csv`（`name`/`path`/`role`/`sha256`/`rows`/`bytes`）、`cross_check_rows`、`cross_check_max_abs_diff`、`outputs`（`kind`/`variable`?/`file`/`sha256`/`bytes`）、`manifest`、`notes`；`artifact` 为 job 内 `field_slices/<name>_field_slices.json` 的摘要与哈希。**API 仅暴露相对文件名、哈希、计数、派生说明与固定标签，不暴露绝对路径或私密数据根**；完整网格数值只存于该 JSON，审计 manifest 在 `<job_dir>/field_slices/backfill_manifest.json`（记录 progress before/after SHA-256、事件 seq、源 CSV 哈希/行数、输出哈希、`untouched` 列表）。
+- 交叉检查只比较 CSV 自带的 `velocity-magnitude` 与 `hypot(x-velocity, y-velocity)` 并记录 `cross_check_max_abs_diff`，不修改源值、不生成额外曲线。源文件/坐标不一致、缺列、非法网格、已存在回填与源哈希冲突等均 fail-closed（`BackfillError`），不写入半成品。
+- `field_slices._render_png` 同时修正右侧色标留白，保证科学计数法标签（如 `5.784e+04`）不被画布裁切。公开仓库与测试仅使用合成 CSV 与临时 job store；内部真实回填的原始 run 数据、报告、内部哈希与 run ID 不随公开仓库分发，也不构成验证级结论。
+
+
 **未完成/边界**（不掩盖）：
 - STAR-CCM+ generic/sphere **未接真实场采样**（仅后端显式状态，见上表）；`results.field_slices`
   的启用/变量/切面配置对 STAR 没有实际采样效果（但关闭/错误配置仍被 config 校验）。
@@ -177,6 +188,7 @@ API 工程与 STAR 许可证验证，不在当前实现范围内，因此明确�
 
 ```powershell
 python tests\test_field_slices.py          # 15 项：默认 2D=1/3D=3、中心/轴/变量、覆盖/关闭、失败关闭、fake 采样、PNG 哈希、job 事件/API/PNG 端点/旧任务不伪造、run_fluent_plan 自动触发、RunLifecycle capture / STAR 显式 not_sampled 状态
+python tests\test_field_slices_backfill.py # 4 项：合成 CSV 回填网格/统计/PNG、原子追加与旧字节保留、provenance/API 白名单、幂等与源变更拒绝、坏源/坐标不一致失败关闭、job_finished 后字段切片投影
 python tests\test_field_focus_ui.py       # 场切片 UI 与关注指标确认入口：合成 2D/3D/STAR/空态，Node 渲染；Node + Edge + 本地 React 可用时运行无头浏览器场景，写入仅临时 ledger
 python tests\test_public_workbench_ui.py  # 公开只读工作台 UI 静态/Node/无头 Edge 契约
 python scripts\check_config_consumption.py # results.field_slices 计入已消费字段（当前 84 项）
