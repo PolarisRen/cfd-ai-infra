@@ -134,7 +134,7 @@ window.__ModuleLoader__.load({
       "tasksRouteB": "已有网格",
       "tasksRouteA": "从几何到网格（规划中）",
       "tasksSortLabel": "排序",
-      "tasksSortRecent": "最近更新",
+      "tasksSortRecent": "最近结束",
       "tasksSortStarted": "开始时间",
       "tasksSortStatus": "状态",
       "tasksViewAllHistory": "查看全部历史 →",
@@ -869,7 +869,7 @@ window.__ModuleLoader__.load({
       "tasksRouteB": "Existing mesh",
       "tasksRouteA": "Geometry to mesh (planned)",
       "tasksSortLabel": "Sort",
-      "tasksSortRecent": "Recently updated",
+      "tasksSortRecent": "Recently finished",
       "tasksSortStarted": "Start time",
       "tasksSortStatus": "Status",
       "tasksViewAllHistory": "View full history →",
@@ -4777,8 +4777,9 @@ window.__ModuleLoader__.load({
       else if (plane === 'zx') label = T.fieldSlicesPlaneZX || 'ZX';
       else label = (T.fieldSlicesPlane || 'Plane') + (s.id ? ' ' + String(s.id) : '');
       const pos = toNum(s.position);
-      if (axis) label += ' · ' + (T.fieldSlicesNormal || 'normal') + ' ' + axis.toUpperCase() + (pos != null ? '=' + fmtSci(pos, 4) + (s.unit ? ' ' + s.unit : '') : '');
-      else if (pos != null) label += ' · ' + fmtSci(pos, 4) + (s.unit ? ' ' + s.unit : '');
+      const posText = (pos != null && Math.abs(pos) < 1e-9) ? '0' : (pos != null ? fmtSci(pos, 4) : '');
+      if (axis) label += ' · ' + (T.fieldSlicesNormal || 'normal') + ' ' + axis.toUpperCase() + (pos != null ? '=' + posText + (s.unit ? ' ' + s.unit : '') : '');
+      else if (pos != null) label += ' · ' + posText + (s.unit ? ' ' + s.unit : '');
       return label;
     }
     function fieldSlicesModel(raw, jobId) {
@@ -6067,11 +6068,19 @@ window.__ModuleLoader__.load({
       const list = (Array.isArray(jobs) ? jobs : []).filter(j => j && typeof j === 'object');
       if (order !== 'updated') return list;
       const ts = (v) => { const n = Date.parse(String(v == null ? '' : v)); return Number.isFinite(n) ? n : 0; };
+      const activeStatus = { pending_approval: true, queued: true, running: true };
+      const terminalStatus = { completed: true, completed_with_warnings: true, failed: true, cancelled: true };
+      const key = (j) => {
+        const st = String(j.status == null ? '' : j.status).trim().toLowerCase();
+        const fin = ts(j.finished_at);
+        const started = ts(j.started_at);
+        if (activeStatus[st] || (!terminalStatus[st] && fin <= 0)) return [0, -ts(j.updated_at), -started];
+        const primary = fin > 0 ? fin : ts(j.updated_at);
+        return [1, -primary, -started];
+      };
       return list.map((j, i) => ({ j, i })).sort((a, b) => {
-        const u = ts(b.j.updated_at) - ts(a.j.updated_at);
-        if (u !== 0) return u;
-        const f = ts(b.j.finished_at) - ts(a.j.finished_at);
-        if (f !== 0) return f;
+        const ka = key(a.j), kb = key(b.j);
+        for (let n = 0; n < ka.length; n += 1) { if (ka[n] !== kb[n]) return ka[n] - kb[n]; }
         return a.i - b.i;
       }).map(x => x.j);
     }
@@ -7724,6 +7733,7 @@ window.__ModuleLoader__.load({
       const rootRef = React.useRef(null);
       const helpPanelRef = React.useRef(null);
       const helpTitleRef = React.useRef(null);
+      const helpDrawerOpeningRef = React.useRef(false);
       const helpLockedRef = React.useRef(false);
       const helpRefRef = React.useRef(null);
       helpRefRef.current = helpRef;
@@ -7754,19 +7764,20 @@ window.__ModuleLoader__.load({
       }, []);
       React.useEffect(() => {
         if (helpRailHidden) return undefined;
-        if (helpDrawerOpen) setHelpDrawerOpen(false);
+        if (helpDrawerOpen) { helpDrawerOpeningRef.current = false; setHelpDrawerOpen(false); }
         return undefined;
       }, [helpRailHidden, helpDrawerOpen]);
       React.useEffect(() => {
         if (!helpDrawerOpen) return undefined;
-        let raf = null;
+        let raf = null, guardTimer = null;
         const focusTitle = () => {
           const panelEl = helpPanelRef.current;
           const titleEl = helpTitleRef.current || (panelEl && panelEl.querySelector ? panelEl.querySelector('.cfdwb-help-title') : null);
           try { if (titleEl && typeof titleEl.focus === 'function') titleEl.focus(); } catch (e) { /* focus best-effort */ }
         };
         focusTitle();
-        try { if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(focusTitle); } catch (e) { raf = null; }
+        try { if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(() => { focusTitle(); }); } catch (e) { raf = null; }
+        try { if (typeof setTimeout === 'function') guardTimer = setTimeout(() => { helpDrawerOpeningRef.current = false; }, 90); } catch (e) { guardTimer = null; }
         const onEsc = (e) => {
           if (e && e.key === 'Escape') {
             try { e.preventDefault(); } catch (err) { /* ignore */ }
@@ -7777,6 +7788,8 @@ window.__ModuleLoader__.load({
         return () => {
           if (typeof window !== 'undefined') window.removeEventListener('keydown', onEsc);
           if (raf != null && typeof cancelAnimationFrame === 'function') { try { cancelAnimationFrame(raf); } catch (e) { /* ignore */ } }
+          if (guardTimer != null && typeof clearTimeout === 'function') { try { clearTimeout(guardTimer); } catch (e) { /* ignore */ } }
+          helpDrawerOpeningRef.current = false;
         };
       }, [helpDrawerOpen]);
       React.useEffect(() => {
@@ -7792,6 +7805,10 @@ window.__ModuleLoader__.load({
         if (!rootEl || typeof window === 'undefined' || typeof rootEl.addEventListener !== 'function') return undefined;
         const updateFrom = (target) => {
           if (helpLockedRef.current) return;
+          // Opening the drawer resets to the workbench overview; ignore
+          // focusin/pointerover from that same transition (e.g. the browser
+          // focusing the first close button) until the overview focus settles.
+          if (helpDrawerOpeningRef.current) return;
           const el = helpElementFrom(target);
           if (!el || !rootEl.contains(el)) return;
           const panelEl = helpPanelRef.current;
@@ -8064,6 +8081,7 @@ window.__ModuleLoader__.load({
             h('code', null, startPrompt),
             h(CopyButton, { text: startPrompt, label: T.startCopy, T, small: true }))) : null);
       const closeHelpDrawer = () => {
+        helpDrawerOpeningRef.current = false;
         setHelpDrawerOpen(false);
         try {
           if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
@@ -8075,8 +8093,8 @@ window.__ModuleLoader__.load({
       const toggleHelpDrawer = () => {
         if (helpDrawerOpen) { closeHelpDrawer(); return; }
         if (!helpLockedRef.current) {
-          const cur = helpRefRef.current;
-          if (!cur || !cur.id) setHelpRef({ id: 'about' });
+          helpDrawerOpeningRef.current = true;
+          setHelpRef({ id: 'about' });
         }
         setHelpDrawerOpen(true);
       };

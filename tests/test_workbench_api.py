@@ -1136,6 +1136,61 @@ def test_jobs_order_updated_same_second_breaks_ties_by_finished_at():
                     assert jobs[1]["finished_at"] == "2026-12-19T08:01:00Z"
 
 
+
+
+def test_jobs_api_freshness_order_active_first_terminal_by_finished_at():
+    """V172-01: backfill updated_at must not promote old finished runs."""
+    assert callable(W._job_order_key)
+
+    def job(jid, status, updated, finished="", started=""):
+        return {"job_id": jid, "study_id": jid, "route": "B", "status": status,
+                "updated_at": updated, "finished_at": finished, "started_at": started}
+
+    jobs = [
+        job("star_backfill_old", "completed", "2026-12-27T08:06:23+08:00",
+            "2026-12-26T14:38:40+08:00", "2026-12-26T14:32:50+08:00"),
+        job("case_early", "completed_with_warnings", "2026-12-26T22:21:39+08:00",
+            "2026-12-26T17:07:52+08:00", "2026-12-26T17:04:23+08:00"),
+        job("tie_b", "completed", "2026-12-26T22:21:39+08:00",
+            "2026-12-26T17:00:00+08:00", "2026-12-26T16:58:00+08:00"),
+        job("terminal_no_finish", "failed", "2026-12-27T09:00:00+08:00", "",
+            "2026-12-27T08:59:00+08:00"),
+        job("tie_a", "completed", "2026-12-27T07:30:00+08:00",
+            "2026-12-26T17:00:00+08:00", "2026-12-26T16:58:00+08:00"),
+        job("active_old", "running", "2026-12-26T20:00:00+08:00", "",
+            "2026-12-26T19:50:00+08:00"),
+        job("case_late", "completed_with_warnings", "2026-12-26T22:21:39+08:00",
+            "2026-12-26T17:11:42+08:00", "2026-12-26T17:09:11+08:00"),
+        job("active_new", "queued", "2026-12-26T22:26:00+08:00", "",
+            "2026-12-26T22:25:00+08:00"),
+    ]
+
+    class FakeStore:
+        def __init__(self, *a, **k):
+            self.data_root = None
+            self.store_dir = Path(tempfile.gettempdir())
+
+        def list_jobs(self, **kwargs):
+            return {"ok": True, "jobs": [dict(j) for j in jobs]}
+
+        def _all_jobs(self, now=None):
+            return ([], [], {})
+
+    expected = ["active_new", "active_old", "terminal_no_finish", "case_late",
+                "case_early", "tie_b", "tie_a", "star_backfill_old"]
+    with mock.patch.object(JP, "JobStore", FakeStore), \
+            mock.patch.object(W, "_central_data_root", lambda *a, **k: Path(tempfile.gettempdir())):
+        for order in ("updated", None):
+            got = W.jobs_list(status="all", limit=50, order=order)
+            assert got.get("ok") is True and [j["job_id"] for j in got["jobs"]] == expected, (
+                order, got.get("jobs"))
+        started = W.jobs_list(status="all", limit=50, order="started")
+        assert [j["job_id"] for j in started["jobs"]] == [j["job_id"] for j in jobs]
+    # Backfilled terminal row has the newest updated_at but the oldest real finish.
+    assert jobs[0]["updated_at"] > jobs[6]["updated_at"]
+    assert jobs[0]["finished_at"] < jobs[6]["finished_at"]
+
+
 if __name__ == "__main__":
     failed = []
     for _name, _fn in sorted(globals().items()):

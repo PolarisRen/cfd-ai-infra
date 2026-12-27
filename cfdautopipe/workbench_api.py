@@ -2366,6 +2366,33 @@ def _job_sort_timestamp(value: Any) -> float:
         return 0.0
 
 
+_JOB_ORDER_ACTIVE = frozenset(("pending_approval", "queued", "running"))
+_JOB_ORDER_TERMINAL = frozenset(("completed", "completed_with_warnings", "failed", "cancelled"))
+
+
+def _job_order_key(job: Any) -> tuple:
+    """Business freshness key for the default ``order=updated`` list.
+
+    Active/running work stays first and is ordered by its live update time.
+    Finished (or failed/cancelled) work is ordered by the real finish time;
+    only a terminal job without ``finished_at`` falls back to ``updated_at``.
+    A backfill that only rewrites updated_at/provenance must never make an
+    old finished run look fresher than newer runs.  ``started_at`` is a
+    stable secondary tie-break; exact ties keep the input order (Python's
+    stable sort).
+    """
+    if not isinstance(job, dict):
+        return (2, 0.0, 0.0)
+    status = str(job.get("status") or "").strip().lower()
+    finished = _job_sort_timestamp(job.get("finished_at"))
+    active = status in _JOB_ORDER_ACTIVE or (status not in _JOB_ORDER_TERMINAL and finished <= 0.0)
+    started = _job_sort_timestamp(job.get("started_at"))
+    if active:
+        return (0, -_job_sort_timestamp(job.get("updated_at")), -started)
+    primary = finished if finished > 0.0 else _job_sort_timestamp(job.get("updated_at"))
+    return (1, -primary, -started)
+
+
 def jobs_list(*, status: Any = "active", route: Any = None, limit: Any = 50,
               cursor: Any = None, order: Any = None,
               now: Any = None, stale_after_s: Any = None) -> Dict[str, Any]:
@@ -2390,13 +2417,11 @@ def jobs_list(*, status: Any = "active", route: Any = None, limit: Any = 50,
         if (isinstance(result, dict) and result.get("ok") is True
                 and isinstance(result.get("jobs"), list)
                 and (order is None or str(order).strip().lower() == "updated")):
-            # Backfill can refresh updated_at for several historical runs to the
-            # same second; keep the primary recent-updated order and break ties
-            # by later finished_at, preserving original order for exact ties.
-            result["jobs"].sort(key=lambda j: (
-                -_job_sort_timestamp(j.get("updated_at")) if isinstance(j, dict) else 0.0,
-                -_job_sort_timestamp(j.get("finished_at")) if isinstance(j, dict) else 0.0,
-            ))
+            # Default/updated means business freshness: active work first by
+            # live updated_at; terminal work by real finished_at (updated_at
+            # only when a finish time is missing).  Backfill timestamps are
+            # provenance and cannot promote old finished runs.
+            result["jobs"].sort(key=_job_order_key)
         if (isinstance(result, dict) and result.get("ok") is True
                 and isinstance(result.get("jobs"), list)):
             from cfdautopipe.job_progress import infer_job_solver, build_job_title_parts, job_display_title

@@ -44,6 +44,12 @@
 
 - 仅展示层使用 `scrubGoalTestTerms()` 把 `smoke`/`smoke test` 等内部测试术语规范为“短跑检查/工程路径短跑检查”；不改写后端数据或原始 `goal_summary`，界面保留“查看原文”展开原始文本。英文模式使用 short-run check / engineering short-run check，并保持非验证级限制可见。
 
+## 业务新鲜度排序、帮助抽屉守卫与近零法向标签（v1.7.3）
+
+- 默认/`order=updated`：active/running 状态优先按实时 `updated_at` 降序；终态按真实 `finished_at` 降序（缺失才回退 `updated_at`），`started_at` 稳定二级，同值稳定保序。回填只改 `updated_at`/provenance 不提升旧任务；`workbench_api._job_order_key` 与公开客户端 `sortJobsForDisplay` 同规则，排序下拉“最近结束 / Recently finished”，option value 仍为 `updated`；API 保持原 `started` 等排序与筛选行为。
+- 帮助抽屉：`toggleHelpDrawer` 解锁时无条件 `setHelpRef({id:'about'})`（不依赖空 id），打开过渡约 90 ms/首帧内用 `helpDrawerOpeningRef` 忽略 `focusin`/`pointerover`，防止首帧焦点/指针事件覆盖 about；过渡结束后正常悬停/焦点可更新具体词条，Alt 锁定、关闭/Escape 与焦点恢复保持。
+- `fieldSlicePlaneLabel`：仅 `Math.abs(position) < 1e-9` 的展示文本为 `0`（保留单位，如 `法向 Z=0 m`）；不改写入/API 数值，`1e-4`/`1e-3` 等真实小坐标照常显示。
+
 ## 悬停帮助与公式渲染
 
 - 页面用 `ResizeObserver` 读取真实工作台容器宽度（而非仅浏览器窗口）：容器 ≥1280px 时帮助区位于右侧并可折叠，<1280px 时收起为顶栏“帮助 / ?”按钮，点击打开固定定位、可滚动的帮助抽屉（带遮罩，Escape/关闭按钮退出），主内容不再被压窄；容器 <1500px 时详情采用单列。抽屉打开时初始焦点位于 `id=cfdwb-help-title` 的 H2（显示“about”导览内容）而非关闭按钮，`aria-labelledby=cfdwb-help-title`，Tab 可达真实关闭按钮，Escape 关闭并恢复触发按钮焦点。`pointerover`/`mouseover`/`focusin` 触发更新，优先 `[data-help]` 指定词条，其次按元素语义与可见文字推断，最后给出类型/文字/区域兜底说明。

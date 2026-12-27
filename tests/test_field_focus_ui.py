@@ -249,6 +249,8 @@ def _field_slice_node_out(client_path: Path, *, public: bool) -> dict:
         "star_contract": {"status": "not_sampled", "available": False, "supported": False,
                           "driver": "starccm_generic", "slices": [],
                           "reason": "unsupported_starccm_field_slices"},
+        "near_zero": {"status": "sampled", "available": True, "dimension": "2d",
+                      "slices": [sl("xy_plane", "z", "xy", 2.7755575615628914e-17, "jnz")]},
         "star_sampled": {"status": "sampled", "available": True, "dimension": "3d",
                          "driver": "starccm", "supported": True,
                          "source": "starccm_final_export_backfill",
@@ -288,7 +290,7 @@ def _field_slice_node_out(client_path: Path, *, public: bool) -> dict:
         const walk = (n, out = []) => { if (n == null) return out; if (Array.isArray(n)) { n.forEach(x => walk(x, out)); return out; } if (typeof n === 'object') { out.push(n); walk(n.children, out); } return out; };
         const txt = (n) => { if (n == null || n === true || n === false) return ''; if (typeof n === 'string' || typeof n === 'number') return String(n); if (Array.isArray(n)) return n.map(txt).join(' '); if (typeof n === 'object') return txt(n.children); return ''; };
         const cls = (n) => String((n && n.props && n.props.className) || '');
-        const jobFor = { two: 'j2d', three: 'j3d', badurl: 'j2d', partial: 'jpart', badslice: 'jbad', star_sampled: 'jstar' };
+        const jobFor = { two: 'j2d', three: 'j3d', near_zero: 'jnz', badurl: 'j2d', partial: 'jpart', badslice: 'jbad', star_sampled: 'jstar' };
         const out = { model: {}, render: {} };
         for (const [k, f] of Object.entries(fixtures)) {
           const jid = jobFor[k] || 'j1';
@@ -368,6 +370,10 @@ def test_node_field_slices_models_and_rendering_public_client():
         assert [c["plane"] for c in r3["sliceCards"]] == ["yz", "zx", "xy"], (label, r3)
         assert all(i["src"].startswith("http://127.0.0.1:8765/api/jobs/j3d/field_slices/") for i in r3["imgs"]), (label, r3)
 
+        rz = out["render"]["near_zero"]
+        assert len(rz["sliceCards"]) == 1, (label, rz)
+        assert "法向 Z=0 m" in rz["sliceCards"][0]["text"], (label, rz["sliceCards"])
+        assert "e-" not in rz["sliceCards"][0]["text"] and "Z=0.0000" not in rz["sliceCards"][0]["text"], (label, rz["sliceCards"])
         ms = out["model"]["star_sampled"]
         assert ms["state"] == "ok" and ms["dimension"] == "3d", (label, ms)
         assert ms["n"] == 3 and ms["axes"] == ["x", "y", "z"] and ms["planes"] == ["yz", "zx", "xy"], (label, ms)

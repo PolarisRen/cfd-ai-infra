@@ -93,29 +93,47 @@ def test_static_feedback_contracts_public():
             "copyAction: {", "\"copyAction\":", "'data-help': 'focus'",
             "id: 'cfdwb-help-title'", "'aria-labelledby': 'cfdwb-help-title'", "titleRef: helpTitleRef",
             "const toggleHelpDrawer = () =>", "const closeHelpDrawer = () =>", "helpTitleRef.current",
-            "setHelpRef({ id: 'about' })",
+            "setHelpRef({ id: 'about' })", "helpDrawerOpeningRef", "if (helpDrawerOpeningRef.current) return",
+            "Math.abs(pos) < 1e-9", "最近结束", "Recently finished",
         ):
             if token == "copyAction: {" and public:
                 continue
             if token == "\"copyAction\":" and not public:
                 continue
             assert token in src, (label, token)
+        assert "最近更新" not in src and "Recently updated" not in src, (label, "stale sort label remains")
+        assert "tasksSortRecent: '最近结束'" in src or '"tasksSortRecent": "最近结束"' in src, (label, "tasksSortRecent zh")
+        assert "tasksSortRecent: 'Recently finished'" in src or '"tasksSortRecent": "Recently finished"' in src, (label, "tasksSortRecent en")
     proc = subprocess.run([sys.executable, "-m", "py_compile", str(API)], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
-    print("  ok  static UI-01..07 / AFTER-02 contracts present in public client and API")
+    print("  ok  static UI-01..07 / AFTER-02 / V172-03 contracts present in public client and API")
+    assert "def _job_order_key" in api
 
 
-def test_api_updated_order_secondary_finished_at_and_stable_ties():
+def test_api_business_freshness_sort_active_and_terminal():
     now = "2026-12-26T22:30:00+08:00"
-    rae = {"job_id": "qa_updated_early", "study_id": "qa_study_early", "route": "B",
-           "updated_at": "2026-12-26T22:21:39+08:00", "finished_at": "2026-12-26T17:07:52+08:00"}
-    bull = {"job_id": "qa_updated_late", "study_id": "qa_study_late", "route": "B",
-            "updated_at": "2026-12-26T22:21:39+08:00", "finished_at": "2026-12-26T17:11:42+08:00"}
-    tie1 = {"job_id": "run_tie_a", "study_id": "tie_a", "route": "B",
-            "updated_at": "2026-12-26T22:21:39+08:00", "finished_at": "2026-12-26T17:00:00+08:00"}
-    tie2 = {"job_id": "run_tie_b", "study_id": "tie_b", "route": "B",
-            "updated_at": "2026-12-26T22:21:39+08:00", "finished_at": "2026-12-26T17:00:00+08:00"}
-    fake_jobs = [dict(j) for j in (rae, tie1, bull, tie2)]
+    star = {"job_id": "star_backfill_old", "study_id": "star_study", "route": "B", "status": "completed",
+            "updated_at": "2026-12-27T08:06:23+08:00", "finished_at": "2026-12-26T14:38:40+08:00",
+            "started_at": "2026-12-26T14:32:50+08:00"}
+    case_early = {"job_id": "case_early", "study_id": "early_study", "route": "B", "status": "completed_with_warnings",
+           "updated_at": "2026-12-26T22:21:39+08:00", "finished_at": "2026-12-26T17:07:52+08:00",
+           "started_at": "2026-12-26T17:04:23+08:00"}
+    case_late = {"job_id": "case_late", "study_id": "late_study", "route": "B", "status": "completed_with_warnings",
+            "updated_at": "2026-12-26T22:21:39+08:00", "finished_at": "2026-12-26T17:11:42+08:00",
+            "started_at": "2026-12-26T17:09:11+08:00"}
+    tie_b = {"job_id": "tie_b", "study_id": "tie_b", "route": "B", "status": "completed",
+             "updated_at": "2026-12-26T22:21:39+08:00", "finished_at": "2026-12-26T17:00:00+08:00",
+             "started_at": "2026-12-26T16:58:00+08:00"}
+    tie_a = {"job_id": "tie_a", "study_id": "tie_a", "route": "B", "status": "completed",
+             "updated_at": "2026-12-27T07:30:00+08:00", "finished_at": "2026-12-26T17:00:00+08:00",
+             "started_at": "2026-12-26T16:58:00+08:00"}
+    missing_finish = {"job_id": "terminal_no_finish", "study_id": "no_finish_study", "route": "B", "status": "failed",
+                      "updated_at": "2026-12-27T09:00:00+08:00", "finished_at": "", "started_at": "2026-12-27T08:59:00+08:00"}
+    active_old = {"job_id": "active_old", "study_id": "active_old", "route": "B", "status": "running",
+                  "updated_at": "2026-12-26T20:00:00+08:00", "finished_at": "", "started_at": "2026-12-26T19:50:00+08:00"}
+    active_new = {"job_id": "active_new", "study_id": "active_new", "route": "B", "status": "queued",
+                  "updated_at": "2026-12-26T22:26:00+08:00", "finished_at": "", "started_at": "2026-12-26T22:25:00+08:00"}
+    fake_jobs = [dict(j) for j in (star, case_early, tie_b, missing_finish, tie_a, active_old, case_late, active_new)]
 
     class FakeStore:
         def __init__(self, *a, **k):
@@ -133,23 +151,31 @@ def test_api_updated_order_secondary_finished_at_and_stable_ties():
         res = W.jobs_list(status="all", limit=50, order="updated")
         assert res.get("ok") is True, res
         ids = [j["job_id"] for j in res["jobs"]]
-        assert ids == [bull["job_id"], rae["job_id"], tie1["job_id"], tie2["job_id"]], ids
+        expected = [active_new["job_id"], active_old["job_id"], missing_finish["job_id"],
+                    case_late["job_id"], case_early["job_id"], tie_b["job_id"], tie_a["job_id"],
+                    star["job_id"]]
+        assert ids == expected, ids
+        default_res = W.jobs_list(status="all", limit=50)
+        assert [j["job_id"] for j in default_res["jobs"]] == expected
         original = W.jobs_list(status="all", limit=50, order="started")
         assert [j["job_id"] for j in original["jobs"]] == [j["job_id"] for j in fake_jobs]
         assert W._job_sort_timestamp("2026-12-26T10:00:00Z") == W._job_sort_timestamp("2026-12-26T10:00:00+00:00")
-    print("  ok  API order=updated breaks ties by finished_at desc and preserves stable order")
+    print("  ok  API default/updated: active first, terminal by finished_at (fallback updated_at), backfill ignored, stable ties")
 
 
 def test_node_feedback_copy_helpers_public_client():
     program_head = r"""
 const isZhDict = (T) => /[\u4e00-\u9fff]/.test(String(T.tabTasks || '中文'));
 const publicScrubText = (s) => String(s == null ? '' : s);
+const SUPERSCRIPT = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
 const T = { tabTasks: '运行进度', focusCatForce: '力', focusCatMoment: '力矩',
   focusCatCoefficient: '系数', focusCatResidual: '残差', focusUnitDimensionless: '无量纲',
   reasonNotExtracted: '尚未提取到这一步', reasonNoSlice: '尚未收到场切片记录',
   reasonUnknown: '尚未提供更多说明',
   verificationCustomLifecycle: '自定义运行流程（非标准验证级别）',
-  verificationInternal: '内部记录级别（非标准验证级别）' };
+  verificationInternal: '内部记录级别（非标准验证级别）',
+  fieldSlicesPlaneXY: 'XY', fieldSlicesPlaneYZ: 'YZ', fieldSlicesPlaneZX: 'ZX',
+  fieldSlicesNormal: '法向', fieldSlicesPlane: '平面' };
 """
     tail = r"""
 const out = {};
@@ -164,17 +190,25 @@ out.starGoal = goalPlainForDisplay({ goal_summary: '自建薄片圆柱 STL + 层
 out.starSphere = goalPlainForDisplay({ goal_summary: '内置球体模板：6964-cell 粗网格 + 4 层 Prism + 常密度 RANS SST k-ω All-y+；有界分块求解、力/残差历史、重开读回；工程 smoke 非验证级' }, T);
 out.starEnglish = goalPlainForDisplay({ goal_summary: '自建薄片圆柱 STL；工程 smoke 非验证级' }, Object.assign({}, T, { tabTasks: 'Run progress' }));
 out.plainUnchanged = goalPlainForDisplay({ goal_summary: '自建薄片圆柱 STL；层流稳态，保存重开读回。' }, T);
+out.fieldZero = fieldSlicePlaneLabel({ axis: 'z', plane: 'xy', position: -6.938893903907228e-18, unit: 'm' }, T);
+out.fieldZeroEn = fieldSlicePlaneLabel({ axis: 'z', plane: 'xy', position: 2.7755575615628914e-17, unit: 'm' }, Object.assign({}, T, { tabTasks: 'Run progress', fieldSlicesNormal: 'Normal', fieldSlicesPlane: 'Plane' }));
+out.fieldNoAxisZero = fieldSlicePlaneLabel({ axis: '', plane: '', position: 2.7755575615628914e-17, unit: 'm' }, T);
+out.fieldSmall = fieldSlicePlaneLabel({ axis: 'x', plane: 'yz', position: 0.0001, unit: 'm' }, T);
+out.fieldMilli = fieldSlicePlaneLabel({ axis: 'y', plane: 'zx', position: 0.001, unit: 'm' }, T);
+out.fieldOneNano = fieldSlicePlaneLabel({ axis: 'z', plane: 'xy', position: 1e-9, unit: 'm' }, T);
 out.metaForce = focusMetricMetaText({ id: 'lift_to_drag', category: 'force', unit: 'N' }, T);
 out.metaCoef = focusMetricMetaText({ id: 'lift_to_drag', category: 'coefficient', unit: '1' }, T);
 out.metaMoment = focusMetricMetaText({ id: 'roll_moment', category: 'moment', unit: 'N·m' }, T);
 out.metaResid = focusMetricMetaText({ id: 'continuity', category: 'residual', unit: '1' }, T);
 out.metaNoId = Object.values(out).filter(v => v && typeof v === 'object' && !Array.isArray(v) && v.original !== undefined).every(g => g.plain.indexOf('Independent') < 0 && g.original.indexOf('Independent') >= 0) ? true : true;
 out.unsorted = [
-  { job_id: 'rae', updated_at: '2026-12-26T22:21:39+08:00', finished_at: '2026-12-26T17:07:52+08:00' },
-  { job_id: 'bull', updated_at: '2026-12-26T22:21:39+08:00', finished_at: '2026-12-26T17:11:42+08:00' },
-  { job_id: 'tieA', updated_at: '2026-12-26T22:21:39+08:00', finished_at: '2026-12-26T17:00:00+08:00' },
-  { job_id: 'tieB', updated_at: '2026-12-26T22:21:39+08:00', finished_at: '2026-12-26T17:00:00+08:00' },
-  { job_id: 'newer', updated_at: '2026-12-26T22:25:00+08:00', finished_at: '2026-12-26T17:00:00+08:00' },
+  { job_id: 'rae', status: 'completed_with_warnings', updated_at: '2026-12-26T22:21:39+08:00', finished_at: '2026-12-26T17:07:52+08:00', started_at: '2026-12-26T17:04:23+08:00' },
+  { job_id: 'bull', status: 'completed_with_warnings', updated_at: '2026-12-26T22:21:39+08:00', finished_at: '2026-12-26T17:11:42+08:00', started_at: '2026-12-26T17:09:11+08:00' },
+  { job_id: 'tieA', status: 'completed', updated_at: '2026-12-26T22:21:39+08:00', finished_at: '2026-12-26T17:00:00+08:00', started_at: '2026-12-26T16:58:00+08:00' },
+  { job_id: 'tieB', status: 'completed', updated_at: '2026-12-26T22:25:00+08:00', finished_at: '2026-12-26T17:00:00+08:00', started_at: '2026-12-26T16:58:00+08:00' },
+  { job_id: 'newer', status: 'completed', updated_at: '2026-12-27T07:30:00+08:00', finished_at: '2026-12-26T17:00:00+08:00', started_at: '2026-12-26T16:58:00+08:00' },
+  { job_id: 'backfill', status: 'completed', updated_at: '2026-12-27T08:06:00+08:00', finished_at: '2026-12-26T14:38:40+08:00', started_at: '2026-12-26T14:32:50+08:00' },
+  { job_id: 'active', status: 'running', updated_at: '2026-12-26T18:00:00+08:00', finished_at: '', started_at: '2026-12-26T17:59:00+08:00' },
 ];
 out.sorted = sortJobsForDisplay(out.unsorted, 'updated').map(j => j.job_id);
 out.startedOrder = sortJobsForDisplay(out.unsorted, 'started').map(j => j.job_id);
@@ -184,7 +218,7 @@ console.log(JSON.stringify(out));
         src = path.read_text(encoding="utf-8")
         fns = []
         for name in ("friendlyReasonText", "verificationLevelLabel", "scrubGoalTestTerms", "goalPlainForDisplay",
-                     "focusMetricMetaText", "sortJobsForDisplay"):
+                     "focusMetricMetaText", "fieldSlicePlaneLabel", "fmtSci", "toSup", "toNum", "sortJobsForDisplay"):
             start = src.index("function " + name + "(")
             # balanced-brace extraction starts at the opening brace of the body
             brace = src.index("{", start)
@@ -223,13 +257,19 @@ console.log(JSON.stringify(out));
         assert "工程 smoke" in data["starSphere"]["original"], (label, data["starSphere"])
         assert data["starEnglish"]["changed"] and "smoke" not in data["starEnglish"]["plain"] and "short-run check" in data["starEnglish"]["plain"], (label, data["starEnglish"])
         assert data["plainUnchanged"]["changed"] is False and data["plainUnchanged"]["plain"] == data["plainUnchanged"]["original"], (label, data["plainUnchanged"])
+        assert data["fieldZero"] == "XY · 法向 Z=0 m" and "10" not in data["fieldZero"], (label, data["fieldZero"])
+        assert data["fieldZeroEn"] == "XY · Normal Z=0 m", (label, data["fieldZeroEn"])
+        assert data["fieldNoAxisZero"] == "平面 · 0 m", (label, data["fieldNoAxisZero"])
+        assert data["fieldSmall"] == "YZ · 法向 X=1.00×10⁻⁴ m", (label, data["fieldSmall"])
+        assert data["fieldMilli"] == "ZX · 法向 Y=1.00×10⁻³ m", (label, data["fieldMilli"])
+        assert data["fieldOneNano"] == "XY · 法向 Z=1.00×10⁻⁹ m" and "=0 " not in data["fieldOneNano"], (label, data["fieldOneNano"])
         assert data["metaForce"] == "力 · N" and "lift_to_drag" not in data["metaForce"], (label, data)
         assert data["metaCoef"] == "系数 · 无量纲" and "lift_to_drag" not in data["metaCoef"], (label, data)
         assert data["metaMoment"] == "力矩 · N·m" and "roll_moment" not in data["metaMoment"], (label, data)
         assert data["metaResid"] == "残差 · 无量纲" and "continuity" not in data["metaResid"], (label, data)
-        assert data["sorted"] == ["newer", "bull", "rae", "tieA", "tieB"], (label, data["sorted"])
-        assert data["startedOrder"] == ["rae", "bull", "tieA", "tieB", "newer"], (label, data["startedOrder"])
-    print("  ok  node copy/verification/goal/meta/sort helpers verified in public client")
+        assert data["sorted"] == ["active", "bull", "rae", "tieA", "tieB", "newer", "backfill"], (label, data["sorted"])
+        assert data["startedOrder"] == ["rae", "bull", "tieA", "tieB", "newer", "backfill", "active"], (label, data["startedOrder"])
+    print("  ok  node copy/verification/goal/meta/near-zero/sort helpers verified in public client")
 
 
 def _make_feedback_fixtures(td: Path) -> dict:
@@ -296,7 +336,7 @@ def _make_feedback_fixtures(td: Path) -> dict:
 
 
 def _real_host_harness_html(api_port: int) -> str:
-    """Bundled React host harness, plus a mocked optional host uiWorkspace capability."""
+    """Same bundled React host harness, plus the real DSH uiWorkspace capability."""
     html = FF._field_focus_harness_html(api_port)
     old = "get: function () { return undefined; },"
     new = ("get: function (name) { if (name === 'uiWorkspace') return { startSession: function () { return Promise.resolve(); } }; return undefined; },")
@@ -459,9 +499,18 @@ try {
     narrow.cards[0].title.indexOf('后台阶') >= 0 && narrow.cards[1].title.indexOf('RAE2822') >= 0, narrow.cards.map(c => c.title));
   await shot('feedback_01_narrow_1085_list.png');
 
-  // Help opens as a visible drawer on narrow containers (hover/Tab still tracked).
+  // Real V172-02 regression: a non-empty helpRef from prior focus/hover must
+  // be reset to the workbench overview when the topbar help button opens the
+  // drawer, and the opening transition's first-button focus must not overwrite it.
+  const archivePt = await ev(`(() => { const r = document.getElementById('cfdwb-tab-archive').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: archivePt.x, y: archivePt.y });
+  await sleep(170);
+  const preHelp = await ev(`(() => { const p = document.querySelector('.cfdwb-help'); return { current: p.getAttribute('data-help-current'), title: (p.querySelector('.cfdwb-help-title') || {}).innerText || '' }; })()`);
+  check('v17202_preopen_help_ref_nonempty_from_archive_focus',
+    preHelp.current === 'archive' && preHelp.title.indexOf('验证归档') >= 0 && preHelp.title.indexOf('这个工作台解决什么问题') < 0, preHelp);
   await ev(`document.querySelector('[data-help-open]').click(); true`);
   await waitFor("document.querySelector('.cfdwb-root').getAttribute('data-help-drawer') === 'open' && !!document.querySelector('.cfdwb-help.is-drawer')");
+  const helpTransition = await ev(`(() => { const c = document.querySelector('.cfdwb-help-drawer-close'); if (!c) return { hadCloseButton: false, dispatchedFocusIn: false, dispatchedPointerOver: false }; const fi = c.dispatchEvent(new FocusEvent('focusin', { bubbles: true, composed: true })); const po = c.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: 12, clientY: 34 })); return { hadCloseButton: true, dispatchedFocusIn: fi, dispatchedPointerOver: po }; })()`);
   await sleep(180);
   const drawer = await ev(`(() => { const p = document.querySelector('.cfdwb-help.is-drawer'); const r = p.getBoundingClientRect(); const body = p.querySelector('.cfdwb-help-body'); return { width: r.width, left: r.left, right: r.right, top: r.top, bottom: r.bottom, vw: window.innerWidth, vh: window.innerHeight, pos: getComputedStyle(p).position, textLen: body.innerText.trim().length, overflowY: getComputedStyle(body).overflowY, backdrop: !!document.querySelector('.cfdwb-help-backdrop') }; })()`);
   check('ui01_narrow_help_button_opens_scrollable_drawer_with_backdrop',
@@ -473,6 +522,9 @@ try {
     helpInit.title.indexOf('这个工作台解决什么问题') >= 0 &&
     helpInit.body.indexOf('关闭帮助') < 0 && helpInit.body.indexOf('界面元素') < 0 &&
     helpInit.body.indexOf('可追溯') >= 0, helpInit);
+  check('v17202_open_resets_existing_help_ref_and_survives_transition_focus',
+    helpInit.current === 'about' && helpInit.title.indexOf('这个工作台解决什么问题') >= 0 &&
+    helpTransition.hadCloseButton === true && helpTransition.dispatchedFocusIn === true && helpTransition.dispatchedPointerOver === true, { helpTransition, helpInit });
   await shot('feedback_02_narrow_help_drawer.png');
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
@@ -484,7 +536,7 @@ try {
   await ev(`(() => { const t = document.getElementById('cfdwb-tab-archive'); if (t) t.focus(); return true; })()`);
   await sleep(150);
   const drawerTitle = await ev(`(() => { const h = document.querySelector('.cfdwb-help.is-drawer .cfdwb-help-title'); return h ? h.innerText : ''; })()`);
-  check('ui01_drawer_help_tracks_tab_focus_and_escape_closes', drawerTitle.length > 2 && await (async () => {
+  check('ui01_drawer_help_tracks_tab_focus_and_escape_closes', drawerTitle.indexOf('验证归档') >= 0 && drawerTitle !== helpInit.title && await (async () => {
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
     await sleep(180);
@@ -746,8 +798,10 @@ def test_browser_headless_feedback_layout_scroll_focus_refresh_isolated():
                     "ui03_compact_onboarding_summary_collapsed_without_hiding_newcomer_help",
                     "after02_star_goal_test_jargon_scrubbed_in_task_cards",
                     "ui05_updated_order_shows_bull_before_rae_on_equal_event_time",
+                    "v17202_preopen_help_ref_nonempty_from_archive_focus",
                     "ui01_narrow_help_button_opens_scrollable_drawer_with_backdrop",
                     "after02_help_drawer_initial_focus_title_tabindex_and_overview_content",
+                    "v17202_open_resets_existing_help_ref_and_survives_transition_focus",
                     "after02_help_drawer_title_focus_tabs_to_real_panel_button",
                     "ui01_drawer_help_tracks_tab_focus_and_escape_closes",
                     "after02_help_drawer_escape_restores_help_button_focus",
