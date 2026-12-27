@@ -290,6 +290,23 @@ def test_cli_dry_run_starccm_does_not_launch():
     assert _state() == before
 
 
+
+
+def test_unapproved_legacy_sphere_never_triggers_auto_field_slices():
+    """The terminal STAR auto-export hook must never bypass the approval gate."""
+    from cfdautopipe import starccm_field_slices as SFS
+
+    cfg = _cfg()
+    with _fake_starccm_env(), mock.patch.object(
+            SFS, "auto_backfill_after_run",
+            side_effect=AssertionError("must not export without approval")), \
+            mock.patch.object(SS, "run_lifecycle",
+                              side_effect=AssertionError("must not register without approval")):
+        res = SS.run_case(cfg, approval=None)
+    assert res["status"] == "approval_required"
+    assert res["heavy_started"] is False and res["run_registered"] is False
+
+
 if __name__ == "__main__":
     tests = [v for k, v in list(globals().items()) if k.startswith("test_") and callable(v)]
     for fn in tests:

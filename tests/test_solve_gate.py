@@ -57,7 +57,8 @@ def test_1_early_step_failure_no_report():
         with tempfile.TemporaryDirectory() as td:
             cfg = SimulationConfig.from_dict({
                 "name": "t", "output_dir": td, "geometry": {"file": "x"}})
-            rep = S.run_fluent_plan(cfg)
+            rep = S.run_fluent_plan(cfg, approval=RA.create_approval(
+                cfg, approved_by="test", source="user_conversation"))
     finally:
         (S.launch_fluent, T.apply_plan, S._write_residual_meta, pg.GUARD.close) = orig
     assert rep["success"] is False, rep

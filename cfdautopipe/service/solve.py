@@ -307,10 +307,17 @@ def execute(
 
         try:
             with runtime_lock.acquire("service.execute"):
-                res = _execute_impl(cfg, fluent_exe=fluent_exe, backend=backend,
-                                    on_progress=_on_progress, pause_event=pause_event,
-                                    auto_report=auto_report, auto_mesh=auto_mesh,
-                                    on_step=_on_step, on_status=_on_status)
+                _solver_token = _mint_verified_solver_token(cfg)
+                try:
+                    res = _execute_impl(
+                        cfg, fluent_exe=fluent_exe, backend=backend,
+                        on_progress=_on_progress, pause_event=pause_event,
+                        auto_report=auto_report, auto_mesh=auto_mesh,
+                        on_step=_on_step, on_status=_on_status,
+                        approval=approval_record,
+                        _verified_token=_solver_token)
+                finally:
+                    _revoke_verified_solver_token(_solver_token)
         except runtime_lock.BusyError as exc:
             return {"success": False, "status": "busy",
                     "message": str(exc), "name": cfg.name,
@@ -368,6 +375,8 @@ def _execute_impl(
     auto_mesh: bool = False,
     on_step: Optional[Any] = None,
     on_status: Optional[Any] = None,
+    approval: Optional[Dict[str, Any]] = None,
+    _verified_token: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """Run the pipeline (Fluent + results), mirroring the CLI.
 
@@ -474,10 +483,14 @@ def _execute_impl(
                 result = run_fluent_plan(cfg, on_progress=on_progress,
                                          pause_event=pause_event,
                                          on_step=on_step,
-                                         on_status=on_status)
+                                         on_status=on_status,
+                                         approval=approval,
+                                         _verified_token=_verified_token)
             except Exception as exc:  # noqa: BLE001
                 logger.info("plan run failed, falling back: %s", exc)
-                result = run_fluent_real(cfg, on_status=on_status)
+                result = run_fluent_real(cfg, on_status=on_status,
+                                         approval=approval,
+                                         _verified_token=_verified_token)
             if _selection.simulated:
                 result = _sb.mark_simulated_result(
                     result, scenario=_selection.scenario)
@@ -1501,19 +1514,129 @@ def _collect_config_warnings(results: Sequence[Dict[str, Any]]) -> List[str]:
     return out
 
 
+_ACTIVE_VERIFIED_SOLVER_TOKENS: Dict[Any, int] = {}
+
+
+def _mint_verified_solver_token(cfg: Any) -> object:
+    """Mint the non-default internal token passed from ``execute`` to solver
+    primitives after ``execute`` verified the approval record against ``cfg``.
+
+    It is deliberately an opaque object registered for this exact live cfg
+    instance: there is no boolean ``approved=True`` bypass and a stale/forged
+    token is rejected by :func:`_solver_approval_refusal`.
+    """
+    token = object()
+    _ACTIVE_VERIFIED_SOLVER_TOKENS[token] = id(cfg)
+    return token
+
+
+def _revoke_verified_solver_token(token: Any) -> None:
+    _ACTIVE_VERIFIED_SOLVER_TOKENS.pop(token, None)
+
+
+def _verified_solver_token_valid(cfg: Any, token: Any) -> bool:
+    return (token is not None
+            and _ACTIVE_VERIFIED_SOLVER_TOKENS.get(token) == id(cfg))
+
+
+def _solver_approval_refusal(
+    cfg: Any,
+    *,
+    approval: Optional[Dict[str, Any]] = None,
+    approval_file: Optional[str] = None,
+    _verified_token: Optional[Any] = None,
+    caller: str = "solver",
+) -> Optional[Dict[str, Any]]:
+    """Fail-closed gate for the low-level real-solver primitives.
+
+    Direct callers must supply ``approval`` (a verified per-run record) or
+    ``approval_file`` (bound to the current cfg incl. YAML/config/budget/
+    output_dir).  ``execute`` passes ``_verified_token`` after its own gate so
+    legitimate execute runs do not require re-approval (and remain valid when
+    execute resolves a case path or runs the auto-mesh stage).
+    """
+    from cfdautopipe import run_approval as _run_approval
+
+    def _rejected(exc: Any) -> Dict[str, Any]:
+        return {
+            "success": False, "ok": False, "status": "approval_rejected",
+            "code": exc.code, "name": getattr(cfg, "name", None),
+            "message": f"{caller} not started: approval rejected [{exc.code}] {exc}",
+            "approval_required": True, "requires_user_confirmation": True,
+            "heavy_started": False, "run_registered": False, "files": [],
+            "approval": _run_approval.rejection_summary(exc),
+        }
+
+    if _verified_token is not None:
+        if _verified_solver_token_valid(cfg, _verified_token):
+            return None
+        return _rejected(_run_approval.ApprovalError(
+            "internal verified approval token is invalid or expired",
+            "approval_token_invalid"))
+
+    file_arg = str(approval_file).strip() if approval_file else ""
+    if approval is not None and file_arg:
+        return _rejected(_run_approval.ApprovalError(
+            "pass either approval or approval_file, not both",
+            "approval_args_conflict"))
+    if file_arg:
+        try:
+            _run_approval.verify_approval_file(file_arg, cfg)
+        except _run_approval.ApprovalError as exc:
+            return _rejected(exc)
+        except OSError as exc:
+            return _rejected(_run_approval.ApprovalError(
+                f"approval file is unreadable: {exc}", "approval_file_invalid"))
+        return None
+    if approval is not None:
+        try:
+            _run_approval.verify_approval_record(approval, cfg)
+        except _run_approval.ApprovalError as exc:
+            return _rejected(exc)
+        return None
+
+    msg = (f"{caller}: {_run_approval.APPROVAL_REQUIRED_MESSAGE} "
+           "Direct low-level calls must pass approval=<verified run_approval "
+           "record> or approval_file=<approval.json>.")
+    return {
+        "success": False, "ok": False, "status": "approval_required",
+        "code": "approval_required", "name": getattr(cfg, "name", None),
+        "message": msg, "approval_required": True,
+        "requires_user_confirmation": True, "heavy_started": False,
+        "run_registered": False, "files": [],
+        "approval": _run_approval.required_summary(msg),
+    }
+
+
 def run_fluent_plan(cfg: SimulationConfig,
                     on_progress: Optional[Any] = None,
                     pause_event: Optional[Any] = None,
                     on_step: Optional[Any] = None,
                     on_status: Optional[Any] = None,
-                    run_id: Optional[str] = None) -> Dict[str, Any]:
+                    run_id: Optional[str] = None,
+                    *,
+                    approval: Optional[Dict[str, Any]] = None,
+                    approval_file: Optional[str] = None,
+                    _verified_token: Optional[Any] = None) -> Dict[str, Any]:
     """Plan-driven real run: launch -> tools.apply_plan -> post-processing.
+
+    Real execution requires explicit per-run approval: direct callers pass
+    ``approval`` (a run_approval record) or ``approval_file`` bound to ``cfg``;
+    without it this returns structured ``approval_required`` before any mkdir,
+    Fluent launch, progress store or snapshot write.  ``execute`` passes its
+    already-verified internal token.
 
     ``on_progress(done, total)`` is called while iterating (parsed from the
     Fluent transcript) so the GUI can show remaining steps.
     ``on_step(step, result)`` streams each step result live (A3);
     ``on_status(text)`` reports launch/stage text before the long wait.
     """
+    _refusal = _solver_approval_refusal(
+        cfg, approval=approval, approval_file=approval_file,
+        _verified_token=_verified_token, caller="run_fluent_plan")
+    if _refusal is not None:
+        return _refusal
+
     import re
     import threading
     import time as _time
@@ -2214,12 +2337,27 @@ def run_fluent_plan(cfg: SimulationConfig,
 
 
 def run_fluent_real(cfg: SimulationConfig,
-                    on_status: Optional[Any] = None) -> Dict[str, Any]:
+                    on_status: Optional[Any] = None,
+                    *,
+                    approval: Optional[Dict[str, Any]] = None,
+                    approval_file: Optional[str] = None,
+                    _verified_token: Optional[Any] = None) -> Dict[str, Any]:
     """Verified real-solver path (2025 R1 / ansys-fluent-core).
 
     Launch -> read existing case (h5/ascii/msh) -> ensure air ideal-gas ->
     iterate (cfg.solve.max_iterations) -> write case+data -> return report.
+
+    Fail-closed approval gate mirrors :func:`run_fluent_plan`: direct callers
+    must pass a valid ``approval`` record or ``approval_file`` bound to ``cfg``;
+    no output dir/Fluent process/snapshot is created on refusal.  ``execute``
+    passes its already-verified internal token.
     """
+    _refusal = _solver_approval_refusal(
+        cfg, approval=approval, approval_file=approval_file,
+        _verified_token=_verified_token, caller="run_fluent_real")
+    if _refusal is not None:
+        return _refusal
+
     from cfdautopipe import solver_backend as _sb
 
     _selection = _sb.select_backend(cfg, None)

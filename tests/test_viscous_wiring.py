@@ -96,8 +96,12 @@ def test_fallback_real_path_applies_viscous():
         patch(S, "_extract_forces", lambda sess, cfg: {})
         patch(S, "_write_residual_meta", lambda *a, **k: None)
         patch(procguard.GUARD, "close", lambda *a, **k: None)
+        from cfdautopipe import run_approval as RA
+
+        approval = RA.create_approval(
+            cfg, approved_by="unit-test", source="user_conversation")
         try:
-            rep = S.run_fluent_real(cfg)
+            rep = S.run_fluent_real(cfg, approval=approval)
         finally:
             for obj, name, val in reversed(patches):
                 setattr(obj, name, val)

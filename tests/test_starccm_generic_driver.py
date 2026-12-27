@@ -29,6 +29,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from cfdautopipe import run_approval as RA
+from cfdautopipe import job_progress as JP
+from cfdautopipe import starccm_field_slices as SFS
 from cfdautopipe import starccm_generic as SG
 from cfdautopipe import starccm_sphere as SS
 from cfdautopipe.config import load_sim
@@ -48,7 +50,7 @@ READBACK_MACRO = SG.ASSETS_DIR / "macros" / SG.READBACK_MACRO_NAME
 
 @contextlib.contextmanager
 def _fake_install():
-    """Temporary launcher + licence env so offline tests do not need a real STAR-CCM+ install."""
+    """Temporary launcher + licence env so offline tests need no real STAR install."""
     with tempfile.TemporaryDirectory() as htd:
         home = Path(htd) / "fake_starccm"
         (home / "star" / "bin").mkdir(parents=True)
@@ -83,12 +85,32 @@ def _approval(cfg, *, timeout_s: float = 120.0):
                               approval_ref="starccm-generic-test", timeout_s=timeout_s)
 
 
-def _approved_run(cfg, tmp: Path, fake):
+def _fake_terminal_backfill(**kwargs):
+    """In-process stand-in for the STAR field-slice export (never launches STAR).
+
+    The auto terminal hook runs after every successful fake-macro run; injecting
+    this fake keeps these lifecycle tests offline and deterministic.
+    """
+    return {
+        "ok": True, "status": "backfilled", "appended": True, "event_seq": None,
+        "summary": {
+            "available": True, "status": "sampled", "driver": "starccm",
+            "source": SFS.BACKFILL_SOURCE, "source_stage": SFS.BACKFILL_STAGE,
+            "supported": True, "realtime": False, "live_step": False,
+            "dimension": "3d", "variables": list(SFS.BACKFILL_VARIABLES), "slices": [],
+        },
+        "artifact": None,
+    }
+
+
+def _approved_run(cfg, tmp: Path, fake, *, backfill=None):
     approval = _approval(cfg)
     tmp.mkdir(parents=True, exist_ok=True)
     registry = tmp / "results_db.json"
     registry.write_text("[]", encoding="utf-8")
-    with _fake_install(), mock.patch.object(SG, "_run_bounded", fake):
+    with _fake_install(), mock.patch.object(SG, "_run_bounded", fake), \
+            mock.patch.object(SFS, "backfill_job_from_starccm_sim",
+                              backfill if backfill is not None else _fake_terminal_backfill):
         return SG.run_case(
             cfg, approval=approval, project_root=str(tmp / "projects"),
             registry_path=str(registry), data_root=str(tmp / "data"),
@@ -453,15 +475,9 @@ def test_unsupported_physics_never_reaches_preflight_ok():
 
 def test_plan_and_preflight_are_read_only_and_fail_closed():
     cfg = _cfg(SPHERE)
-    with tempfile.TemporaryDirectory() as td0:
-        home0 = Path(td0) / "fake_starccm"
-        (home0 / "star" / "bin").mkdir(parents=True)
-        (home0 / "star" / "bin" / "starccm+.bat").write_text("@echo off\n", encoding="utf-8")
-        with mock.patch.dict(os.environ, {"CDLMD_LICENSE_FILE": "fake"}, clear=False), \
-                mock.patch.object(SG, "resolve_starccm_home", return_value=home0), \
-                mock.patch.object(SG, "_run_bounded", side_effect=AssertionError("must not launch")):
-            plan_doc = SG.plan(cfg)
-            pf_ok = SG.preflight(cfg)
+    with _fake_install(), mock.patch.object(SG, "_run_bounded", side_effect=AssertionError("must not launch")):
+        plan_doc = SG.plan(cfg)
+        pf_ok = SG.preflight(cfg)
     assert plan_doc["schema"] == "starccm.generic.plan.v1"
     assert plan_doc["template"] == "generic" and plan_doc["mode"] == "new"
     assert plan_doc["executes_solver"] is False and plan_doc["approval_required"] is True
@@ -756,6 +772,8 @@ def test_fake_macro_continue_and_readback_only():
         res2 = _approved_run(cfg2, td / "rb", make_fake_runner(calls=calls2))
         _assert_success_artifacts(res2, td / "rb", expected_mode="readback", ncalls=1)
         assert [c["out_prefix"] for c in calls2] == ["readback"]
+        assert res2["field_slices_auto"]["status"] == "skipped"
+        assert res2["field_slices_auto"]["reason"] == "readback_mode_no_new_sim"
         rd2 = Path(res2["run_dir"])
         s2 = json.loads((rd2 / "run_summary.json").read_text(encoding="utf-8"))
         assert s2["solve"]["stop_reason"] == "readback_only"
@@ -837,6 +855,138 @@ def test_legacy_sphere_files_and_route_assets_untouched():
     text = LEGACY_SPHERE.read_text(encoding="utf-8")
     assert "starccm_template: sphere_external" in text
     assert "starccm_generic" not in text
+
+
+def _auto_summary(**overrides):
+    out = {
+        "available": True, "status": "sampled", "driver": "starccm",
+        "source": SFS.BACKFILL_SOURCE, "source_stage": SFS.BACKFILL_STAGE,
+        "supported": True, "realtime": False, "live_step": False,
+        "dimension": "3d", "variables": list(SFS.BACKFILL_VARIABLES), "slices": [],
+    }
+    out.update(overrides)
+    return out
+
+
+def test_fake_macro_success_auto_backfills_using_field_slice_config():
+    """Default-enabled STAR generic run calls the terminal export after success."""
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        cfg = _cfg(SPHERE)
+        cfg.results.field_slices = {
+            "enabled": True, "max_grid": 32, "center": [0.1, 0.2, 0.3],
+            "planes": [{"id": "wake", "axis": "z", "position": 0.0}],
+        }
+        seen = {}
+
+        def fake_backfill(**kwargs):
+            seen.update(kwargs)
+            return {"ok": True, "status": "backfilled", "appended": True, "event_seq": 77,
+                    "summary": _auto_summary(), "artifact": None}
+
+        res = _approved_run(cfg, td, make_fake_runner(calls=[]), backfill=fake_backfill)
+        _assert_success_artifacts(res, td, expected_mode="new", ncalls=2)
+        assert seen["job_id"] == res["job_id"]
+        assert Path(seen["run_dir"]) == Path(res["run_dir"])
+        assert seen["job_dir"] == td / "job_progress" / res["job_id"]
+        assert seen["sim_rel"] == "sphere_generic.sim"
+        assert seen["dimension"] == "3d"
+        assert seen["max_grid"] == 32
+        assert seen["planes"] == [{"id": "wake", "axis": "z", "position": 0.0}]
+        assert seen["center"] == [0.1, 0.2, 0.3]
+        assert 30.0 <= float(seen["timeout_s"]) <= SFS.MAX_TIMEOUT_S
+        assert res["field_slices_auto"]["status"] == "backfilled"
+        assert res["field_slices_auto"]["event_seq"] == 77
+        assert res["field_slices"]["available"] is True
+        # the run result on disk stays the lifecycle's own artifact (not rewritten)
+        doc = json.loads((Path(res["run_dir"]) / "result.json").read_text(encoding="utf-8"))
+        assert doc["success"] is True and doc["field_slices"]["status"] == "not_sampled"
+
+
+def test_fake_macro_success_auto_backfill_disabled_never_exports():
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        cfg = _cfg(SPHERE)
+        cfg.results.field_slices = {"enabled": False}
+        called = []
+
+        def fail_if_called(**kwargs):
+            called.append(kwargs)
+            raise AssertionError("disabled field slices must not call the export")
+
+        res = _approved_run(cfg, td, make_fake_runner(calls=[]), backfill=fail_if_called)
+        _assert_success_artifacts(res, td, expected_mode="new", ncalls=2)
+        assert called == []
+        assert res["field_slices_auto"]["status"] == "disabled"
+        assert res["field_slices_auto"]["attempted"] is False
+        det = JP.JobStore(store_dir=str(td / "job_progress"),
+                          data_root=str(td / "data")).get_job(res["job_id"])
+        job = det["job"]
+        assert job["status"] == "completed"
+        mfs = job["metrics"]["field_slices"]
+        assert mfs["available"] is False and mfs["status"] == "not_sampled"
+        assert mfs["slices"] == []
+        # only RunLifecycle's own not_sampled field_slices event exists (before job_finished)
+        lines = (td / "job_progress" / res["job_id"] / "progress.jsonl").read_bytes().splitlines()
+        evs = [json.loads(x) for x in lines]
+        fs_evs = [e for e in evs if e.get("type") == "field_slices"]
+        assert len(fs_evs) == 1 and fs_evs[0]["field_slices"]["status"] == "not_sampled"
+        assert evs[-1]["type"] == "job_finished"
+
+
+def test_fake_macro_success_auto_backfill_failure_keeps_run_success_and_records_unavailable():
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        cfg = _cfg(SPHERE)
+
+        def failing_backfill(**kwargs):
+            raise SFS.StarCCMFieldSlicesError("simulated export failure")
+
+        res = _approved_run(cfg, td, make_fake_runner(calls=[]), backfill=failing_backfill)
+        assert res["ok"] is True and res["success"] is True
+        assert res["status"] == "completed" and res["readback_ok"] is True
+        assert res["field_slices_auto"]["status"] == "failed"
+        assert res["field_slices_auto"]["ok"] is False
+        assert res["field_slices_auto"]["reason"] == SFS.AUTO_FAILURE_REASON
+        assert res["field_slices"]["status"] == "unavailable"
+        assert res["field_slices"]["available"] is False
+        assert "simulated export failure" in json.dumps(res["field_slices"])
+        # disk run result remains successful and its own field_slices marker is untouched
+        rd = Path(res["run_dir"])
+        result_doc = json.loads((rd / "result.json").read_text(encoding="utf-8"))
+        assert result_doc["success"] is True and result_doc["status"] == "completed"
+        assert result_doc["field_slices"]["status"] == "not_sampled"
+        # the job store/API projection shows the explicit unavailable marker, not a fake image
+        det = JP.JobStore(store_dir=str(td / "job_progress"),
+                          data_root=str(td / "data")).get_job(res["job_id"])
+        job = det["job"]
+        assert job["status"] == "completed"
+        mfs = job["metrics"]["field_slices"]
+        assert mfs["available"] is False and mfs["status"] == "unavailable"
+        assert mfs["driver"] == "starccm" and mfs["supported"] is True
+        assert mfs["realtime"] is False and mfs["slices"] == []
+        assert "simulated export failure" in json.dumps(mfs)
+        assert mfs.get("reason") == SFS.AUTO_FAILURE_REASON
+        # the appended warning + unavailable events are recorded after job_finished
+        evs = [json.loads(x) for x in (td / "job_progress" / res["job_id"] /
+                                       "progress.jsonl").read_bytes().splitlines()]
+        assert evs[-1]["type"] == "field_slices" and evs[-1]["field_slices"]["status"] == "unavailable"
+        assert evs[-2]["type"] == "warning" and evs[-2]["code"] == "STARCCM_FIELD_SLICES_AUTO_FAILED"
+
+
+def test_star_runners_wire_auto_backfill_only_after_run_succeed():
+    generic_src = (ROOT / "cfdautopipe" / "starccm_generic.py").read_text(encoding="utf-8")
+    sphere_src = (ROOT / "cfdautopipe" / "starccm_sphere.py").read_text(encoding="utf-8")
+    g_ok = generic_src.index("res = run.succeed(final_result)")
+    g_hook = generic_src.index("_SFS.auto_backfill_after_run(")
+    assert g_ok < g_hook
+    assert "readback_mode_no_new_sim" in generic_src
+    s_ok = sphere_src.index("res = run.succeed(final_result)")
+    s_hook = sphere_src.index("_SFS.auto_backfill_after_run(")
+    assert s_ok < s_hook and 'sim_rel="external_sphere.sim"' in sphere_src
+    # the hook lives after succeed and before the terminal return in both runners
+    assert generic_src.index("return out", g_hook) > g_hook
+    assert sphere_src.index("return out", s_hook) > s_hook
 
 
 if __name__ == "__main__":

@@ -203,12 +203,16 @@ def test_generic_steady_case_uses_default_store_and_is_visible_in_jobs_api():
             return results
 
         env = {"CFDAUTOPIPE_DATA_ROOT": str(data_root)}
+        from cfdautopipe import run_approval as RA
+
+        approval = RA.create_approval(
+            cfg, approved_by="unit-test", source="user_conversation")
         patches = _patch_run(fake_apply_plan)
         patches.append(mock.patch.object(S, "launch_fluent", lambda *a, **k: sess))
         with mock.patch.dict(os.environ, env, clear=False):
             os.environ.pop("CFDAUTOPIPE_JOB_STORE_DIR", None)
             with _EnterStack(patches):
-                res = S.run_fluent_plan(cfg)
+                res = S.run_fluent_plan(cfg, approval=approval)
         assert res["success"] is True, res
         # Live API probe happened while the run was still executing.
         assert live["status"] == "running" and live["display_state"] == "running"
@@ -330,12 +334,16 @@ def test_generic_transient_per_step_driver_visible_live_and_terminal():
                                          "timeout": False, "errored": False}}
 
         env = {"CFDAUTOPIPE_DATA_ROOT": str(data_root)}
+        from cfdautopipe import run_approval as RA
+
+        approval = RA.create_approval(
+            cfg, approved_by="unit-test", source="user_conversation")
         patches = _patch_run(fake_apply_plan, fake_iterate)
         patches.append(mock.patch.object(S, "launch_fluent", lambda *a, **k: sess))
         with mock.patch.dict(os.environ, env, clear=False):
             os.environ.pop("CFDAUTOPIPE_JOB_STORE_DIR", None)
             with _EnterStack(patches):
-                res = S.run_fluent_plan(cfg)
+                res = S.run_fluent_plan(cfg, approval=approval)
         assert res["success"] is True, res
         assert calls["iterate"] == 20
         assert live_seen["status"] == "running"

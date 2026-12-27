@@ -1054,7 +1054,7 @@ def test_run_fluent_plan_success_writes_snapshot():
         }
         cfg.solve.convergence = {"residuals": 1e-5}
         with _plan_env(_success_plan()), _plan_success_post():
-            rep = S.run_fluent_plan(cfg, run_id="plan-ok")
+            rep = S.run_fluent_plan(cfg, run_id="plan-ok", approval=_approval(cfg))
         assert rep["success"] is True, rep
         assert rep["name"] == "okplan"
         assert rep["snapshot_path"] and Path(rep["snapshot_path"]).is_file()
@@ -1086,7 +1086,7 @@ def test_run_fluent_plan_failure_gates_and_exception_write_snapshots():
                     "code": "solve_diverged", "error": "diverged",
                     "data": {"diverged": True}}]
         with _plan_env(results):
-            rep = S.run_fluent_plan(cfg, run_id="gate-run")
+            rep = S.run_fluent_plan(cfg, run_id="gate-run", approval=_approval(cfg))
         assert rep["success"] is False and rep["diverged"] is True
         assert rep["snapshot_path"] and Path(rep["snapshot_path"]).is_file()
         snap = RS.load_result_snapshot(rep["snapshot_path"])
@@ -1105,7 +1105,7 @@ def test_run_fluent_plan_failure_gates_and_exception_write_snapshots():
         cfg = _case_cfg(td, "early")
         results = [{"step": {"tool": "set_boundary"}, "ok": False, "error": "boom"}]
         with _plan_env(results):
-            rep = S.run_fluent_plan(cfg, run_id="early-run")
+            rep = S.run_fluent_plan(cfg, run_id="early-run", approval=_approval(cfg))
         assert rep["success"] is False and "step failed" in rep["message"]
         assert rep["snapshot_path"] and Path(rep["snapshot_path"]).is_file()
         snap = RS.load_result_snapshot(rep["snapshot_path"])
@@ -1120,7 +1120,7 @@ def test_run_fluent_plan_failure_gates_and_exception_write_snapshots():
         cfg = _case_cfg(td, "exc")
         with mock.patch.object(S, "launch_fluent",
                                side_effect=RuntimeError("launch boom")):
-            rep = S.run_fluent_plan(cfg, run_id="exc-run")
+            rep = S.run_fluent_plan(cfg, run_id="exc-run", approval=_approval(cfg))
         assert rep["success"] is False
         assert "plan run failed: launch boom" in rep["message"]
         assert rep["snapshot_path"] and Path(rep["snapshot_path"]).is_file()
@@ -1138,7 +1138,8 @@ def test_run_fluent_plan_snapshot_write_failure_is_nonfatal():
         with _plan_env(results), mock.patch.object(
                 RS, "write_run_snapshot",
                 side_effect=RS.SnapshotWriteError("disk full")):
-            rep = S.run_fluent_plan(cfg, run_id="planfail-run")
+            rep = S.run_fluent_plan(cfg, run_id="planfail-run",
+                                    approval=_approval(cfg))
         assert rep["success"] is False and "step failed" in rep["message"]
         assert rep["snapshot_path"] is None
         assert "disk full" in rep["snapshot_error"]
@@ -1151,7 +1152,8 @@ def test_run_fluent_plan_snapshot_write_failure_is_nonfatal():
         with _plan_env(_success_plan()), _plan_success_post(), \
                 mock.patch.object(RS, "write_run_snapshot",
                                   side_effect=RS.SnapshotWriteError("disk full")):
-            rep = S.run_fluent_plan(cfg, run_id="planok-run")
+            rep = S.run_fluent_plan(cfg, run_id="planok-run",
+                                    approval=_approval(cfg))
         assert rep["success"] is True, rep
         assert rep["snapshot_path"] is None
         assert "disk full" in rep["snapshot_error"]

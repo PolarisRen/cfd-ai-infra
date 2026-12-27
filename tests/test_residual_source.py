@@ -155,6 +155,10 @@ def test_run_plan_writes_interrupted_meta_on_abort():
         cfg = SimulationConfig.from_dict({
             "name": "c", "output_dir": td, "case_file": "c.cas.h5",
             "solve": {"max_iterations": 10}})
+        from cfdautopipe import run_approval as RA
+
+        approval = RA.create_approval(
+            cfg, approved_by="unit-test", source="user_conversation")
 
         class _Transcript:
             @staticmethod
@@ -189,7 +193,7 @@ def test_run_plan_writes_interrupted_meta_on_abort():
 
         tools.apply_plan = _abort
         try:
-            rep = S.run_fluent_plan(cfg)
+            rep = S.run_fluent_plan(cfg, approval=approval)
         finally:
             S.launch_fluent, tools.apply_plan = orig_launch, orig_apply
         assert rep["success"] is False

@@ -607,11 +607,16 @@ def test_transient_driver_writes_and_projects_live_field_probes():
                                   "fields": det["job"]["metrics"]["fields"]})
 
         env = {"CFDAUTOPIPE_DATA_ROOT": str(data_root)}
+        from cfdautopipe import run_approval as RA
+
+        approval = RA.create_approval(
+            cfg, approved_by="unit-test", source="user_conversation")
         patches = _driver_patches(sess, fake_iterate, fake_apply_plan)
         with mock.patch.dict(os.environ, env, clear=False):
             os.environ.pop("CFDAUTOPIPE_JOB_STORE_DIR", None)
             with _PatchStack(patches):
-                res = S.run_fluent_plan(cfg, on_progress=on_progress)
+                res = S.run_fluent_plan(cfg, approval=approval,
+                                        on_progress=on_progress)
         assert res["success"] is True, res
         assert calls["iterate"] == 4
         # Live projection was visible while the job was still running.

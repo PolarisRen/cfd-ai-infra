@@ -1,6 +1,6 @@
 # 默认速度/压力场切片（`results.field_slices`）
 
-> 状态（v1.7.1）：后端采样、进度投影、只读 API 与测试已实现；`RunLifecycle` adapter 与 STAR 显式 `not_sampled`/unsupported 状态已加入；**公开只读工作台 UI 已接入** `metrics.field_slices` 摘要、真实 PNG 与缺失空态（见 §5.2）；新增已完成旧 run 的只读最终导出回填（`final_export_backfill`）与 post-terminal 进度投影（见 §5.3）。
+> 状态（v1.7.2）：后端采样、进度投影、只读 API 与测试已实现；`RunLifecycle` adapter 与 STAR 显式 `not_sampled`/unsupported 状态保留；**公开只读工作台 UI 已接入** `metrics.field_slices` 摘要、真实 PNG 与缺失空态（见 §5.2）；已完成旧 run 的只读最终导出回填（`final_export_backfill`）与 post-terminal 进度投影（见 §5.3）；新增 STAR-CCM+ 2306 已有 `.sim` 的只读终态导出回填 `starccm_final_export_backfill` 及 STAR 新运行成功后的自动终态导出接线（见 §5.4）。
 > 本文中的“真实环境采样”指在本地 Fluent 2025 R1 + PyFluent 0.42.1 环境只读重开已有 solved case/data 后采样；相关内部验证记录不随公开仓库分发，也不是求解收敛或验证级结论。
 
 ## 1. 默认规则
@@ -133,24 +133,13 @@ fake-session 与合成夹具测试，不要求本机安装 Fluent 或 STAR-CCM+�
 | `service.solve.run_fluent_plan`（通用 Fluent 新 runner，稳态/瞬态终态） | **自动采样**：关闭会话前调用 `FieldSliceRecorder.capture`，`result["field_slices"]` + `files`（JSON/PNG）→ `GenericRunProgress.finalize` 发布 | fake session 端到端 `test_run_fluent_plan_auto_samples_default_slices`；内部真实环境采样记录见本节摘要 |
 | `run_lifecycle` 手动 Fluent 脚本（通用 adapter） | 脚本在退出/终态前调用 `capture_field_slices(sess)`；`RunLifecycle.finish` 合并 `field_slices` 摘要与 JSON/PNG 文件、发布 `field_slices` 事件 | fake session `test_lifecycle_fluent_capture_attaches_slices_and_api_metrics` |
 | 其他 `RunLifecycle` Fluent 脚本未调用 capture | **不伪造**；`finish` 写 `status: "not_sampled"`, `driver: "fluent"`, `supported: true`, `reason: "runner_did_not_capture_field_slices"`，`slices: []`，无 PNG/URL | `test_lifecycle_fluent_without_capture_reports_not_sampled` |
-| `starccm_generic.run_case` / `starccm_sphere.run_case`（经 `RunLifecycle`） | **不支持真实场切片**；`finish` 基于 `solver: starccm` 写显式 `status: "not_sampled"`, `driver: "starccm_generic" | "starccm_sphere" | "starccm"`, `supported: false`, `reason: "unsupported_starccm_field_slices"`, `slices: []`；无 PNG、无 URL、无伪图；`result.json`/`result["field_slices"]`/`/api/jobs/<id>` 的 `metrics.field_slices` 同步可见 | `test_lifecycle_starccm_reports_unsupported_not_sampled_without_fake_png`、`test_solver_driver_name_and_not_sampled_summary_contract` |
+| `starccm_generic.run_case` / `starccm_sphere.run_case`（经 `RunLifecycle`） | **终态自动真实导出（v1.7.2，§5.4）**：`run.succeed()` 写入终态后，若 `results.field_slices.enabled`（缺省 true）且 run 目录内新 `.sim` 存在，自动调用 `auto_backfill_after_run()` 只读导出并追加真实 `field_slices` 事件（`source=starccm_final_export_backfill`、`driver=starccm`）；失败/超时/缺 `.sim` 只追加 `status="unavailable"` marker + warning，不改 run 成功或旧结果；`enabled: false` 或 `CFDAUTOPIPE_STARCCM_AUTO_FIELD_SLICES=0` 不导出，保留 `finish` 的 `status: "not_sampled"`、`reason: "unsupported_starccm_field_slices"`；generic readback-only 无新 `.sim`，不自动导出 | `tests/test_starccm_field_slices.py`（含 auto helper/fake export）、`tests/test_starccm_generic_driver.py`（含 auto hook 成功/禁用/失败/接线）、`tests/test_starccm_user_path.py`（含未审批不触发 auto）；真实 STAR 运行记录不随公开仓库分发 |
 | `service.solve.run_fluent_real` 旧回退路径 | **尚未接入**；不伪造。后续可在 contour 导出之后、成功返回之前调用 `capture_runner_field_slices(cfg, sess, out_root)`，把产物并入 `files` 与返回摘要，并确保失败分支不宣称采样成功 | 当前版本未改动该路径 |
 | `b1_runner.run_b1_trial`（PyFluentBackend + 自有进度记录） | **尚未接入**（结果/进度完成方式与 `RunLifecycle` 不同）；其 job 无 `field_slices` 事件时 API 仍显式 `status: "not_sampled", reason: "no_field_slices_event"`。后续可在 session 关闭前调用 `capture_runner_field_slices` 并把摘要/文件并入结果后再完成记录 | 当前版本保留显式未采样状态 |
 
-STAR-CCM+ 2306 侧结论：现有仓库 Java 宏（`starccm_assets/generic/macros/StarCCMGenericMacro.java`、
-`sphere_e2e/macros/SphereE2EMacro.java`）只导出 residuals CSV，没有 Scene / PlaneSection / Image /
-field-function 导出代码；新增 3 个正交切面（2D 一个 XY 面）并导出真实速度/压力图需要新的 Java
-API 工程与 STAR 许可证验证，不在当前实现范围内，因此明确显示 `not_sampled` /
-`unsupported_starccm_field_slices`，不伪造图、不修改旧 STAR 结果。
+STAR-CCM+ 2306 侧结论（v1.7.2 更新）：原有求解宏（`starccm_assets/generic/macros/StarCCMGenericMacro.java`、`sphere_e2e/macros/SphereE2EMacro.java`）仍只导出 residuals CSV、不参与场切片；新增独立只读宏 `starccm_assets/field_slices/macros/StarCCMFieldSlicesMacro.java` 与 `starccm_field_slices.py` 在真实 STAR-CCM+ 2306 环境中通过 `PartManager.createPlaneSection()` + `XyzInternalTable` 导出真实 `Velocity Magnitude`/`Pressure` 采样为 CSV，再由 Python 复用 `field_slices` 渲染器生成 PNG/有界 JSON 并投影到 job store/API（`source="starccm_final_export_backfill"`、`source_stage="final_result"`、`driver="starccm"`、`supported=true`、`realtime=false`、`live_step=false`）。新 STAR 运行在 `run.succeed()` 后自动调用该导出（§5.4）；旧 run 可用 backfill CLI。`RunLifecycle.finish` 的初始 `not_sampled` marker 保留于终态前事件，自动导出成功后追加的新事件覆盖为真实采样，失败则追加 unavailable marker；不改旧结果、`.sim` 或 run 目录。内部真实运行的具体 `.sim`/job ID/归档/PNG 与报告**不随公开仓库分发**。
 
-**与 UI 的接口契约**：`/api/jobs/<id>` 的 `metrics.field_slices` 恒有 `available: bool`、`status`
-（`sampled | partial | unavailable | disabled | not_sampled`）、`slices: []`（始终为 list）；并含
-`driver`（`fluent | starccm_generic | starccm_sphere | starccm`）、`supported: bool`、`reason`。
-只有 `available === true` 且某切片 `status in {ok, partial}`、变量 `available === true` 且
-`png.url` 非空时才应渲染图；`not_sampled` 时 UI 按 `reason` 显示明确空态
-（`unsupported_starccm_field_slices` / `runner_did_not_capture_field_slices` /
-`no_field_slices_event`），不得显示占位图或伪造场。PNG 端点仍为
-`GET /api/jobs/<id>/field_slices/<file>.png`。
+**与 UI 的接口契约**：`/api/jobs/<id>` 的 `metrics.field_slices` 恒有 `available: bool`、`status`（`sampled | partial | unavailable | disabled | not_sampled`）、`slices: []`（始终为 list）；并含 `driver`（`fluent | starccm_generic | starccm_sphere | starccm`）、`supported: bool`、`reason`，STAR 回填另含 `source/source_stage/sampling_mode/provenance`（§5.4）。只有 `available === true` 且某切片 `status in {ok, partial}`、变量 `available === true` 且 `png.url` 非空时才应渲染图；`not_sampled`/`disabled`/`unavailable` 时 UI 按 `reason` 显示明确空态，不得显示占位图或伪造场。PNG 端点仍为 `GET /api/jobs/<id>/field_slices/<file>.png`。
 
 ### 5.2 只读工作台 UI 集成
 
@@ -161,6 +150,7 @@ API 工程与 STAR 许可证验证，不在当前实现范围内，因此明确�
 - 面板只读：不提供采样/重算按钮，不发起 POST。相关 UI 契约/无头浏览器测试为
   `tests/test_field_focus_ui.py`（与用户确认关注指标共用）与
   `tests/test_public_workbench_ui.py`。
+- v1.7.2：STAR-CCM+ 自动终态导出成功后 `metrics.field_slices.available=true`、`driver=starccm`，UI 现有逻辑按同一 PNG URL/摘要渲染 3D 三正交中面或 2D 单面；公开测试新增合成 STAR 3 面 fixture（`test_field_focus_ui.py`），不依赖私有真实数据。
 
 ### 5.3 已完成旧 run 的只读最终导出回填（`final_export_backfill`，v1.7.1）
 
@@ -168,28 +158,58 @@ API 工程与 STAR 许可证验证，不在当前实现范围内，因此明确�
 
 - `job_progress.project_job_detail` 允许 `job_finished` 之后追加的 `field_slices` 仅更新最新切片指标，不改变终态 `status`/`outcome`/`finished_at`；历史/旧任务不因此被伪造成 live。若运行中的长驻 API 进程早于本次逻辑启动，需要重启一次才能加载新的投影行为；数据回填本身不需要重写。
 - **Provenance 契约**：`metrics.field_slices` 顶层保留并暴露 `source="final_export_backfill"`、`source_stage="final_result"`、`driver="fluent"`、`supported=true`、`available=true`、`status="sampled"`、`sampling_mode="final_export_backfill"`、`realtime=false`、`live_step=false`、`sampled_at` / `generated_at`、`sampling_source="final_export_csv_backfill"`。其中 `sampled_at`/`generated_at` 是回填生成时间，不是原运行当时的实时步或终态采样时间；PNG 标题标记 `[final export backfill]` 以避免与实时采样混淆。
-- 嵌套 `provenance` 只保留白名单元数据：`kind`、`source`、`source_stage`、`sampling_mode`、`derivation`、`library`、`generated_at`、`realtime`、`live_step`、`row_count`、`grid_cells`、`grid_fill`、`grid_fill_min`、`source_csv`（`name`/`path`/`role`/`sha256`/`rows`/`bytes`）、`cross_check_rows`、`cross_check_max_abs_diff`、`outputs`（`kind`/`variable`?/`file`/`sha256`/`bytes`）、`manifest`、`notes`；`artifact` 为 job 内 `field_slices/<name>_field_slices.json` 的摘要与哈希。**API 仅暴露相对文件名、哈希、计数、派生说明与固定标签，不暴露绝对路径或私密数据根**；完整网格数值只存于该 JSON，审计 manifest 在 `<job_dir>/field_slices/backfill_manifest.json`（记录 progress before/after SHA-256、事件 seq、源 CSV 哈希/行数、输出哈希、`untouched` 列表）。
+- 嵌套 `provenance` 只保留白名单元数据：`kind`、`source`、`source_stage`、`sampling_mode`、`derivation`、`library`、`generated_at`、`realtime`、`live_step`、`row_count`、`grid_cells`、`grid_fill`、`grid_fill_min`、`source_csv`（`name`/`path`/`role`/`sha256`/`rows`/`bytes`）、`cross_check_rows`、`cross_check_max_abs_diff`、`outputs`（`kind`/`variable`?/`file`/`sha256`/`bytes`）、`run_artifacts`（仅血缘：`role`/`name`/`path`/`sha256`/`bytes`/`used_for_derivation=false`，不用于数值取值）、`manifest`、`notes`；`artifact` 为 job 内 `field_slices/<name>_field_slices.json` 的摘要与哈希。**API 仅暴露相对文件名、哈希、计数、派生说明与固定标签，不暴露绝对路径或私密数据根**；完整网格数值只存于该 JSON，审计 manifest 在 `<job_dir>/field_slices/backfill_manifest.json`（记录 progress before/after SHA-256、事件 seq、源 CSV 哈希/行数、输出哈希、`untouched` 列表）。
 - 交叉检查只比较 CSV 自带的 `velocity-magnitude` 与 `hypot(x-velocity, y-velocity)` 并记录 `cross_check_max_abs_diff`，不修改源值、不生成额外曲线。源文件/坐标不一致、缺列、非法网格、已存在回填与源哈希冲突等均 fail-closed（`BackfillError`），不写入半成品。
 - `field_slices._render_png` 同时修正右侧色标留白，保证科学计数法标签（如 `5.784e+04`）不被画布裁切。公开仓库与测试仅使用合成 CSV 与临时 job store；内部真实回填的原始 run 数据、报告、内部哈希与 run ID 不随公开仓库分发，也不构成验证级结论。
 
 
+### 5.4 STAR-CCM+ 2306 已有 `.sim` 的只读最终导出回填（`starccm_final_export_backfill`，v1.7.2）
+
+新增 `cfdautopipe/starccm_field_slices.py`、只读宏 `starccm_assets/field_slices/macros/StarCCMFieldSlicesMacro.java` 与 `tests/test_starccm_field_slices.py`（10 项，全离线/临时目录/fake export；不启动 STAR）。它只读打开已有 solved 的 `.sim`，**不求解、不迭代、不网格化、不调用 `saveState()`、不改 `.sim`/旧 run 结果/旧事件**：
+
+- **Java 宏**：`new Simulation(simPath)` → 读取默认 FV 代表域包围盒/中心 → `PartManager.createPlaneSection()` 建面（`setOrigin`、`setOrientation`、`getInputParts().setObjects(regions)`）→ `TableManager.createTable(XyzInternalTable.class)`（2306 只接受明确的 `XyzInternalTable`，不是泛型 `InternalTable`）→ `setRepresentation`/`applyRepresentation`、`setFieldFunctions([Position, Velocity.getMagnitudeFunction(), Pressure])`、`setObjects([plane])` → `extract()` → 导出 CSV。默认 `Extract Vertex Data=false`（切面 cell-center 采样）；不保存模拟、不启动 mesher/solver。宏写 `macro_field_slices.json`（schema `starccm.field_slices.export.v1`，记录各面真实行数、表头/列索引与错误）。
+- **默认切面**：复用 `field_slices` 约定：3D 为过真实 FV 域中心的三正交中面 `x_mid`（法向 X）、`y_mid`（法向 Y）、`z_mid`（法向 Z）；2D 为单 `xy_plane`（法向 Z）；可用 `planes`/`center`/`dimension` 覆盖。变量固定为 `velocity-magnitude` + `pressure`（配置其他变量只记 warning，不伪造）。CSV 读取保留真实有限值；空箱为 `null`，不插值、不补 0。
+- **Python/CLI**：`export_field_slices_from_sim()` 在 Windows bounded Job Object + 超时（默认 240 s，范围 30–900 s，`-np 1`）内调用 `starccm+.bat -batch <宏>`，导出前后校验 `.sim` SHA-256/字节/mtime 与 run 目录快照，任何变化/超时/缺 manifest 均 fail-closed。`python -m cfdautopipe.starccm_field_slices export --sim <sim> --out <dir>` 仅导出；`backfill --job-id <id> --job-store <dir> --run-dir <run_dir> --sim-rel <file.sim>` 生成 job 内 `field_slices/` 的 JSON/PNG/`starccm_export/` 审计文件与 `starccm_backfill_manifest.json`，并向 `progress.jsonl` 原子追加一条 `field_slices` 事件（旧字节保持精确前缀）。已有真实 sampled 事件不改写，相同回填幂等，源变化/不安全路径/缺输入拒绝。
+- **Provenance 契约**：`metrics.field_slices` 顶层含 `source="starccm_final_export_backfill"`、`source_stage="final_result"`、`driver="starccm"`、`supported=true`、`enabled=true`、`status="sampled"`（部分面不可用时 `partial`）、`available=true`、`sampling_mode="starccm_final_export_backfill"`、`realtime=false`、`live_step=false`、`sampling_source="starccm.xyz_internal_table.plane_section"`、`sampled_at/generated_at`。嵌套 `provenance`（及完整 JSON）另含 `sim{file,sha256,bytes,run_relative_path}`、`macro{file,sha256}`、`star_version`、`read_only=true`、`saved_simulation=false`、`solver_iterations=0`、`mesher_runs=0`、`source_csv[{name,path="field_slices/starccm_export/<id>.csv",role,sha256,rows,bytes}]`、`outputs`、`row_count/grid_cells/derivation/notes`、`manifest="field_slices/starccm_backfill_manifest.json"`；`job_progress._clean_slice_provenance` / API summary 仅暴露白名单相对文件名/摘要/哈希/计数/固定标签，**不暴露绝对安装路径、run/job ID 映射或完整网格数值**；完整网格仅在 job 内 JSON。`star_home` 不在公开 API/结果摘要中暴露；安装位置只通过用户环境变量（`CFDAUTOPIPE_STARCCM_HOME` 或 `STARCCM_HOME`）解析，公开代码无本机硬编码路径。
+
+#### 新运行成功后的自动终态导出（自动接线）
+
+- `starccm_generic.run_case` 在 `res = run.succeed(final_result)` 与 manifest 写完后、返回成功结果前调用 `starccm_field_slices.auto_backfill_after_run(...)`；`starccm_sphere.run_case` 同样在 `run.succeed()` 后调用（原有内置球体入口，读取 `external_sphere.sim`）。`starccm_generic` 的 `mode="readback"` 无新 `.sim`，不调用并记录 `reason="readback_mode_no_new_sim"`；`run_lifecycle`、求解宏、审批与读回逻辑不变；包外 scratch runner 不随公开仓库分发，需要时在 `run.succeed()` 后调用同一 helper。
+- 配置：默认沿用 `cfg.results.field_slices`（缺省 `enabled=true`）；`enabled:false` 不导出、不写事件，保留 `finish` 的 `not_sampled`。`max_grid`/`center`/`planes`/`dimension` 透传；紧急禁用 `CFDAUTOPIPE_STARCCM_AUTO_FIELD_SLICES=0`，超时 `CFDAUTOPIPE_STARCCM_AUTO_FIELD_SLICES_TIMEOUT_S`（默认 120 s，范围 30–900 s）。
+- 成功：run 返回新增 `field_slices`（新真实摘要）与 `field_slices_auto`（`{enabled,attempted,status,ok,reason,event_seq,warning}`），job store 追加真实 `field_slices` 事件；磁盘 `result.json` 不改写（仍保留运行层自己的 `not_sampled` marker），而 API `metrics.field_slices` 取最新事件变为 sampled，`field_slices_auto.status` 为 `backfilled`/`already_backfilled`。
+- 失败/超时/缺 `.sim`：hook 不抛异常、run 仍 `completed/success`；追加 `warning`（`code=STARCCM_FIELD_SLICES_AUTO_FAILED`）与 `field_slices` `status="unavailable"` marker（`available=false`、`driver="starccm"`、`supported=true`、`reason="starccm_field_slices_auto_export_failed"`、`errors[{stage:"auto_backfill",error:...}]`、`slices=[]`、无 PNG URL），旧事件不改；若已有真实 sampled 事件则不被降级覆盖。未审批的 STAR 调用在 gate 处拒绝，不进入 preflight/run/succeed，也不触发自动导出。
+
+**限制（不夸大）**：
+
+- 自动导出发生在 `run.succeed()` 之后（`realtime=false`），本质是终态只读再导出而非求解期采样；从完成到 API 变为 `sampled` 需等待该只读导出（默认最多 120 s）。`result.json` 保留原 `not_sampled` marker。
+- 必须本机有 STAR-CCM+ 2306 安装与可用许可证环境；公开仓库不附带 STAR 安装、许可或真实 `.sim/CSV/PNG/报告`。离线测试全部用合成 CSV、临时 job store 与注入 fake export/backfill；真实环境验证记录不随公开仓库分发，也不构成收敛/验证级结论。
+- 仅支持 `velocity-magnitude` + `pressure`；2D STAR 仅通过同一宏的显式 `xy_plane` 参数有离线测试，未做公开真机验收；粗网格/远场域下切面采样会稀疏（空箱保持 `null`），只能作工程 smoke 级场概览，不能用于签审或验证级声明。
+- 旧 run 仍需显式运行 `backfill` CLI；已运行的旧长驻 API 进程需重启一次才能加载新增的白名单/provenance 字段；旧 `.sim` 不可用于覆盖已有真实 sampled 事件。
+
+
 **未完成/边界**（不掩盖）：
-- STAR-CCM+ generic/sphere **未接真实场采样**（仅后端显式状态，见上表）；`results.field_slices`
-  的启用/变量/切面配置对 STAR 没有实际采样效果（但关闭/错误配置仍被 config 校验）。
+- STAR-CCM+ generic/sphere 的终态自动导出已接入（§5.4）：在 `run.succeed()` 后只读导出（非求解期
+  采样，`realtime=false`）；`enabled`/`max_grid`/`center`/`planes`/dimension 生效，`variables` 固定
+  `velocity-magnitude`+`pressure`（配置其他变量只记 warning）；generic readback-only 不自动导出。
 - `run_fluent_real` 旧回退与 `b1_runner` 尚未接入自动采样（仅 `run_fluent_plan` 原生自动触发；
   手动 Fluent 脚本走 `RunLifecycle` adapter）。
-- 采样只在终态执行一次（无瞬态每步切片历史/动画）；耗时取决于会话与网格规模。
-- UI 集成已有静态、Node 与无头浏览器断言；真实宿主内对运行中任务的目视验收仍以宿主实测为准，
-  不把合成夹具当真实运行证据。
-- 真实环境采样是只读重开已 solved 算例，不是求解收敛或验证级；2D 使用 interior 全域面（非显式
-  平面切割），其几何/面值来自真实 Fluent 内部表面。
+- 采样/导出只在终态执行一次（无瞬态每步切片历史/动画）；耗时取决于会话/网格/STAR 安装启动。
+- UI 集成已有静态、Node 与无头浏览器断言（`test_field_focus_ui.py`、`test_public_workbench_ui.py`、
+  `test_ui_feedback.py` 等）；真实宿主内对运行中任务的目视验收仍以宿主实测为准，不把合成夹具当
+  真实运行证据。
+- 真实环境采样/导出是只读重开已 solved 算例，不是求解收敛或验证级；Fluent 2D 使用 interior 全
+  域面（非显式平面切割），STAR 使用 `XyzInternalTable` 切面采样；其几何/面值来自真实求解器数据。
 
 ## 6. 测试与命令
 
 ```powershell
 python tests\test_field_slices.py          # 15 项：默认 2D=1/3D=3、中心/轴/变量、覆盖/关闭、失败关闭、fake 采样、PNG 哈希、job 事件/API/PNG 端点/旧任务不伪造、run_fluent_plan 自动触发、RunLifecycle capture / STAR 显式 not_sampled 状态
 python tests\test_field_slices_backfill.py # 4 项：合成 CSV 回填网格/统计/PNG、原子追加与旧字节保留、provenance/API 白名单、幂等与源变更拒绝、坏源/坐标不一致失败关闭、job_finished 后字段切片投影
-python tests\test_field_focus_ui.py       # 场切片 UI 与关注指标确认入口：合成 2D/3D/STAR/空态，Node 渲染；Node + Edge + 本地 React 可用时运行无头浏览器场景，写入仅临时 ledger
+python tests\test_starccm_field_slices.py  # 10 项：STAR 宏/导出参数/CSV 分箱/PNG/provenance、fake 导出端到端、幂等/越界/失败关闭、auto helper 成功/禁用/失败/超时
+python tests\test_starccm_generic_driver.py  # 20 项：generic 驱动离线 fake 宏/回填及 run.succeed 后自动接线（成功/禁用/失败仍 completed）
+python tests\test_starccm_user_path.py       # 9 项：原有球体入口离线 fake 与未审批不触发 auto hook
+python tests\test_field_focus_ui.py       # 场切片 UI 与关注指标确认入口：合成 2D/3D/STAR sampled/空态，Node 渲染；Node + Edge + 本地 React 可用时运行无头浏览器场景，写入仅临时 ledger
+python tests\test_ui_feedback.py          # 4 项：AFTER-02/UI 文案、帮助抽屉初始 H2 聚焦/aria、关注面板全宽友好元数据/粘性确认、刷新/排序；合成数据与隔离 Edge
 python tests\test_public_workbench_ui.py  # 公开只读工作台 UI 静态/Node/无头 Edge 契约
 python scripts\check_config_consumption.py # results.field_slices 计入已消费字段（当前 84 项）
 python scripts\gen_config_field_map.py

@@ -40,9 +40,13 @@ The client contains no run, approve, cancel, retry, delete, arbitrary read/write
 - The public edition does not display history-library summaries, record totals or raw log tails; job status and result availability rely only on job details, evidence and the artifact whitelist; no record marker is equivalent to a real solve succeeding or converging.
 - The knowledge map is an offline snapshot; pending relations carry explicit markers and do not pose as verified conclusions or live state.
 
+## Task-goal copy (AFTER-02)
+
+- Display only: `scrubGoalTestTerms()` normalises internal test terms such as `smoke` and `smoke test` to friendly copy ("短跑检查 / engineering short-run check"); backend data and the raw `goal_summary` are not rewritten, and "Show original" expands the original text. English mode uses short-run check / engineering short-run check and keeps the non-validation-grade limits visible.
+
 ## Hover help and formula rendering
 
-- The page uses `ResizeObserver` to read the actual workbench container width (not just the browser window): at ≥1280px the help area sits on the right and can be collapsed; below 1280px it collapses into a top-bar "Help / ?" button that opens a fixed, scrollable help drawer with backdrop and Escape/close controls, so the main content is no longer squeezed. Below 1500px detail uses one column. `pointerover`/`mouseover`/`focusin` trigger updates, preferring `[data-help]`, then inferring from element semantics and visible text, finally falling back to type/text/region descriptions.
+- The page uses `ResizeObserver` to read the actual workbench container width (not just the browser window): at ≥1280px the help area sits on the right and can be collapsed; below 1280px it collapses into a top-bar "Help / ?" button that opens a fixed, scrollable help drawer with backdrop and Escape/close controls, so the main content is no longer squeezed. Below 1500px detail uses one column. When the drawer opens, initial focus is on the H2 with `id=cfdwb-help-title` (showing the "about" guide content), not the close button; the drawer uses `aria-labelledby=cfdwb-help-title`, Tab reaches the real close controls, and Escape closes it and restores focus to the trigger button. `pointerover`/`mouseover`/`focusin` trigger updates, preferring `[data-help]`, then inferring from element semantics and visible text, finally falling back to type/text/region descriptions.
 - Pressing Alt (left or right) or AltGraph locks the current entry; releasing it, window blur or page hiding unlocks automatically; while locked, the help area can be scrolled and hovering other elements does not replace the content.
 - Formulas are rendered as React nodes by a local lightweight LaTeX subset parser, without raw HTML; when parsing fails, the original text is shown with a note. The help area makes no network requests and uses no external resources.
 

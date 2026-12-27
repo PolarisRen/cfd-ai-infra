@@ -28,9 +28,11 @@ def test_execute_forwards_callbacks():
     captured = {}
 
     def fake_plan(cfg, on_progress=None, pause_event=None, on_step=None,
-                  on_status=None):
+                  on_status=None, **kwargs):
         captured["step"] = on_step
         captured["status"] = on_status
+        captured["approval"] = kwargs.get("approval")
+        captured["token"] = kwargs.get("_verified_token")
         return {"success": True, "name": cfg.name, "message": "ok", "files": []}
 
     with tempfile.TemporaryDirectory() as td:
@@ -47,6 +49,8 @@ def test_execute_forwards_callbacks():
         finally:
             S.run_fluent_plan = old
     assert callable(captured["step"]) and callable(captured["status"])
+    assert captured["approval"]["approval_id"] == approval["approval_id"]
+    assert captured["token"] is not None
 
 
 def test_run_fluent_plan_streams_status_and_steps():
@@ -84,6 +88,10 @@ def test_run_fluent_plan_streams_status_and_steps():
 
     with tempfile.TemporaryDirectory() as td:
         cfg = _cfg(td)
+        from cfdautopipe import run_approval as RA
+
+        approval = RA.create_approval(
+            cfg, approved_by="test", source="user_conversation")
         old_launch = S.launch_fluent
         old_apply = tools.apply_plan
         old_close = None
@@ -94,7 +102,7 @@ def test_run_fluent_plan_streams_status_and_steps():
             procguard.GUARD.close = lambda s: None
             S.launch_fluent = lambda *a, **k: _Sess()
             tools.apply_plan = fake_apply
-            rep = S.run_fluent_plan(cfg,
+            rep = S.run_fluent_plan(cfg, approval=approval,
                                     on_step=lambda s, r: steps.append(s),
                                     on_status=statuses.append)
         finally:

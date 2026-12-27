@@ -280,6 +280,10 @@ def _run(out_dir, **kw):
     cfg = _cfg(out_dir, max_iterations=kw.pop("max_iterations", 3),
                fluid_time=kw.pop("fluid_time", "transient"),
                restart_file=restart_file)
+    from cfdautopipe import run_approval as RA
+
+    approval = RA.create_approval(
+        cfg, approved_by="unit-test", source="user_conversation")
     sess, applied, iter_calls, progress_calls, patches, residual_meta = _run_with_patches(out_dir, **kw)
     env = {k: v for k, v in os.environ.items() if k not in ("CFDAUTOPIPE_JOB_STORE_DIR",)}
     env["CFDAUTOPIPE_DATA_ROOT"] = str(Path(out_dir) / "_data_root_not_repo")
@@ -289,7 +293,9 @@ def _run(out_dir, **kw):
             for p in patches:
                 stack.append(p)
                 p.start()
-            res = S.run_fluent_plan(cfg, on_progress=lambda d, t: progress_calls.append((d, t)))
+            res = S.run_fluent_plan(
+                cfg, approval=approval,
+                on_progress=lambda d, t: progress_calls.append((d, t)))
         finally:
             for p in reversed(stack):
                 p.stop()

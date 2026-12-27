@@ -1828,6 +1828,43 @@ def run_case(
             "validation_level": VALIDATION_LEVEL,
             "limits": limits,
         })
+        # Automatic terminal default field slices: only after the real run has
+        # already succeeded/finalized, only when cfg.results.field_slices is
+        # enabled (default), and never allowed to change the run result.
+        if mode != "readback":
+            try:
+                from cfdautopipe import starccm_field_slices as _SFS
+
+                _writer = getattr(run, "writer", None)
+                _auto = _SFS.auto_backfill_after_run(
+                    cfg, job_id=run.job_id,
+                    job_store_dir=(getattr(_writer, "store_dir", None)
+                                   if _writer is not None else None),
+                    run_dir=run_dir, sim_rel=job["output"]["sim_file"],
+                    dimension=str(getattr(cfg, "dimension", "3d") or "3d"))
+                if isinstance(_auto, Mapping) and isinstance(_auto.get("summary"), Mapping):
+                    out["field_slices"] = dict(_auto["summary"])
+                out["field_slices_auto"] = {
+                    k: _auto.get(k) for k in
+                    ("enabled", "attempted", "status", "ok", "reason", "event_seq", "warning")
+                }
+                if _auto.get("warning"):
+                    LOGGER.warning("auto field slices: %s", _auto.get("warning"))
+                elif _auto.get("status") in ("backfilled", "already_backfilled"):
+                    LOGGER.info("auto field slices: %s event_seq=%s",
+                                _auto.get("status"), _auto.get("event_seq"))
+            except Exception as exc:  # noqa: BLE001 - hook must never affect the finished run
+                LOGGER.warning("auto field slices hook failed: %s: %s", type(exc).__name__, exc)
+                out["field_slices_auto"] = {
+                    "enabled": None, "attempted": False, "status": "skipped",
+                    "ok": False, "reason": "hook_error",
+                    "error": f"{type(exc).__name__}: {exc}"[:300],
+                }
+        else:
+            out["field_slices_auto"] = {
+                "enabled": None, "attempted": False, "status": "skipped",
+                "ok": False, "reason": "readback_mode_no_new_sim",
+            }
         return out
     except BaseException as exc:  # noqa: BLE001
         LOGGER.error("STAR-CCM+ generic route failed: %s: %s", type(exc).__name__, exc)

@@ -848,7 +848,7 @@ def test_run_fluent_plan_auto_samples_default_slices():
             env = {"CFDAUTOPIPE_DATA_ROOT": str(data_root)}
             with mock.patch.dict(os.environ, env, clear=False):
                 with _Patches(patches):
-                    res = S.run_fluent_plan(cfg)
+                    res = S.run_fluent_plan(cfg, approval=__import__("cfdautopipe.run_approval", fromlist=["create_approval"]).create_approval(cfg, approved_by="unit-test", source="user_conversation"))
             assert res["success"] is True, res
             assert calls["iterate"] == 2
             fs = res.get("field_slices")

@@ -249,6 +249,14 @@ def _field_slice_node_out(client_path: Path, *, public: bool) -> dict:
         "star_contract": {"status": "not_sampled", "available": False, "supported": False,
                           "driver": "starccm_generic", "slices": [],
                           "reason": "unsupported_starccm_field_slices"},
+        "star_sampled": {"status": "sampled", "available": True, "dimension": "3d",
+                         "driver": "starccm", "supported": True,
+                         "source": "starccm_final_export_backfill",
+                         "source_stage": "final_result", "realtime": False,
+                         "live_step": False,
+                         "slices": [sl("x_mid", "x", "yz", 0.5, "jstar"),
+                                    sl("y_mid", "y", "zx", -1.0, "jstar"),
+                                    sl("z_mid", "z", "xy", 0.25, "jstar")]},
         "badslice": {"status": "sampled", "available": True, "dimension": "2d",
                      "slices": [{"id": "xy_plane", "axis": "z", "plane": "xy", "position": 0,
                                  "status": "unavailable", "reason": "slice not sampled",
@@ -280,12 +288,12 @@ def _field_slice_node_out(client_path: Path, *, public: bool) -> dict:
         const walk = (n, out = []) => { if (n == null) return out; if (Array.isArray(n)) { n.forEach(x => walk(x, out)); return out; } if (typeof n === 'object') { out.push(n); walk(n.children, out); } return out; };
         const txt = (n) => { if (n == null || n === true || n === false) return ''; if (typeof n === 'string' || typeof n === 'number') return String(n); if (Array.isArray(n)) return n.map(txt).join(' '); if (typeof n === 'object') return txt(n.children); return ''; };
         const cls = (n) => String((n && n.props && n.props.className) || '');
-        const jobFor = { two: 'j2d', three: 'j3d', badurl: 'j2d', partial: 'jpart', badslice: 'jbad' };
+        const jobFor = { two: 'j2d', three: 'j3d', badurl: 'j2d', partial: 'jpart', badslice: 'jbad', star_sampled: 'jstar' };
         const out = { model: {}, render: {} };
         for (const [k, f] of Object.entries(fixtures)) {
           const jid = jobFor[k] || 'j1';
           const m = fieldSlicesModel(f, jid);
-          const solver = k === 'not' ? 'starccm' : 'fluent';
+          const solver = (k === 'not' || k === 'star_sampled') ? 'starccm' : 'fluent';
           out.model[k] = { state: m.state, status: m.status, dimension: m.dimension,
             n: m.slices.length, axes: m.slices.map(s => s.axis), planes: m.slices.map(s => s.plane),
             varIds: m.varIds, pngs: m.slices.flatMap(s => s.vars.map(v => v.pngUrl)),
@@ -327,7 +335,7 @@ def _field_slice_node_out(client_path: Path, *, public: bool) -> dict:
     return json.loads(_run_node_program(program))
 
 
-def test_node_field_slices_models_and_rendering_for_both_clients():
+def test_node_field_slices_models_and_rendering_public_client():
     for label, path, is_public in (("public", CLIENT_PUBLIC, True),):
         out = _field_slice_node_out(path, public=is_public)
         m2 = out["model"]["two"]
@@ -359,6 +367,19 @@ def test_node_field_slices_models_and_rendering_for_both_clients():
         assert [c["axis"] for c in r3["sliceCards"]] == ["x", "y", "z"], (label, r3)
         assert [c["plane"] for c in r3["sliceCards"]] == ["yz", "zx", "xy"], (label, r3)
         assert all(i["src"].startswith("http://127.0.0.1:8765/api/jobs/j3d/field_slices/") for i in r3["imgs"]), (label, r3)
+
+        ms = out["model"]["star_sampled"]
+        assert ms["state"] == "ok" and ms["dimension"] == "3d", (label, ms)
+        assert ms["n"] == 3 and ms["axes"] == ["x", "y", "z"] and ms["planes"] == ["yz", "zx", "xy"], (label, ms)
+        assert ms["varIds"] == ["velocity-magnitude", "pressure"], (label, ms)
+        assert "3D · 3 个面 · 2 个变量" in ms["summary"], (label, ms["summary"])
+        assert len(ms["pngs"]) == 6 and all(
+            isinstance(u, str) and u.startswith("/api/jobs/jstar/field_slices/") for u in ms["pngs"]), (label, ms)
+        rs = out["render"]["star_sampled"]
+        assert rs["states"] == ["ok"], (label, rs)
+        assert len(rs["sliceCards"]) == 3 and len(rs["figures"]) == 6 and len(rs["imgs"]) == 6, (label, rs)
+        assert all(i["src"].startswith("http://127.0.0.1:8765/api/jobs/jstar/field_slices/") for i in rs["imgs"]), (label, rs)
+        assert "未接入" not in rs["text"], (label, rs["text"][:160])
 
         for key in ("not", "disabled", "unavailable", "badslice"):
             assert out["render"][key]["imgs"] == [], (label, key, out["render"][key])
@@ -399,7 +420,7 @@ def test_node_field_slices_models_and_rendering_for_both_clients():
 
 
 # ---------------------------------------------------------------------------
-# 3. Real API read-only samples: RAE2822 / NACA0012 / STAR-CCM+
+# 3. Synthetic STAR sampled fixture is covered above; no real run data is used
 # ---------------------------------------------------------------------------
 
 def _find_edge():

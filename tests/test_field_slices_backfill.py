@@ -263,6 +263,10 @@ def test_backfill_multi_csv_crosscheck_and_derived_values():
         run_dir = tmp / "rae_run"
         run_dir.mkdir()
         grid = _write_rae_like_csvs(run_dir)
+        # Lineage-only solved case/data + result manifest (not field sources).
+        (run_dir / "case.cas.h5").write_bytes(b"unit-test-case-bytes")
+        (run_dir / "data.dat.h5").write_bytes(b"unit-test-data-bytes-more")
+        (run_dir / "result.json").write_bytes(b'{"unit":true}\n')
         res = FB.backfill_job_from_exports(
             job_dir=job_dir, run_dir=run_dir, job_id=JOB_ID,
             name="unit_rae_like", max_grid=16, now="2026-01-02T05:00:00+08:00",
@@ -274,6 +278,11 @@ def test_backfill_multi_csv_crosscheck_and_derived_values():
             crosscheck={"mag_var": "velocity-magnitude",
                         "x": {"file": "field_x_velocity.csv", "column": "x-velocity"},
                         "y": {"file": "field_y_velocity.csv", "column": "y-velocity"}},
+            run_artifacts=[
+                {"role": "case", "file": "case.cas.h5", "used_for_derivation": False},
+                {"role": "data", "file": "data.dat.h5", "used_for_derivation": False},
+                {"role": "result_manifest", "file": "result.json", "used_for_derivation": False},
+            ],
         )
         assert res["status"] == "backfilled"
         mfs = JP.JobStore(store_dir=str(data_root / "job_progress"),
@@ -284,6 +293,13 @@ def test_backfill_multi_csv_crosscheck_and_derived_values():
                          "field_x_velocity.csv", "field_y_velocity.csv"]
         # Coordinates consistent, cross-check zero for synthetic hypot data
         assert mfs["provenance"]["cross_check_max_abs_diff"] == 0.0
+        arts = mfs["provenance"]["run_artifacts"]
+        assert [a["role"] for a in arts] == ["case", "data", "result_manifest"]
+        for ent in arts:
+            p = run_dir / ent["name"]
+            assert ent["name"] == ent["path"] and ent["used_for_derivation"] is False
+            assert ent["sha256"] == hashlib.sha256(p.read_bytes()).hexdigest()
+            assert ent["bytes"] == p.stat().st_size
         for ent in mfs["provenance"]["source_csv"]:
             p = run_dir / ent["name"]
             assert ent["sha256"] == hashlib.sha256(p.read_bytes()).hexdigest()
@@ -353,6 +369,14 @@ def test_backfill_fail_closed_on_bad_sources_and_provenance_whitelist():
                 "outputs": [{"kind": "png", "file": "field_slices/a.png",
                              "sha256": good_sha, "bytes": 100},
                             {"kind": "png", "file": "/abs/a.png", "sha256": good_sha}],
+                "run_artifacts": [
+                    {"role": "case", "name": "case.cas.h5", "path": "case.cas.h5",
+                     "sha256": good_sha, "bytes": 10, "used_for_derivation": False},
+                    {"role": "data", "name": "data.dat.h5", "path": "../secret.dat.h5",
+                     "sha256": good_sha, "bytes": 20, "used_for_derivation": False},
+                    {"role": "data2", "name": "data2.dat.h5", "path": "data2.dat.h5",
+                     "sha256": good_sha, "bytes": 20, "used_for_derivation": True},
+                ],
                 "manifest": "../../evil.json",
             },
         })
@@ -361,6 +385,8 @@ def test_backfill_fail_closed_on_bad_sources_and_provenance_whitelist():
         assert len(p["source_csv"]) == 1 and p["source_csv"][0]["name"] == "export.csv"
         assert "path" not in p["source_csv"][0]  # absolute path stripped
         assert len(p["outputs"]) == 1 and p["outputs"][0]["file"] == "field_slices/a.png"
+        assert len(p["run_artifacts"]) == 1 and p["run_artifacts"][0]["role"] == "case"
+        assert p["run_artifacts"][0]["used_for_derivation"] is False
         assert "manifest" not in p
 
 

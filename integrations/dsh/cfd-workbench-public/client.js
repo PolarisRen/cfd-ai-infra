@@ -4051,7 +4051,7 @@ window.__ModuleLoader__.load({
       }
       return out;
     }
-    function HelpPanel({ T, helpRef, locked, collapsed, onToggle, panelRef, isDrawer, onCloseDrawer }) {
+    function HelpPanel({ T, helpRef, locked, collapsed, onToggle, panelRef, titleRef, isDrawer, onCloseDrawer }) {
       const ui = helpUiFor(T);
       const entry = !helpRef ? null : (helpRef.id ? helpEntryFor(helpRef.id, T) : helpFallbackEntry(helpRef, T));
       const title = entry ? entry.title : ui.title;
@@ -4059,6 +4059,7 @@ window.__ModuleLoader__.load({
       return h('aside', {
         className: 'cfdwb-help' + (locked ? ' is-locked' : '') + (collapsed ? ' is-collapsed' : '') + (isDrawer ? ' is-drawer' : ''),
         role: 'complementary', 'aria-label': ui.regionLabel,
+        'aria-labelledby': 'cfdwb-help-title',
         'data-cfd-help-panel': 'true', 'data-help-locked': locked ? 'true' : 'false',
         'data-cfd-help-drawer': isDrawer ? 'true' : 'false',
         'data-help-current': helpRef ? (helpRef.id || ('fallback:' + helpRef.kind)) : '',
@@ -4068,7 +4069,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'cfdwb-help-head' },
           h('div', { className: 'cfdwb-help-headtext' },
             h('div', { className: 'cfdwb-help-kicker' }, ui.kicker),
-            h('h2', { className: 'cfdwb-help-title' }, renderHelpRich(title, T, 'ht'))),
+            h('h2', { id: 'cfdwb-help-title', className: 'cfdwb-help-title', tabIndex: -1, ref: titleRef }, renderHelpRich(title, T, 'ht'))),
           h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px', flex: '0 0 auto' } },
             h('span', { className: 'cfdwb-help-state', 'data-help': 'helpLock', title: ui.lockTip }, stateText),
             isDrawer ? h('button', { type: 'button', className: 'cfdwb-help-drawer-x', 'aria-label': T.helpClose || ui.collapse || 'Close', title: T.helpClose || ui.collapse || 'Close', onClick: onCloseDrawer }, '×') : null)),
@@ -4983,11 +4984,31 @@ window.__ModuleLoader__.load({
       if (st === 'completed' || st === 'completed_with_warnings') return 'trend';
       return 'none';
     }
+    function scrubGoalTestTerms(text, zh) {
+      let s = String(text == null ? '' : text);
+      if (!s) return '';
+      if (zh) {
+        s = s.replace(/工程\s*路径\s*smoke\s*(?:测试)?\s*非验证级?/gi, '工程路径短跑检查，仅用于验证运行路径，不是验证级结果')
+          .replace(/工程\s*smoke\s*(?:测试)?\s*非验证级?/gi, '工程路径短跑检查，仅用于验证运行路径，不是验证级结果')
+          .replace(/工程路径\s*smoke(?:\s*测试)?/gi, '工程路径短跑检查')
+          .replace(/工程\s*smoke(?:\s*测试)?/gi, '工程路径短跑检查')
+          .replace(/\bsmoke[-\s]?tests?\b/gi, '短跑检查')
+          .replace(/\bsmoke\b/gi, '短跑检查');
+        return s;
+      }
+      s = s.replace(/工程\s*路径\s*smoke\s*(?:测试)?\s*非验证级?/gi, 'engineering short-run check; for validating the run path only, not a validation-grade result')
+        .replace(/工程\s*smoke\s*(?:测试)?\s*非验证级?/gi, 'engineering short-run check; for validating the run path only, not a validation-grade result')
+        .replace(/工程路径\s*smoke(?:\s*测试)?/gi, 'engineering short-run check')
+        .replace(/工程\s*smoke(?:\s*测试)?/gi, 'engineering short-run check')
+        .replace(/\bsmoke[-\s]?tests?\b/gi, 'short-run check')
+        .replace(/\bsmoke\b/gi, 'short-run check');
+      return s;
+    }
     function jobPlainSummary(job, T) {
       if (!job || typeof job !== 'object') return '';
       const zh = isZhDict(T);
       const title = onbClip(publicText(jobDisplayTitle(job, T), T.onbUnknownWhat), 48);
-      const goal = onbClip(publicScrubText(job.goal_summary || ''), zh ? 56 : 90);
+      const goal = onbClip(scrubGoalTestTerms(publicScrubText(job.goal_summary || ''), zh), zh ? 56 : 90);
       const what = zh
         ? ('这个任务在研究「' + title + '」：' + (goal || '一个气动计算任务'))
         : ('This task studies “' + title + '”: ' + (goal || 'an aerodynamic computing task'));
@@ -5695,7 +5716,11 @@ window.__ModuleLoader__.load({
       const raw = String((job && (job.goal_summary || (job.plan && job.plan.goal))) || '').trim();
       if (!raw) return { plain: '—', original: '', changed: false };
       const zh = isZhDict(T);
-      if (!zh) return { plain: raw, original: raw, changed: false };
+      if (!zh) {
+        const plainEn = scrubGoalTestTerms(raw, false);
+        if (plainEn === raw) return { plain: publicScrubText(raw), original: publicScrubText(raw), changed: false };
+        return { plain: publicScrubText(plainEn), original: publicScrubText(raw), changed: true };
+      }
       const low = raw.toLowerCase();
       const cjk = /[\u4e00-\u9fff]/.test(raw);
       const ascii = (raw.match(/[A-Za-z]/g) || []).length;
@@ -5705,10 +5730,13 @@ window.__ModuleLoader__.load({
       } else if (low.indexOf('rae2822') >= 0) {
         plain = '从已保存的 1500 步 RAE2822 SA 算例继续求解，最多再迭代 1200 步，做有界原型验证。';
       } else if (!cjk || ascii > raw.length * 0.6) {
-        plain = raw.length > 108 ? raw.slice(0, 107).trim() + '…' : raw;
+        const clipped = raw.length > 108 ? raw.slice(0, 107).trim() + '…' : raw;
+        plain = scrubGoalTestTerms(clipped, true);
+      } else {
+        plain = scrubGoalTestTerms(raw, true);
       }
       if (!plain || plain === raw) return { plain: publicScrubText(raw), original: publicScrubText(raw), changed: false };
-      return { plain, original: publicScrubText(raw), changed: true };
+      return { plain: publicScrubText(plain), original: publicScrubText(raw), changed: true };
     }
     function friendlyErr(e, T) {
       const raw = e && e.message ? String(e.message) : String(e || '');
@@ -6817,7 +6845,7 @@ window.__ModuleLoader__.load({
           h('span', { className: 'cfdwb-onb-fold-hint' }, h('span', { className: 'cfdwb-onb-hint-open' }, T.onbDetailsOpen), h('span', { className: 'cfdwb-onb-hint-close' }, T.onbDetailsClose))),
         h('div', { className: 'cfdwb-onb-fold-body' },
           h('dl', { className: 'cfdwb-jobs-kv' },
-            h('dt', null, T.detailPlanGoal), h('dd', null, publicScrubText(plan.goal || job.goal_summary) || '—'),
+            h('dt', null, T.detailPlanGoal), h('dd', null, publicScrubText(scrubGoalTestTerms(plan.goal || job.goal_summary || '—', zh))),
             h('dt', null, T.detailPlanRoute), h('dd', null, routeShort(T, job)),
             h('dt', null, T.detailPlanMesh), h('dd', null, (publicScrubText((plan.mesh && plan.mesh.label) || (job.mesh && job.mesh.label)) || '—') + ((plan.mesh && plan.mesh.cells != null) ? ' · ' + plan.mesh.cells + ' cells' : '')),
             (plan.mesh && plan.mesh.sha256) ? h(React.Fragment, null, h('dt', null, T.detailPlanMeshSha), h('dd', null, h('span', { className: 'cfdwb-jobs-mono' }, shortHash(plan.mesh.sha256, 18)), ' ', h(CopyButton, { text: plan.mesh.sha256, label: T.copySha, T, small: true }))) : null,
@@ -7695,6 +7723,7 @@ window.__ModuleLoader__.load({
       const [jobsRefreshTick, setJobsRefreshTick] = React.useState(0);
       const rootRef = React.useRef(null);
       const helpPanelRef = React.useRef(null);
+      const helpTitleRef = React.useRef(null);
       const helpLockedRef = React.useRef(false);
       const helpRefRef = React.useRef(null);
       helpRefRef.current = helpRef;
@@ -7730,15 +7759,25 @@ window.__ModuleLoader__.load({
       }, [helpRailHidden, helpDrawerOpen]);
       React.useEffect(() => {
         if (!helpDrawerOpen) return undefined;
-        try { if (helpPanelRef.current && typeof helpPanelRef.current.focus === 'function') helpPanelRef.current.focus(); } catch (e) { /* focus best-effort */ }
+        let raf = null;
+        const focusTitle = () => {
+          const panelEl = helpPanelRef.current;
+          const titleEl = helpTitleRef.current || (panelEl && panelEl.querySelector ? panelEl.querySelector('.cfdwb-help-title') : null);
+          try { if (titleEl && typeof titleEl.focus === 'function') titleEl.focus(); } catch (e) { /* focus best-effort */ }
+        };
+        focusTitle();
+        try { if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(focusTitle); } catch (e) { raf = null; }
         const onEsc = (e) => {
           if (e && e.key === 'Escape') {
             try { e.preventDefault(); } catch (err) { /* ignore */ }
-            setHelpDrawerOpen(false);
+            closeHelpDrawer();
           }
         };
         if (typeof window !== 'undefined') window.addEventListener('keydown', onEsc);
-        return () => { if (typeof window !== 'undefined') window.removeEventListener('keydown', onEsc); };
+        return () => {
+          if (typeof window !== 'undefined') window.removeEventListener('keydown', onEsc);
+          if (raf != null && typeof cancelAnimationFrame === 'function') { try { cancelAnimationFrame(raf); } catch (e) { /* ignore */ } }
+        };
       }, [helpDrawerOpen]);
       React.useEffect(() => {
         startMountedRef.current = true;
@@ -8024,6 +8063,23 @@ window.__ModuleLoader__.load({
           h('div', { className: 'cfdwb-start-prompt' },
             h('code', null, startPrompt),
             h(CopyButton, { text: startPrompt, label: T.startCopy, T, small: true }))) : null);
+      const closeHelpDrawer = () => {
+        setHelpDrawerOpen(false);
+        try {
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => {
+            const b = typeof document !== 'undefined' ? document.querySelector('[data-help-open]') : null;
+            if (b && typeof b.focus === 'function') b.focus();
+          });
+        } catch (e) { /* focus restore best-effort */ }
+      };
+      const toggleHelpDrawer = () => {
+        if (helpDrawerOpen) { closeHelpDrawer(); return; }
+        if (!helpLockedRef.current) {
+          const cur = helpRefRef.current;
+          if (!cur || !cur.id) setHelpRef({ id: 'about' });
+        }
+        setHelpDrawerOpen(true);
+      };
       const topbar = h('header', { className: 'cfdwb-topbar' },
         h('div', { className: 'cfdwb-topbar-in' },
           h('div', { className: 'cfdwb-brand' },
@@ -8045,7 +8101,7 @@ window.__ModuleLoader__.load({
               type: 'button', className: 'cfdwb-btn cfdwb-help-open', 'data-help-open': 'true',
               'aria-expanded': helpDrawerOpen ? 'true' : 'false', 'aria-controls': 'cfdwb-help-body',
               'aria-label': T.helpDrawerLabel || T.helpButton || 'Help', title: T.helpDrawerLabel || T.helpButton || 'Help',
-              onClick: () => setHelpDrawerOpen(v => !v),
+              onClick: toggleHelpDrawer,
             }, h('span', { className: 'help-q', 'aria-hidden': true }, '?'), h('span', null, T.helpButton || '帮助 / ?')) : null,
             h(AppearanceControl, { appearance, onChange: changeAppearance, T }),
             h('button', { type: 'button', className: 'cfdwb-btn cfdwb-top-refresh', onClick: () => refresh(true), disabled: loading, 'aria-busy': loading, title: T.refreshAllTitle || T.refresh }, h(Icon, { name: 'refresh', size: 14 }), h('span', null, loading ? T.loading : T.refresh)))));
@@ -8347,7 +8403,7 @@ window.__ModuleLoader__.load({
         topbar,
         helpRailHidden && helpDrawerOpen ? h('button', {
           type: 'button', className: 'cfdwb-help-backdrop', 'aria-label': T.helpClose || 'Close help', tabIndex: -1,
-          onClick: () => setHelpDrawerOpen(false),
+          onClick: closeHelpDrawer,
         }) : null,
         h('div', { className: 'cfdwb-layout' },
           h('main', { id: 'cfdwb-main', className: 'cfdwb-shell' },
@@ -8374,8 +8430,8 @@ window.__ModuleLoader__.load({
                 h('p', { className: 'cfdwb-footer-text' }, T.footerAboutText)))),
           h(HelpPanel, {
             T, helpRef, locked: helpLocked, collapsed: helpCollapsed,
-            onToggle: () => setHelpCollapsed(v => !v), panelRef: helpPanelRef,
-            isDrawer: helpRailHidden && helpDrawerOpen, onCloseDrawer: () => setHelpDrawerOpen(false),
+            onToggle: () => setHelpCollapsed(v => !v), panelRef: helpPanelRef, titleRef: helpTitleRef,
+            isDrawer: helpRailHidden && helpDrawerOpen, onCloseDrawer: closeHelpDrawer,
           })));
     }
 

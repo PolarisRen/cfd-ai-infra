@@ -70,7 +70,6 @@ _LICENCE_ENV_NAMES = ("CDLMD_LICENSE_FILE", "LM_LICENSE_FILE",
 _LAUNCHER_REL = Path("star") / "bin" / "starccm+.bat"
 _KNOWN_INSTALLS = ()
 
-
 # Windows job-object helpers (bounded process tree only).
 CREATE_NO_WINDOW = 0x08000000
 JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
@@ -1301,6 +1300,37 @@ def run_case(
             "validation_level": "engineering_path_smoke_unvalidated",
             "limits": summary_doc["limits"],
         })
+        # Automatic terminal default field slices for the legacy built-in
+        # sphere route: the run is already finalized; a failure here only
+        # appends an explicit unavailable marker to the job store.
+        try:
+            from cfdautopipe import starccm_field_slices as _SFS
+
+            _writer = getattr(run, "writer", None)
+            _auto = _SFS.auto_backfill_after_run(
+                cfg, job_id=run.job_id,
+                job_store_dir=(getattr(_writer, "store_dir", None)
+                               if _writer is not None else None),
+                run_dir=run_dir, sim_rel="external_sphere.sim",
+                dimension=str(getattr(cfg, "dimension", "3d") or "3d"))
+            if isinstance(_auto, Mapping) and isinstance(_auto.get("summary"), Mapping):
+                out["field_slices"] = dict(_auto["summary"])
+            out["field_slices_auto"] = {
+                k: _auto.get(k) for k in
+                ("enabled", "attempted", "status", "ok", "reason", "event_seq", "warning")
+            }
+            if _auto.get("warning"):
+                LOGGER.warning("auto field slices: %s", _auto.get("warning"))
+            elif _auto.get("status") in ("backfilled", "already_backfilled"):
+                LOGGER.info("auto field slices: %s event_seq=%s",
+                            _auto.get("status"), _auto.get("event_seq"))
+        except Exception as exc:  # noqa: BLE001 - hook must never affect the finished run
+            LOGGER.warning("auto field slices hook failed: %s: %s", type(exc).__name__, exc)
+            out["field_slices_auto"] = {
+                "enabled": None, "attempted": False, "status": "skipped",
+                "ok": False, "reason": "hook_error",
+                "error": f"{type(exc).__name__}: {exc}"[:300],
+            }
         return out
     except BaseException as exc:  # noqa: BLE001
         LOGGER.error("STAR-CCM+ sphere route failed: %s: %s", type(exc).__name__, exc)

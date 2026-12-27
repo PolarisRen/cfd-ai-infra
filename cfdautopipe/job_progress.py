@@ -1353,6 +1353,34 @@ def _clean_slice_provenance(raw: Any) -> Optional[Dict[str, Any]]:
                 outs_out.append(e)
         if outs_out:
             out["outputs"] = outs_out
+    arts_in = raw.get("run_artifacts")
+    if isinstance(arts_in, (list, tuple)):
+        arts_out: List[Dict[str, Any]] = []
+        for ent in list(arts_in)[:8]:
+            if not isinstance(ent, Mapping):
+                continue
+            if ent.get("used_for_derivation") is not False:
+                continue
+            e = {}
+            role = ent.get("role")
+            if isinstance(role, str) and role.strip():
+                e["role"] = sanitize_text(role, max_len=40)
+            for key, max_len in (("name", 160), ("path", 160)):
+                val = ent.get(key)
+                if isinstance(val, str) and val.strip() and "\\" not in val \
+                        and ".." not in val and not val.startswith("/"):
+                    e[key] = sanitize_text(val, max_len=max_len)
+            sha = ent.get("sha256")
+            if isinstance(sha, str) and re.fullmatch(r"[A-Fa-f0-9]{64}", sha):
+                e["sha256"] = sha
+            nb = _opt_int(ent.get("bytes"))
+            if nb is not None and 0 <= nb <= 512 * 1024 * 1024:
+                e["bytes"] = nb
+            if e.get("role") and e.get("name") and e.get("path") and e.get("sha256"):
+                e["used_for_derivation"] = False
+                arts_out.append(e)
+        if arts_out:
+            out["run_artifacts"] = arts_out
     return out or None
 
 

@@ -334,6 +334,7 @@ def backfill_job_from_exports(
     name: str,
     variables: Mapping[str, Mapping[str, str]],
     crosscheck: Optional[Mapping[str, Any]] = None,
+    run_artifacts: Optional[Sequence[Mapping[str, Any]]] = None,
     max_grid: int = DEFAULT_MAX_GRID,
     now: Optional[str] = None,
 ) -> Dict[str, Any]:
@@ -345,6 +346,12 @@ def backfill_job_from_exports(
     velocity-magnitude; those CSVs' hashes/rows are also recorded.  Re-running
     with identical source hashes is a no-op (no duplicate event); differing
     existing backfill raises :class:`BackfillError`.
+
+    ``run_artifacts`` optionally records lineage-only artifacts (e.g. the
+    solved ``case.cas.h5``/``data.dat.h5`` and ``result.json`` whose final
+    export produced the CSV): each entry needs ``role`` + relative ``file``;
+    the function hashes/statistics them from ``run_dir`` and marks
+    ``used_for_derivation=false`` (values come only from the CSV columns).
     """
     job_dir = Path(job_dir)
     run_dir = Path(run_dir)
@@ -387,6 +394,32 @@ def backfill_job_from_exports(
         path = _resolve_inside(run_dir, rel)
         resolved[rel] = path
         file_hashes[rel] = _sha256_file(path)
+    # Optional solved-case/data lineage files (hashed read-only; not parsed and
+    # not used as numeric field sources).
+    lineage_artifacts: List[Dict[str, Any]] = []
+    if run_artifacts is not None:
+        if not isinstance(run_artifacts, (list, tuple)):
+            raise BackfillError("run_artifacts must be a list")
+        for ent in list(run_artifacts)[:8]:
+            if not isinstance(ent, Mapping):
+                raise BackfillError("run_artifacts entry must be a mapping")
+            role = str(ent.get("role") or "").strip()
+            if not role or len(role) > 40:
+                raise BackfillError("run_artifacts role must be a short non-empty string")
+            rel = _rel_source_name(ent.get("file"))
+            if rel in resolved:
+                path = resolved[rel]
+                digest = file_hashes[rel]
+            else:
+                path = _resolve_inside(run_dir, rel)
+                digest = _sha256_file(path)
+            if ent.get("used_for_derivation", False) is not False:
+                raise BackfillError("run_artifacts are lineage-only; used_for_derivation must be false")
+            lineage_artifacts.append({
+                "role": role[:40], "name": path.name, "path": rel,
+                "sha256": digest, "bytes": int(path.stat().st_size),
+                "used_for_derivation": False,
+            })
 
     try:
         meta, progress_path, old_raw, events = _read_job_store(job_dir, job_id)
@@ -532,6 +565,8 @@ def backfill_job_from_exports(
     if crosscheck_summary is not None:
         provenance["cross_check_rows"] = int(crosscheck_summary["rows"])
         provenance["cross_check_max_abs_diff"] = float(crosscheck_summary["max_abs_diff"])
+    if lineage_artifacts:
+        provenance["run_artifacts"] = lineage_artifacts
 
     doc: Dict[str, Any] = {
         "schema": FS.FIELD_SLICES_SCHEMA,

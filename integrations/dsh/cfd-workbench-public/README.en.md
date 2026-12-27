@@ -44,7 +44,7 @@ Refresh the workbench page, reopen a new session or have the host reload the plu
 - The public edition does not show history-library summaries/record totals, raw log tails, technical operation details or raw error excerpts; artifact status and metrics map only generic fields, and non-public judgement fields such as acceptance/disposition are not shown.
 
 ### Hover help, Alt (left or right) locking and formulas
-- A fixed/sticky help panel on the right for container widths ≥1280px. Below 1280px the rail collapses into a top-bar "Help / ?" button that opens a scrollable drawer with backdrop and Escape/close controls instead of squeezing the main content. Hover and keyboard focus trigger help; Tab switching and Alt (left or right) locking remain.
+- A fixed/sticky help panel on the right for container widths ≥1280px. Below 1280px the rail collapses into a top-bar "Help / ?" button that opens a scrollable drawer with backdrop and Escape/close controls instead of squeezing the main content. Opening the drawer moves initial keyboard focus to the help title (`H2` / "about" guide content), not the close button; the panel is linked with `aria-labelledby`, Tab reaches the real close/back controls, and Escape closes it and restores focus to the "Help / ?" button. Hover and keyboard focus trigger help; Tab switching and Alt (left or right) locking remain.
 - Hold Alt (left or right; labelled AltGr on some keyboards) to lock the current entry; while locked, the help area can be scrolled and formulas read; releasing Alt or window blur unlocks automatically. Only Alt (left or right)/AltGraph is intercepted, without affecting normal input.
 - Contains 34 bilingual concept entries (including Reynolds number, drag/lift coefficient, residuals, convergence criteria, added mass, default field slices, etc.); formulas are typeset by a local lightweight LaTeX subset renderer, with no external resources and no raw HTML injection; parse failures fall back to the original text with a note.
 
@@ -52,6 +52,9 @@ Refresh the workbench page, reopen a new session or have the host reload the plu
 - YAML may declare transient probes of interest (`results.watch`); the detail page only plots probe samples actually reported in job progress (pressure, velocity components/velocity magnitude, vorticity scalar).
 - With no configuration, no samples or only a single point, an honest empty state is shown and no placeholder curve is drawn; sampling failures only record the error count and are not filled with 0.
 - Currently only scalar point probes are supported; line probes and live frame-by-frame animation are not implemented. Default terminal field slices are described in the next section. Sampling in real solves still requires separately authorized short transient case verification.
+
+### Task goals and "Show original" (AFTER-02)
+- Internal test terms `smoke`/`smoke test` in goals/summaries are normalised only for display to friendly copy such as "短跑检查 / engineering short-run check"; the raw text is not overwritten and remains available through "Show original". Friendly copy never presents an engineering short-run check as a validation-grade result.
 
 ### Default velocity/pressure field slices
 - A collapsed-by-default read-only field-slice section in the detail page's results/monitoring card: the summary states the number of planes and variables; 2D shows one full-domain XY plane, 3D shows three orthogonal X/Y/Z mid-planes, each with velocity magnitude and pressure; images are only real terminal PNGs returned by the local API.
