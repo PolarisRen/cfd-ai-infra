@@ -482,7 +482,9 @@ def cmd_report(args: argparse.Namespace) -> int:
     try:
         written = write_report(
             cfg, args.out or None, fmt=args.format or None,
-            language=getattr(args, "language", None))
+            language=getattr(args, "language", None),
+            include_evidence=not bool(getattr(args, "no_evidence", False)),
+            kb_dir=getattr(args, "kb_dir", None) or None)
     except Exception as exc:  # noqa: BLE001
         print(f"report failed: {exc}", file=sys.stderr)
         return EXIT_RUN
@@ -934,6 +936,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_report.add_argument(
         "--language", "--lang", dest="language", choices=["zh", "en"], default=None,
         help="report language (default: report.language from YAML, else zh)")
+    p_report.add_argument(
+        "--no-evidence", action="store_true",
+        help="do not auto-assemble verified knowledge-base evidence citations")
+    p_report.add_argument(
+        "--kb-dir", default=None,
+        help="optional read-only knowledge base directory (catalog.yaml + evidence/)")
     p_report.set_defaults(func=cmd_report)
 
     p_report_export = sub.add_parser(

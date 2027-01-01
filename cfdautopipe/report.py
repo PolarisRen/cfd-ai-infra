@@ -1101,10 +1101,53 @@ def _build_report_en(cfg: SimulationConfig, no_timestamp: bool = False,
     return "\n".join(lines)
 
 
+def _append_legacy_evidence(markdown: str, language: str, *,
+                            include_evidence: bool = True,
+                            kb_dir: Any = None) -> str:
+    """Append the shared verified-EV appendix to a legacy Markdown report.
+
+    All verification, hash checking, controlled matching and path scrubbing is
+    delegated to :mod:`cfdautopipe.report_evidence`; this wrapper only places
+    the rendered appendix at the end of the existing report text.  Report
+    verdict/status/numeric content is never modified.
+    """
+    if not include_evidence:
+        return markdown
+    try:
+        from cfdautopipe import report_evidence as _rev
+        block = _rev.assemble_report_evidence(text=markdown, kb_dir=kb_dir)
+        appendix = _rev.render_evidence_appendix(block, language=language)
+    except Exception:
+        try:
+            from cfdautopipe import report_evidence as _rev
+            block = _rev.unavailable_block(
+                "evidence_assembler_unavailable",
+                warning="report evidence assembler unavailable; no verified evidence cited",
+            )
+            appendix = _rev.render_evidence_appendix(block, language=language)
+        except Exception:
+            if str(language or "").lower().startswith("en"):
+                appendix = [
+                    "## Knowledge-base evidence references", "",
+                    "No verified knowledge-base evidence matched (no citation was fabricated).",
+                    "",
+                ]
+            else:
+                appendix = [
+                    "## 知识库证据引用", "",
+                    "未匹配到已核验知识库证据（不自动补造引用）。", "",
+                ]
+    if not appendix:
+        return markdown
+    return str(markdown).rstrip() + "\n\n" + "\n".join(appendix).rstrip() + "\n"
+
+
 def build_report(cfg: SimulationConfig, lang: Optional[str] = None,
                  no_timestamp: bool = False,
                  status: str = "", message: str = "", *,
-                 language: Optional[str] = None) -> str:
+                 language: Optional[str] = None,
+                 include_evidence: bool = True,
+                 kb_dir: Any = None) -> str:
     """Return the consolidated Markdown report as a string.
 
     ``no_timestamp=True`` omits the generation time so identical inputs produce
@@ -1114,8 +1157,10 @@ def build_report(cfg: SimulationConfig, lang: Optional[str] = None,
     """
     selected_language = _effective_language(cfg, lang, language)
     if selected_language == "en":
-        return _build_report_en(cfg, no_timestamp=no_timestamp,
-                                status=status, message=message)
+        return _append_legacy_evidence(
+            _build_report_en(cfg, no_timestamp=no_timestamp,
+                             status=status, message=message),
+            selected_language, include_evidence=include_evidence, kb_dir=kb_dir)
     ts = time.strftime("%Y-%m-%d %H:%M:%S")
     notices: List[str] = []
     seen: set = set()
@@ -1228,7 +1273,9 @@ def build_report(cfg: SimulationConfig, lang: Optional[str] = None,
         lines += ["## 生成警告", ""]
         lines += [f"- {n}（因错缺席，非无数据）" for n in notices]
         lines += [""]
-    return "\n".join(lines)
+    return _append_legacy_evidence(
+        "\n".join(lines), selected_language,
+        include_evidence=include_evidence, kb_dir=kb_dir)
 
 
 def _add_runs(paragraph: Any, text: str) -> None:
@@ -1342,7 +1389,9 @@ def _md_to_docx(doc: Any, md: str, base_dir: Optional[str] = None,
 def build_docx(cfg: SimulationConfig, path: Optional[str] = None,
                lang: Optional[str] = None, no_timestamp: bool = False,
                status: str = "", message: str = "",
-               *, language: Optional[str] = None) -> str:
+               *, language: Optional[str] = None,
+               include_evidence: bool = True,
+               kb_dir: Any = None) -> str:
     """Write the report as a Word ``.docx`` (needs ``python-docx``)."""
     from docx import Document
 
@@ -1350,7 +1399,8 @@ def build_docx(cfg: SimulationConfig, path: Optional[str] = None,
     notices: List[str] = []
     seen: set = set()
     md = build_report(cfg, lang=selected_language, no_timestamp=no_timestamp,
-                      status=status, message=message)
+                      status=status, message=message,
+                      include_evidence=include_evidence, kb_dir=kb_dir)
     doc = Document()
     _md_to_docx(doc, md, base_dir=str(cfg.output_dir), notices=notices,
                 seen=seen)
@@ -1377,7 +1427,9 @@ def write_report(cfg: SimulationConfig, path: Optional[str] = None,
                  lang: Optional[str] = None, no_timestamp: bool = False,
                  fmt: Optional[str] = None,
                  status: str = "", message: str = "",
-                 *, language: Optional[str] = None) -> str:
+                 *, language: Optional[str] = None,
+                 include_evidence: bool = True,
+                 kb_dir: Any = None) -> str:
     """Write the report to ``path`` (Markdown by default; ``fmt="docx"``).
 
     ``fmt`` is inferred from the extension when not given.
@@ -1387,13 +1439,15 @@ def write_report(cfg: SimulationConfig, path: Optional[str] = None,
         fmt = "docx" if str(path or "").lower().endswith(".docx") else "md"
     if fmt.lower() == "docx":
         return build_docx(cfg, path, selected_language, no_timestamp=no_timestamp,
-                          status=status, message=message)
+                          status=status, message=message,
+                          include_evidence=include_evidence, kb_dir=kb_dir)
     out = Path(path) if path else (
         Path(cfg.output_dir) / f"{cfg.name}_report.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     _archive_existing(out)
     out.write_text(build_report(cfg, selected_language, no_timestamp=no_timestamp,
-                                status=status, message=message),
+                                status=status, message=message,
+                                include_evidence=include_evidence, kb_dir=kb_dir),
                    encoding="utf-8")
     return str(out)
 
@@ -1412,12 +1466,18 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--language", "--lang", dest="language",
                     choices=["zh", "en"], default=None,
                     help="report language (default: report.language from YAML, else zh)")
+    ap.add_argument("--no-evidence", action="store_true",
+                    help="do not auto-assemble verified knowledge-base evidence citations")
+    ap.add_argument("--kb-dir", default=None,
+                    help="optional read-only knowledge base directory (catalog.yaml + evidence/)")
     args = ap.parse_args(argv)
     cfg = load_sim(args.config)
     written = write_report(cfg, args.out or None,
                            no_timestamp=args.no_timestamp,
                            fmt=args.format or None,
-                           language=args.language)
+                           language=args.language,
+                           include_evidence=not bool(args.no_evidence),
+                           kb_dir=args.kb_dir or None)
     print(f"wrote: {written}")
     return 0
 

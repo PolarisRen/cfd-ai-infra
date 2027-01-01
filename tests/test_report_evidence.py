@@ -21,9 +21,12 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from cfdautopipe import cli  # noqa: E402
+from cfdautopipe import report as legacy_report  # noqa: E402
 from cfdautopipe import report_context as RC  # noqa: E402
 from cfdautopipe import report_evidence as RE  # noqa: E402
 from cfdautopipe import report_exporters as REXP  # noqa: E402
+from cfdautopipe.config import SimulationConfig  # noqa: E402
 
 
 def _item(eid: str, **overrides):
@@ -36,7 +39,7 @@ def _item(eid: str, **overrides):
         "quote": (
             "Grid convergence index (GCI) quote with local paths "
             "C:/fixture/example/scratch/paper.pdf, output/local.pdf and "
-            "/home/example/private/paper.pdf"
+            "/tmp/example/private/paper.pdf"
         ),
         "locator": {
             "pdf_page": 5,
@@ -157,7 +160,7 @@ def test_only_verified_items_and_verified_hashed_sources_are_emitted():
         for forbidden in (
             "SYN-DRAFT-001", "SYN-UNREGISTERED-001",
             "SYN-SOURCE-DRAFT-001", "SYN-BAD-HASH-001", "SYN-MISSING-001",
-            "C:/fixture", "output/local.pdf", "/home/example",
+            "C:/fixture", "output/local.pdf", "/tmp/example",
             "example.invalid",
         ):
             assert forbidden not in text
@@ -306,3 +309,91 @@ def test_deterministic_order_dedup_and_no_accumulation(tmp_path):
     assert "知识库证据引用" in out1.read_text(encoding="utf-8")
     assert out1.read_text(encoding="utf-8").count("## 知识库证据引用") == 1
     assert ctx == _context()
+
+
+def _legacy_cfg(td: Path, name: str) -> SimulationConfig:
+    return SimulationConfig.from_dict({
+        "name": name,
+        "output_dir": str(td),
+        "geometry": {"file": "g.scdoc", "units": "mm"},
+        "fluid": {"viscosity_model": "k-omega-sst", "time": "steady"},
+    })
+
+
+def test_legacy_report_appends_verified_evidence_and_can_disable(tmp_path):
+    kb_dir = _write_kb(tmp_path / "fixture")
+    cfg = _legacy_cfg(tmp_path, "GCI grid convergence study")
+    md = legacy_report.build_report(cfg, no_timestamp=True, kb_dir=kb_dir)
+    assert "## 知识库证据引用" in md
+    assert "### [EV:SYN-VERIFIED-001]" in md
+    assert "PDF p.5; printed p.078001-5; section: Step 2" in md
+    assert "文献/来源证据" in md and "不是本报告本地算例的验证级结论" in md
+    assert "validation_passed" not in md
+    assert "C:/fixture" not in md and "/tmp/example" not in md
+    assert md.count("## 知识库证据引用") == 1
+
+    md_no = legacy_report.build_report(
+        cfg, no_timestamp=True, kb_dir=kb_dir, include_evidence=False)
+    assert "知识库证据引用" not in md_no and "[EV:" not in md_no
+
+    out = tmp_path / "legacy.md"
+    legacy_report.write_report(
+        cfg, path=str(out), fmt="md", no_timestamp=True, kb_dir=kb_dir)
+    assert "### [EV:SYN-VERIFIED-001]" in out.read_text(encoding="utf-8")
+
+    try:
+        from docx import Document
+    except Exception as exc:
+        pytest.skip(f"python-docx unavailable: {exc}")
+    docx_path = legacy_report.write_report(
+        cfg, path=str(tmp_path / "legacy.docx"), fmt="docx",
+        no_timestamp=True, kb_dir=kb_dir)
+    doc_text = "\n".join(p.text for p in Document(docx_path).paragraphs)
+    assert "知识库证据引用" in doc_text
+    assert "[EV:SYN-VERIFIED-001]" in doc_text
+
+    en = legacy_report.build_report(
+        cfg, no_timestamp=True, language="en", kb_dir=kb_dir)
+    assert "## Knowledge-base evidence references" in en
+    assert "[EV:SYN-VERIFIED-001]" in en
+
+    unrelated = _legacy_cfg(tmp_path, "Color palette only")
+    no_match = legacy_report.build_report(
+        unrelated, no_timestamp=True, kb_dir=kb_dir)
+    assert RE.NO_MATCH_ZH in no_match and "[EV:" not in no_match
+
+    # The public knowledge directory currently has no catalog: an explicit
+    # unavailable/no-match appendix is emitted, never a fabricated citation.
+    missing_kb = tmp_path / "empty_knowledge"
+    (missing_kb / "evidence").mkdir(parents=True)
+    unavailable = legacy_report.build_report(
+        cfg, no_timestamp=True, kb_dir=missing_kb)
+    assert "## 知识库证据引用" in unavailable
+    assert RE.NO_MATCH_ZH in unavailable and "[EV:" not in unavailable
+
+
+def test_legacy_cli_report_evidence_default_and_off(tmp_path):
+    kb_dir = _write_kb(tmp_path / "fixture")
+    config_path = tmp_path / "case.yaml"
+    config_path.write_text(yaml.safe_dump({
+        "name": "GCI grid convergence study",
+        "output_dir": str(tmp_path),
+        "geometry": {"file": "g.scdoc", "units": "mm"},
+        "fluid": {"viscosity_model": "k-omega-sst", "time": "steady"},
+    }, sort_keys=False), encoding="utf-8")
+    out_default = tmp_path / "cli_default.md"
+    rc = cli.main([
+        "report", str(config_path), "--out", str(out_default),
+        "--kb-dir", str(kb_dir),
+    ])
+    assert rc == 0
+    assert "### [EV:SYN-VERIFIED-001]" in out_default.read_text(encoding="utf-8")
+
+    out_off = tmp_path / "cli_off.md"
+    rc_off = cli.main([
+        "report", str(config_path), "--out", str(out_off),
+        "--kb-dir", str(kb_dir), "--no-evidence",
+    ])
+    assert rc_off == 0
+    text_off = out_off.read_text(encoding="utf-8")
+    assert "知识库证据引用" not in text_off and "[EV:" not in text_off

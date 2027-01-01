@@ -78,7 +78,7 @@ _POSIX_PATH_RE = re.compile(
     r"(?<![\w:])/(?:home|Users|tmp|var|opt|mnt|srv|root|private|Volumes)/"
     r"[^\s\"'<>|]+")
 _SCRATCH_PATH_RE = re.compile(
-    r"(?i)(?<![\w])(?:data/scratch|runs?|output|out)/[^\s\"'<>|)]+")
+    r"(?i)(?<![\w])(?:data[/\\]scratch|runs?|output|out)/[^\s\"'<>|)]+")
 _YEAR_RE = re.compile(r"^\s*(\d{4})")
 
 _LOCATOR_KEYS = ("pdf_page", "printed_page", "section")
