@@ -1,6 +1,6 @@
 # GCI 计算方法与当前状态（Celik et al. 2008，公开版）
 
-> 状态：2026-12-27 公开方法说明（v1.7.3 主文档）。2026-12-27 已补做一次 **Bull 2013 2D 后台阶真实三网格 GCI 研究**（带未严格收敛 caveat，非验证级）；结果见 [Bull 三网格 GCI 研究](gci_bull2013_three_grid_study.md)。本文给出 Celik 原文口径与工具边界。
+> 状态：2026-12-29 更新公开方法说明（v1.7.3 主文档；未改版本号/知识库计数）。2026-12-27 已补做一次 **Bull 2013 2D 后台阶真实三网格 GCI 研究**（带未严格收敛 caveat，非验证级；见 [Bull 三网格 GCI 研究](gci_bull2013_three_grid_study.md)）；**NACA 0012 2D SST α=10° 第二轮（R2，2026-12-27）**给出三套都满足严格收敛判据、但非渐近的工具输出；**第三轮（R3，2026-12-29 最终）medium/fine 严格收敛、coarse 始终未严格收敛，未形成正式 GCI、不签收、非渐近**（公开安全摘要见 [NACA 0012 R3 final status](naca0012_r3_status.md)）。本文给出 Celik 原文口径、工具与当前状态边界。
 
 ## 1. 文献依据
 
@@ -33,7 +33,9 @@
 - 已有公开讨论或单网格算例（Bull 2013 二维后台阶、RAE2822 跨声速、NACA 0012 等）不能仅凭单网格结果计算 GCI，也不能据此宣称网格无关、建模验证或实验验证通过；其中 RAE2822 参考 Cp 为第三方二次再分发风洞数据，并非本仓库独立获取的一手实验记录。
 - STAR-CCM+ 球体/圆柱通用驱动的短验证属于工程路径 smoke（单网格、未收敛或未做系统加密），同样不满足三网格 GCI 条件。
 - Bull 研究给出真实三网格计算：9,571/32,568/56,978 quads，RL/h=7.0727/6.2989/6.2185，Celik 计算 p=3.0685、Fs=3、GCI_fine≈2.854%；但**三套均 `converged=false`、粗网格 QoI 不稳、观测阶明显高于名义二阶**，只是带 caveat 的离散误差估计，**不是验证级/GCI通过**。
-- 因此：`cfdautopipe/gci.py` 仍是文献口径的**三网格离线计算工具**；目前没有满足严格收敛要求、可签收的 GCI 或验证级通过声明。
+- **NACA 0012 2D SST α=10° R2（2026-12-27 第二轮三网格，严格收敛但非渐近）**：coarse 17,618 / medium 30,430 / fine 53,094 cells，`r21=1.3205`、`r32=1.3104`，三套均通过原严格收敛判据，CL/CD 随加密单调。离线工具（Fs=3）给出 CL `p=2.7614`、`GCI_fine=2.528%`，CD `p=15.1367`、`GCI_fine=0.025%`；但 CD 观测阶远超名义二阶、粗网格离群使 `GCI_fine` 假小，CL 也略高于二阶，三套设置/远场面积并非完全一致。因此它只是 **“第一份满足严格收敛判据的三网格离散误差估计（CL/CD）”**，**不是渐近区、网格无关签收级或验证级**。
+- **NACA 0012 2D SST α=10° R3（2026-12-29 最终，未形成正式 GCI、不签收）**：三套 R3 新网格——coarse 33,932 cells（`h=4.80987063 m`）、medium 57,382 cells（`h=3.69871002 m`，6,925 步，strict）、fine 101,502 cells（`h=2.78099895 m`，9,450 步从头重跑，strict）；coarse 经 SIMPLE p=.2 10,000 步、强化阻尼 p=.15 追加 1,925 实际步、SIMPLEC 短试（被用户叫停，仅留证据）以及最后一次受控 Coupled steady + pseudo-time scale factor 0.1 续算 1,500 步后，累计 **11,500 步**、`max_iters` 停，**仍 `strict=false`**，continuity 窗口 max **7.5602e-5 > 1e-5**。正式 GCI 的三套严格收敛前提不成立。即便只看诊断工具输出（Fs=3，未给 formal order）：CL 的 `p=30.60829`、`GCI_fine≈1.216e-07%` 是粗网格离群/中细几乎重合的算术假象（非渐近、非签收级）；CD 原始值粗>细>中非单调，`gci_three_grid` 报 `ValueError: oscillatory grid convergence`，无正 p/GCI 可报；L/D 因 CD 振荡不可计算。所有诊断数值仅 diagnostic only，不得引用为正式 GCI、网格无关性、第一份严格三网格离散误差或签收依据。R2 口径仍准确，但 **R3 未成功**。详见 [NACA 0012 R3 final status](naca0012_r3_status.md)。
+- 因此：`cfdautopipe/gci.py` 仍是文献口径的**三网格离线计算工具**；Bull 三网格只是带未严格收敛 caveat 的估计；NACA R2 有严格收敛前提但非渐近/CD GCI 假小；NACA R3 因 coarse 未 strict 未形成正式 GCI；**目前仍没有可签收的 GCI 或验证级通过声明**。
 
 ## 4. 完成一个 GCI 所需的最小条件（后续工作）
 

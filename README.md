@@ -23,6 +23,7 @@ CFDAutoPipe 把数值工作流尽量显式化：先校验输入、生成可审�
 | **更新或规划 STAR-CCM+** | [安全更新指南](docs/UPDATING.md)（[English](docs/UPDATING.en.md)）与 [STAR-CCM+ 2306 离线适配计划](docs/STARCCM_2306_ADAPTER_PLAN.md)（[English](docs/STARCCM_2306_ADAPTER_PLAN.en.md)）。 |
 | **体验 STAR-CCM+ 内置球体算例** | [球体配置示例](examples/starccm_sphere_3d.yaml)（`solver: starccm`，固定 6,964 单元粗网格，仅工程路径体验、非验证级；需用户明确批准和本机许可）。 |
 | **了解 V&V 方法学、只读读回与 v1.7 新功能** | [CFD V&V 方法学参考资料](docs/CFD_VV_METHODOLOGY.md)、[只读案例信息读回 MVP](docs/只读案例信息读回_MVP.md)、[默认场切片](docs/默认场切片_FieldSlices.md) 与 [STAR-CCM+ 通用驱动](docs/STARCCM_Generic_Driver.md)。 |
+| **查看 2026-12-29 研究状态（非验证级）** | [GCI 方法与当前状态](docs/gci_method_celik2008.md)、[NACA 0012 R3 final status](docs/naca0012_r3_status.md) 与 [2D VOF pilot status](docs/vof_pilot_status.md)。R3 未形成正式 GCI/不签收；VOF 250 步仅机械/趋势 pilot；不改变版本或知识库计数。 |
 
 > **想转发这个演示？** 图片与 GIF 采用 CC-BY-4.0（署名：*CFDAutoPipe contributors，维护者 PolarisRen*），请连同限制说明一起转发。[推广素材包](docs/PROMOTION.md)（[English](docs/PROMOTION.en.md)）提供素材链接、短帖/长帖草稿与安全措辞。
 
@@ -86,6 +87,7 @@ CFDAutoPipe 是一个**有多个入口的平台/工具包**，不是某个宿主
 ## 当前状态（2026-12-27）
 
 - 本公开 **v1.7.3** 工作树离线回归：共收集 **186 项**，**185 通过、1 项显式跳过（未选择 real-solver 层）、0 失败、0 超时**（2026-12-27 09:54:30，100.4 s；结果记录在 `output/test_run.json`，被 Git 忽略）；公开只读 UI 的隔离无头 Edge 场景在提供本机 React 运行时后 **75 checks passed、0 failures**、5 张截图；工作台场切片/关注确认（20 checks）、关注指标总览（16 checks）、UI 反馈/AFTER-02/V172 场景（27 checks / 7 截图）也通过。未提供浏览器运行时/可选依赖时会显式跳过对应浏览器/可选依赖测试，静态与 Node 语义测试仍运行。测试与规划/审批/耗时估算辅助不会启动真实 Fluent/Ansys 求解；STAR-CCM+ 通用驱动/球体入口/场切片测试使用临时占位 launcher/许可环境变量与 fake session/readback/fake export，不启动真实求解器。
+- **研究状态（2026-12-29，非产品功能/非验证级）**：NACA 0012 R3（medium/fine strict；coarse 始终未 strict，最终累计 11,500 步、continuity 窗口 max 7.56e-5 > 1e-5；**未形成正式三网格 GCI、不签收、非渐近**；R2 仍准确但 R3 未成功）与 2D VOF 矩形柱 pilot（250 步/0.25 s、67,158 三角；生产段 CDx 仍漂移、top outlet 持续 backflow、首步 Fx 脉冲仍在；**非统计收敛/非验证级**，仅作普通运行记录登记，不是验证归档）见 [NACA 0012 R3 final status](docs/naca0012_r3_status.md)、[2D VOF pilot status](docs/vof_pilot_status.md) 与 [GCI 方法与当前状态](docs/gci_method_celik2008.md)。版本仍为 v1.7.3，公开全量测试数字不变。
 - V&V 方法学参考资料见 [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md)（仅公开阅读笔记与 DOI/链接，不含 PDF 原件，也不构成 CFDAutoPipe 已验证的声明）。
 - 安全更新流程见 [docs/UPDATING.md](docs/UPDATING.md)，STAR-CCM+ 2306 离线适配计划见 [docs/STARCCM_2306_ADAPTER_PLAN.md](docs/STARCCM_2306_ADAPTER_PLAN.md)。
 

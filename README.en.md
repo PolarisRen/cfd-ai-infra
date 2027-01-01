@@ -27,6 +27,7 @@ The run completed to `t = 90 s`, but its continuity residual never fell below th
 | **Update or plan STAR-CCM+** | [Safe updating guide](docs/UPDATING.en.md) ([简体中文](docs/UPDATING.md)) and the [STAR-CCM+ 2306 offline adapter plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) ([简体中文](docs/STARCCM_2306_ADAPTER_PLAN.md)). |
 | **Try the built-in STAR-CCM+ sphere case** | [Sphere config example](examples/starccm_sphere_3d.yaml) (`solver: starccm`, fixed 6,964-cell coarse mesh, engineering-path smoke only, not validation-grade; requires explicit user approval and a local licence). |
 | **Read V&V methodology and read-only inspection** | [CFD V&V methodology references](docs/CFD_VV_METHODOLOGY.md) and the [read-only case inspection MVP](docs/只读案例信息读回_MVP.md) (Chinese). |
+| **Read 2026-12-29 research status (not validation-grade)** | [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md) and [2D VOF pilot status](docs/vof_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the VOF 250-step run is a mechanical/trend pilot only. No version or knowledge-base count changes. |
 
 > **Sharing the demo?** The figures and GIFs are CC-BY-4.0 (*CFDAutoPipe contributors, maintainer: PolarisRen*); keep the limits with them. The [promotion kit](docs/PROMOTION.en.md) ([简体中文](docs/PROMOTION.md)) has asset links, short/long post drafts and safe wording.
 
@@ -242,6 +243,19 @@ started by the tests or by planning/approval/runtime-estimate helpers;
 STAR-CCM+ generic/entry/field-slice tests use temporary placeholder
 launcher/licence environments, fake sessions, fake readback and fake export,
 and never start a real solver.
+
+- **Research records (2026-12-29, not product features and not validation-grade)**:
+  NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
+  continuity window max 7.56e-5 > 1e-5; **no formal three-grid GCI, no sign-off,
+  non-asymptotic**; R2 remains accurate but R3 was not successful) and the 2D VOF
+  rectangular-cylinder pilot (250 steps / 0.25 s, 67,158 triangles; CDx still
+  drifting, persistent top-outlet backflow, first-step Fx pulse remains; **not
+  statistically converged, not validation-grade**, registered only as an ordinary
+  run record, not a verification archive entry): see
+  [NACA 0012 R3 final status](docs/naca0012_r3_status.md),
+  [2D VOF pilot status](docs/vof_pilot_status.md) (Chinese) and
+  [GCI method and current status](docs/gci_method_celik2008.md) (Chinese).
+  Version remains v1.7.3 and the public test numbers are unchanged.
 
 See [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md) for public V&V
 methodology reading notes (DOIs/links only, no PDF originals, not a claim that
