@@ -1,6 +1,6 @@
 # Public project status (2027-01-01)
 
-> **Scope: public-safe status snapshot for the v1.7.6 worktree (pending maintainer review/commit).** It is docs-only: it does not change source code, tests, release tags or knowledge-base counts, and makes no validation-grade claim. The public tree is not claimed to be identical to any internal workspace beyond the source-module parity stated below.
+> **Scope: public-safe status snapshot for the v1.7.6 release (released).** It is docs-only: it does not change source code, tests, release tags or knowledge-base counts, and makes no validation-grade claim. The public tree is not claimed to be identical to any internal workspace beyond the source-module parity stated below.
 
 ## 1. Public repository state
 

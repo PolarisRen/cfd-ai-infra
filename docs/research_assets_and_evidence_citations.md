@@ -1,6 +1,6 @@
 # Research assets and evidence citations (v1.7.6, public-safe)
 
-> **Scope and honesty.** This page documents the public-safe behavior of the v1.7.6 additions: the read-only research-asset catalog ("Plan B") and verified-evidence citations in reports. The public v1.7.6 working tree is pending maintainer review/commit; the v1.7.6 tag has not been created. Public `HEAD/main` is `39eecc5`, tag `v1.7.5` is annotated tag object `8864500` pointing to commit `39eecc5`. Public knowledge-base counts remain **8 problem cards / 10 recipe cards / 44 verified evidence IDs**. Nothing here is a validation-grade claim or a claim that GitHub Actions has run these tests.
+> **Scope and honesty.** This page documents the public-safe behavior of the v1.7.6 additions: the read-only research-asset catalog ("Plan B") and verified-evidence citations in reports. The public v1.7.6 release is released; the v1.7.6 tag has not been created. Public `HEAD/main` is `39eecc5`, tag `v1.7.5` is annotated tag object `8864500` pointing to commit `39eecc5`. Public knowledge-base counts remain **8 problem cards / 10 recipe cards / 44 verified evidence IDs**. Nothing here is a validation-grade claim or a claim that GitHub Actions has run these tests.
 
 ## 1. Read-only research-asset catalog (Plan B)
 

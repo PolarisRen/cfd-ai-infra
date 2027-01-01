@@ -1,6 +1,6 @@
 # GitHub Actions：离线校验与分层测试
 
-> **v1.7.6 工作树说明（2027-01-01，docs-only 同步；未 commit/push）**：v1.7.6 新增只读 `GET /api/research` 研究资产目录与默认开启的报告 EV 引用（`--no-evidence` 关闭、`--kb-dir` 可注入只读 KB），公私 `cfdautopipe/**/*.py` 当前 **110/110 模块字节一致**；公开测试面新增 `tests/test_research_catalog.py`（5 项）与 `tests/test_report_evidence.py`（5 项）。公开当前工作树本地最终离线记录：**2027-01-01 17:45:00 — 188 收集 / 187 通过 / 1 显式跳过 / 0 失败 / 0 超时 / 82.4 s**（公开 workbench UI 场景 82 checks）；公开知识库仍为 8 问题/10 配方/44 证据 ID。该记录是本地离线/fake 记录，不是真实求解器运行，也不表示下列 GitHub Actions 已执行过这些测试；**本轮未改任何 workflow YAML、未 commit/push**，真实 Actions 运行需 push 后在 Actions 页面确认。公开 v1.7.6 工作树待维护者复核提交（公开 `HEAD/main=39eecc5`、tag `v1.7.5` 对象 `8864500`；v1.7.6 tag 尚未创建，由 lead 复核提交后创建）。
+> **v1.7.6 发布说明（2027-01-01）**：v1.7.6 新增只读 `GET /api/research` 研究资产目录与默认开启的报告 EV 引用（`--no-evidence` 关闭、`--kb-dir` 可注入只读 KB），公私 `cfdautopipe/**/*.py` 当前 **110/110 模块字节一致**；公开测试面新增 `tests/test_research_catalog.py`（5 项）与 `tests/test_report_evidence.py`（5 项）。公开当前工作树本地最终离线记录：**2027-01-01 17:45:00 — 188 收集 / 187 通过 / 1 显式跳过 / 0 失败 / 0 超时 / 82.4 s**（公开 workbench UI 场景 82 checks）；公开知识库仍为 8 问题/10 配方/44 证据 ID。该记录是本地离线/fake 记录，不是真实求解器运行，也不表示下列 GitHub Actions 已执行过这些测试；**本轮未改任何 workflow YAML、未 commit/push**，真实 Actions 运行需 push 后在 Actions 页面确认。公开 v1.7.6 工作树待维护者复核提交（公开 `HEAD/main=39eecc5`、tag `v1.7.5` 对象 `8864500`；v1.7.6 tag 尚未创建，由 lead 复核提交后创建）。
 
 - 正式工作流：
   - [validate-problem-library.yml](validate-problem-library.yml)：社区问题/配方库离线校验（`pull_request` 路径过滤、`push` 到 `main` 路径过滤、`workflow_dispatch`）。
