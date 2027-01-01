@@ -1,5 +1,7 @@
 # Research assets and evidence citations (v1.7.6–v1.7.7, public-safe)
 
+> **当前入口（2027-01-01）**：新用户先看 [当前能力与边界](current_capabilities_and_limits.md) 与 [状态索引](status/README.md)；完整历史 README 归档见 [版本与归档索引](releases/README.md)。本页保留方案 B/报告 EV 的公开安全说明，事实与时点记录不改。
+
 > **Scope and honesty.** This page documents the public-safe behavior of the v1.7.6 additions (the read-only research-asset catalog, "Plan B", and verified-evidence citations in reports) and the v1.7.7 extension to the earlier report path. Current public version is 1.7.7; the v1.7.7 release commit is recorded by its tag. Current public `HEAD/main` is `02fab3c`; the latest release tag `v1.7.6` is annotated tag object `601cbdf` pointing to commit `b2418b1`; `v1.7.5` is annotated tag object `8864500` pointing to commit `39eecc5`. Public knowledge-base counts remain **8 problem cards / 10 recipe cards / 44 verified evidence IDs**. Nothing here is a validation-grade claim or a claim that GitHub Actions has run these tests; public v1.7.7 was verified with isolated/offline tests only (no real-DSH re-verification claimed).
 
 ## 1. Read-only research-asset catalog (Plan B)

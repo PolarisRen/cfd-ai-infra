@@ -1,5 +1,7 @@
 # Public project status (2027-01-01)
 
+> **当前入口 / Current entry（2027-01-01 文档入口重构）**：新用户先看 [当前能力与边界](current_capabilities_and_limits.md)、[状态索引](status/README.md) 与 [版本与归档索引](releases/README.md)。当前公开版本为 v1.7.7；本页保留 2027-01-01 时点的项目/测试/版本记录，历史数字按原时点阅读。
+
 > **Scope: public-safe status snapshot for current v1.7.7.** Current public version is 1.7.7; version files are updated, and the v1.7.7 commit/tag has not yet been created (it will be recorded by the maintainers). This page is docs-only: it does not change source code, tests, release tags or knowledge-base counts, and makes no validation-grade claim. The public tree is not claimed to be identical to any internal workspace beyond the source-module parity stated below.
 
 ## 1. Public repository state
