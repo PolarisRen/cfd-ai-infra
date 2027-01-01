@@ -73,6 +73,11 @@ WATCH_VARIABLES: dict[str, dict[str, Any]] = {
                            "components": ["x-velocity", "y-velocity", "z-velocity"]},
     "vorticity-magnitude": {"unit": "1/s", "kind": "vorticity",
                             "fields": ["vorticity-mag", "vorticity-magnitude"]},
+    # VOF secondary-phase volume fraction (water).  Fluent exposes this
+    # scalar as phase-2-vof; it is a valid direct field for isolated VOF
+    # terminal export and is not part of the default single-phase slice set.
+    "water-volume-fraction": {"unit": "", "kind": "direct",
+                              "fields": ["phase-2-vof"]},
 }
 
 #: accepted YAML aliases -> canonical variable name
@@ -93,6 +98,11 @@ WATCH_VARIABLE_ALIASES: dict[str, str] = {
     "vorticity": "vorticity-magnitude",
     "omega": "vorticity-magnitude",
     "vorticity-magnitude": "vorticity-magnitude",
+    "vof": "water-volume-fraction",
+    "water-vof": "water-volume-fraction",
+    "phase-2-vof": "water-volume-fraction",
+    "volume-fraction-water": "water-volume-fraction",
+    "water-volume-fraction": "water-volume-fraction",
 }
 
 _WATCH_KEYS = {"enabled", "every_n_steps", "variables", "probes"}

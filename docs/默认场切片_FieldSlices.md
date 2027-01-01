@@ -32,6 +32,7 @@ results:
 
 - 允许的键仅 `enabled / variables / max_grid / center / planes`；未知键/类型错误/重复 id/2D 非 XY 面/2D 非零 z 在 YAML 载入即 `ConfigError`。
 - 变量支持 `field_watch` 的全部别名：`pressure`、`x/y/z-velocity`、`velocity-magnitude`（优先读 Fluent 自己的 `velocity-magnitude`，缺失时由真实速度分量合成）、`vorticity-magnitude`（优先 `vorticity-mag`，否则由涡量分量合成）；2D 禁用 `z-velocity`。
+- v1.7.5 起变量还支持 VOF 水相体积分数 `water-volume-fraction`（别名 `vof`、`water-vof`、`phase-2-vof`、`volume-fraction-water`、`water-volume-fraction`；`unit=""`、`kind="direct"`、Fluent 字段 `phase-2-vof`）。它**不属于默认单相切片变量集**，只用于孤立 VOF 研究 run 经终态只读导出/回填后的 α/速度/压力界面展示，不表示产品求解链实现多相/VOF；公开 `validation.py` 仍拒绝多相计算配置。`field_watch` 探针配置接受相同别名。
 - `presets/common_numerics.yaml` 已显式写入默认基线（继承该基线的场景/算例自动获得默认策略）；`enabled: false` 可逐算例覆盖关闭。
 
 ## 3. 采样与产物
@@ -41,7 +42,7 @@ results:
 ### 3.1 Fluent 采样路径（真实 API）
 
 - **3D**：`sess.settings.results.surfaces.plane_surface.create("cfa_s_<id>")` → `child.method = "yz-plane"/"zx-plane"/"xy-plane"` → `child.x/y/z = position`；`sess.fields.field_data.get_field_data(SurfaceFieldDataRequest(data_types=[FacesCentroid], surfaces=[sname]))` 取面心坐标；`ScalarFieldDataRequest(field_name=..., surfaces=[sname], node_value=False, boundary_value=True)` 取面值（数量不匹配时回退节点/顶点，再不行该变量 unavailable）。
-- **2D（Fluent 2025 R1 实测）**：`results/surfaces/plane-surface` 对象在 2D solver 中报 `api-checks-before-command-or-query: object is not active`（实际调用返回该错误；内部验证日志不随公开仓库分发）。因此 2D 默认采样求解器自带的全域 `interior*` 表面（实测 `interior:<...>`，包含全部内部网格面：187,477 面 / 63,235 顶点，包围盒与域一致）；若某个 2D case 没有 interior 表面，则仍尝试 plane_surface，再失败则显式 `unavailable`。`surface_kind` 记录 `interior_surface` 或 plane 面；`sampling_source` 记录在 slice 上。
+- **2D（Fluent 2025 R1 实测）**：`results/surfaces/plane-surface` 对象在 2D solver 中报 `api-checks-before-command-or-query: object is not active`（实际调用返回该错误；内部验证日志不随公开仓库分发）。因此 2D 默认采样求解器自带的全域 interior 表面（`"interior" in name` 不区分大小写匹配，兼容实测 `interior:<...>` 及 Fluent 2D/VOF 的 `default_interior-*` 如 `default_interior-9`；仍排除生成面前缀 `cfa_s_`；包含全部内部网格面：187,477 面 / 63,235 顶点，包围盒与域一致；v1.7.5 修复）；若某个 2D case 没有 interior 表面，则仍尝试 plane_surface，再失败则显式 `unavailable`。`surface_kind` 记录 `interior_surface` 或 plane 面；`sampling_source` 记录在 slice 上。
 - **分箱/降采样**：真实网格面心（或节点）坐标投影到该面 u/v 轴，按维度/纵横比取 `nx×ny`（每边 ≤ `max_grid`）；当真实样本数少于网格箱数时自动缩小网格（避免大部分箱为空）。每个箱的值 = 落入该箱的真实有限样本均值；没有样本的箱 = `null`。`min/max/mean` 由真实原始有限样本计算；另记 `sample_count`、`binned_count`、`nonfinite_count`、`geometry_mode`、`surface`、`surface_kind`。
 - **面坐标轴约定**：`x_mid`（法向 x）`u=y, v=z`；`y_mid`（法向 y）`u=x, v=z`；`z_mid`（法向 z）`u=x, v=y`；`xy_plane` 同 z 面。`values[j][i]` 中 `j` 沿 v（v_min 在 j=0）、`i` 沿 u（u_min 在 i=0）；`grid.u`/`grid.v` 是箱中心坐标（单位 m）。
 - **PNG**：Pillow 直接由分箱网格渲染（蓝→青→绿→黄→红，白=空箱，含简单标题/min/max/色条；无 matplotlib 依赖）；可选依赖缺失时 JSON 仍写、`png: null` + `png_reason`。

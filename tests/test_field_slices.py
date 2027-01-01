@@ -1053,6 +1053,20 @@ def test_solver_driver_name_and_not_sampled_summary_contract():
     assert clean["slices"] == []
 
 
+def test_vof_water_volume_fraction_variable_aliases():
+    from cfdautopipe import field_watch as FW
+
+    cfg = FS.normalize_slice_config(
+        {"variables": ["water-vof", "phase-2-vof", "pressure"]}, dimension="2d")
+    assert cfg["variables"] == ["water-volume-fraction", "pressure"]
+    watch = FW.normalize_watch_config(
+        {"enabled": True, "probes": [{"name": "p", "x": 0.0, "y": 0.0}],
+         "variables": ["water-vof"]},
+        dimension="2d", time_model="transient")
+    assert watch["variables"] == ["water-volume-fraction"]
+    assert FW.WATCH_VARIABLES["water-volume-fraction"]["fields"] == ["phase-2-vof"]
+
+
 if __name__ == "__main__":
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

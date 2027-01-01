@@ -862,7 +862,7 @@ def sample_field_slices(sess: Any, *, dimension: str = "3d",
                 raw_names = fd.surfaces()
                 raw_names = raw_names() if callable(raw_names) else raw_names
                 interior = [str(n) for n in list(raw_names)
-                            if str(n).lower().startswith("interior")
+                            if "interior" in str(n).lower()
                             and not str(n).lower().startswith(_SURFACE_PREFIX)]
                 if interior:
                     sname = interior[0]
