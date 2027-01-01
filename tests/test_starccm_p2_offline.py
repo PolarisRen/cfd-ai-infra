@@ -308,7 +308,11 @@ def test_macro_rejects_unsupported_features_and_bad_plan_overrides():
 
         radiation = copy.deepcopy(cfg)
         radiation["fluid"]["radiation"] = True
-        _expect_macro_error(radiation, field_prefix="cfg.fluid.radiation")
+        # v1.7.4 fail-closed validation rejects unimplemented radiation before
+        # the macro preview generator's own cfg.fluid.radiation override guard.
+        radiation_msg = _expect_macro_error(radiation)
+        assert "configuration validation failed" in radiation_msg, radiation_msg
+        assert "[fluid.radiation]" in radiation_msg and "radiation_model=none" in radiation_msg, radiation_msg
 
         unknown_boundary = copy.deepcopy(cfg)
         unknown_boundary["boundary"]["boundaries"]["inlet"]["type"] = "fan"

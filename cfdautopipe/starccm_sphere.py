@@ -522,6 +522,22 @@ def preflight(cfg: SimulationConfig) -> Dict[str, Any]:
         errors.append("内置球体模板只支持 fluid.viscosity_model=k-omega-sst（RANS SST k-omega）")
     if bool(cfg.fluid.energy):
         errors.append("内置球体模板为常密度不可压，fluid.energy 必须为 false")
+    # The legacy built-in sphere template is a fixed single-phase steady SST
+    # template. Do not accept fields that it cannot apply: silently ignoring a
+    # requested multiphase/gravity/radiation model would make the evidence look
+    # like it exercised physics that never ran.
+    multiphase = str(getattr(cfg.fluid, "multiphase", "none") or "none").strip().lower()
+    if multiphase not in ("none", ""):
+        errors.append(
+            f"内置球体模板只支持单相 fluid.multiphase=none，当前为 {multiphase!r}；"
+            "VOF/多相只能使用独立研究原型，不能通过该模板执行")
+    if bool(getattr(cfg.fluid, "gravity_enabled", False)):
+        errors.append("内置球体模板不施加重力，fluid.gravity_enabled 必须为 false")
+    rad_model = str(getattr(cfg.fluid, "radiation_model", "none") or "none").strip().lower()
+    if bool(getattr(cfg.fluid, "radiation", False)) or rad_model not in ("none", ""):
+        errors.append("内置球体模板不施加辐射模型，fluid.radiation 必须为 false 且 radiation_model=none")
+    if bool(getattr(cfg.fluid, "acoustics_fwh", False)):
+        errors.append("内置球体模板不施加声学 FWH，fluid.acoustics_fwh 必须为 false")
     ref_len = params.get("reference_length_m")
     if ref_len is None:
         errors.append("缺少 geometry.reference_length（内置球体模板固定为 0.2 m）")

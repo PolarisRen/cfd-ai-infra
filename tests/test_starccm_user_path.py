@@ -169,6 +169,26 @@ def test_bad_template_or_budget_is_rejected_before_approval():
     assert pf3["ok"] is False and any("density" in e for e in pf3["errors"])
 
 
+
+def test_unimplemented_multiphase_gravity_radiation_rejected_before_run():
+    cases = [
+        ("multiphase", "vof", "多相"),
+        ("gravity_enabled", True, "重力"),
+        ("radiation", True, "辐射"),
+        ("radiation_model", "p1", "辐射"),
+        ("acoustics_fwh", True, "声学"),
+    ]
+    for field, value, needle in cases:
+        cfg = _cfg()
+        setattr(cfg.fluid, field, value)
+        with _fake_starccm_env():
+            pf = SS.preflight(cfg)
+            assert pf["ok"] is False and any(needle in e for e in pf["errors"]), (field, pf["errors"])
+            with mock.patch.object(SS, "run_lifecycle", side_effect=AssertionError("no run")):
+                res = _no_write_check(lambda: SS.run_case(cfg, approval=None))
+        assert res["status"] == "preflight_failed" and res["heavy_started"] is False, (field, res)
+        assert any(needle in e for e in res["errors"]), (field, res["errors"])
+
 def test_unapproved_direct_service_and_mcp_do_not_launch_or_register():
     with _fake_starccm_env():
         cfg = _cfg()

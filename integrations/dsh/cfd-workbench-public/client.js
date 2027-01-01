@@ -596,8 +596,8 @@ window.__ModuleLoader__.load({
       "fieldSlicesNormal": "法向",
       "fieldSlicesShow": "展开查看",
       "fieldSlicesHide": "收起",
-      "fieldSlicesNotSampled": "该运行未采样默认速度/压力场（旧任务或运行未接入切片采样）；不显示占位图。",
-      "fieldSlicesStarNotWired": "该 STAR-CCM+ 运行未采样默认场切片（STAR 侧尚未接入）；不显示占位图。",
+      "fieldSlicesNotSampled": "该运行未采样默认速度/压力场（旧任务或该运行未采样）；不显示占位图。",
+      "fieldSlicesStarNotWired": "该 STAR-CCM+ 运行没有默认终态场切片记录（旧任务需显式回填；新运行在终态后只读导出，不是求解期实时）；不显示占位图。",
       "fieldSlicesDisabled": "默认场切片已在配置中关闭（results.field_slices.enabled=false）。",
       "fieldSlicesUnavailable": "默认场切片采样不可用",
       "fieldSlicesMin": "最小",
@@ -1331,8 +1331,8 @@ window.__ModuleLoader__.load({
       "fieldSlicesNormal": "normal",
       "fieldSlicesShow": "Show",
       "fieldSlicesHide": "Hide",
-      "fieldSlicesNotSampled": "This run did not sample default velocity/pressure fields (legacy run or sampling not wired); no placeholder image is shown.",
-      "fieldSlicesStarNotWired": "This STAR-CCM+ run did not sample default field slices (STAR side not wired yet); no placeholder image is shown.",
+      "fieldSlicesNotSampled": "This run did not sample default velocity/pressure fields (older run or not sampled); no placeholder image is shown.",
+      "fieldSlicesStarNotWired": "This STAR-CCM+ run has no default final-export field-slice record (older runs may need an explicit backfill; new runs export read-only at run end, not during the solve); no placeholder image is shown.",
       "fieldSlicesDisabled": "Default field slices are disabled in the config (results.field_slices.enabled=false).",
       "fieldSlicesUnavailable": "Default field-slice sampling is unavailable",
       "fieldSlicesMin": "min",
@@ -3555,12 +3555,12 @@ window.__ModuleLoader__.load({
       "fieldSlices": {
         "zh": {
           "title": "默认速度 / 压力场切片",
-          "body": "默认切片在运行终态只采样一次：2D 取一个 XY 全场面，3D 取过域中心的三个正交面（YZ/XZ/XY，即法向 X/Y/Z），变量为速度幅值和压力。详情页只展开查看后端返回的真实采样 PNG；首屏摘要显示面数与变量数。未采样、已关闭、不可用、缺图或图片加载失败都会明确说明原因，不显示占位假图。STAR-CCM+ 驱动目前尚未接入切片采样。",
+          "body": "默认切片在运行终态只采样一次：2D 取一个 XY 全场面，3D 取过域中心的三个正交面（YZ/XZ/XY，即法向 X/Y/Z），变量为速度幅值和压力。详情页只展开查看后端返回的真实采样 PNG；首屏摘要显示面数与变量数。未采样、已关闭、不可用、缺图或图片加载失败都会明确说明原因，不显示占位假图。STAR-CCM+ 3D 稳态运行现在也会在终态只读导出场切片（旧任务是显式回填；2D 仅离线参数测试；不是求解期实时场）。",
           "note": "怎么读：图片来自真实终态场采样，仅用于观察流场形态；分辨率受 max_grid 限制，不等同于收敛或验证结论。"
         },
         "en": {
           "title": "Default velocity / pressure field slices",
-          "body": "Default slices are sampled once at run end: a 2D run gets one full XY plane, and a 3D run gets three orthogonal planes through the domain center (YZ/XZ/XY, normals X/Y/Z) for velocity magnitude and pressure. The detail page only expands real sampled PNGs returned by the backend; the summary shows plane and variable counts. Not sampled, disabled, unavailable, missing-image and load-failure states each state their reason and never show a fake placeholder. STAR-CCM+ drivers are not wired to slice sampling yet.",
+          "body": "Default slices are sampled once at run end: a 2D run gets one full XY plane, and a 3D run gets three orthogonal planes through the domain center (YZ/XZ/XY, normals X/Y/Z) for velocity magnitude and pressure. The detail page only expands real sampled PNGs returned by the backend; the summary shows plane and variable counts. Not sampled, disabled, unavailable, missing-image and load-failure states each state their reason and never show a fake placeholder. STAR-CCM+ 3D steady runs now also export field slices read-only at run end (older runs can be backfilled; 2D is offline-tested only; not live during the solve).",
           "note": "How to read: images come from real final field samples for flow-pattern insight; max_grid limits their resolution and does not imply convergence or validation."
         }
       },
@@ -5699,7 +5699,7 @@ window.__ModuleLoader__.load({
       const k = s.toLowerCase();
       if (k === 'not_yet_extracted' || k === 'not_extracted' || k === 'extraction_pending') return T.reasonNotExtracted || (zh ? '尚未提取到这一步' : 'Not extracted yet at this stage');
       if (k === 'no_field_slices_event' || k === 'no_field_slices' || k === 'not_sampled') return T.reasonNoSlice || (zh ? '尚未收到场切片记录' : 'No field-slice record received yet');
-      if (k.indexOf('starccm') >= 0 && k.indexOf('field') >= 0) return zh ? 'STAR-CCM+ 尚未接入场切片' : 'Field slices are not wired for STAR-CCM+ yet';
+      if (k.indexOf('starccm') >= 0 && k.indexOf('field') >= 0) return zh ? '该 STAR-CCM+ 运行没有可用的终态场切片' : 'No usable final-export field slices for this STAR-CCM+ run';
       if (k === 'disabled') return zh ? '切片采样已关闭' : 'Field-slice sampling is off';
       if (/^[A-Z][A-Z0-9_]*$/.test(s) || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(s)) return T.reasonUnknown || (zh ? '尚未提供更多说明' : 'No further detail provided yet');
       return publicScrubText(s.length > 160 ? s.slice(0, 159) + '…' : s);

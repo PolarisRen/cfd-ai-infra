@@ -1,0 +1,25 @@
+# Public project status (2027-01-01)
+
+> **Scope: public-safe status snapshot accompanying the v1.7.4 P0 hardening release.** It adds no validation-grade evidence or knowledge-base counts and claims no identical internal workspace. The v1.7.3 tag remains a historical release pointer; v1.7.4 is the current patch release.
+
+## 1. Public repository state
+
+- Public version: **1.7.4** (current patch release).
+- Historical release tag: **`v1.7.3` → commit `68ab52a`** (the previous tagged release; kept for history).
+- Public baseline before this release: **`a44ba88`**, three docs-only commits after the v1.7.3 tag. The v1.7.4 P0 hardening changes, README status updates, UI help-copy update and this status page are the v1.7.4 release changes.
+- Public offline regression record (v1.7.4): **2027-01-01 15:00:37 — 186 collected, 185 passed, 1 explicit skip (`test_real_solver_contract.py`, real-solver layer not selected), 0 failed, 0 timed out, 101.8 s**. This record is for the v1.7.4 tree; it is a record of offline tests/fakes, not a real-solver or validation-grade run.
+- Public knowledge base: **8 problem cards / 10 recipe cards / 44 verified evidence IDs** (all cards are drafts/proposals or diagnostic-only; 0 reviewed, 0 verified). The same version number as another tree does not by itself prove identical source content; the public repository is the public distribution and does not bundle internal research records, raw solver files or private settings.
+
+## 2. Evidence and capability limits
+
+- **No validation-grade case and no signed-off GCI** are currently claimed. The three-grid Bull study is a real three-grid run but all three grids are not strictly converged; its GCI is a caveated post-processing estimate, not a passed GCI. The NACA 0012 second-round grids met strict convergence but were non-asymptotic with a coarse-grid CD outlier; the third round (R3) did not establish a formal GCI because the coarse grid never met the strict criterion. STAR-CCM+ sphere three-grid runs did not yield an acceptable GCI either.
+- **VOF and STAR URANS are research prototypes, not product features.** The 2D VOF rectangular-cylinder runs are bounded mechanical/trend pilots: top-backflow phase handling and the first-step Fx pulse were improved/removed, but CDx is still rising, the free surface passes the upper probe and turbulence-limiter warnings remain; they are not statistically converged or validation-grade. They are ordinary run records, not verification archive entries. STAR URANS at 40 s shows no periodic shedding/limit cycle but remains a non-zero-lateral-force asymmetric near-steady solution with small systematic drift; it is single-mesh/single-time-step and not statistically stationary or sign-off-grade. Neither is integrated into the product driver; the product does not provide Fluent multiphase/VOF or STAR 2D/transient/multiphase capability.
+- **Supported product scope is narrower than the research record.** The maintained path is single-case single-phase Fluent (strongest evidence in 2D) with explicit approval, readback/results and terminal-only field slices (2D one XY plane, 3D three orthogonal mid-planes), plus the restricted STAR-CCM+ 3D steady single-phase generic driver and terminal read-only field-slice export (external, not live during solve; 2D STAR only offline-tested). Automatic transient slicing, full 3D automated meshing/high-fidelity validation, arbitrary multiphase, optimization/DOE and real batch execution are not delivered capabilities.
+- **v1.7.4 P0 fail-closed hardening.** Fluent `validation.py` rejects unimplemented radiation settings (`fluid.radiation` / `radiation_model`), multiphase (`fluid.multiphase`) and acoustic FWH (`fluid.acoustics_fwh`) with validation errors instead of accepting them as notes. The existing STAR-CCM+ sphere preflight rejects multiphase, gravity, radiation and acoustic FWH for its fixed single-phase steady SST template before approval/run. These are guardrails, not implementations of those physics; they do not change any evidence status or the narrower supported scope. The public UI field-slice help copy now states that older STAR runs need explicit backfill and new runs export read-only at run end (not live during solve). Public knowledge-base counts remain **8/10/44**.
+- **No claim of error below 7%, time-averaged CD, CL_rms or Strouhal number** is supported by the VOF pilots. External literature evidence (including VOF and backward-facing-step studies) is source evidence only and does not upgrade any local case to validation-grade.
+
+## 3. Research status documents
+
+- [GCI method and current status](gci_method_celik2008.md) (Chinese), [Bull three-grid study](gci_bull2013_three_grid_study.md) (Chinese), [NACA 0012 R3 final status](naca0012_r3_status.md) (English).
+- [2D VOF pilot status](vof_pilot_status.md) (English) and [STAR URANS pilot status](star_urans_pilot_status.md) (English).
+- Public-safe documentation only; raw meshes, solver archives, local paths and real run identifiers are not included in this repository.

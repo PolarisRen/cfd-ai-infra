@@ -146,7 +146,7 @@ STAR-CCM+ 2306 侧结论（v1.7.2 更新）：原有求解宏（`starccm_assets/
 - 任务详情展示「默认速度 / 压力场」摘要（切面数/变量数/状态）与可展开面板；只渲染后端
   `metrics.field_slices` 的真实采样 PNG（URL 经白名单正则校验，拒绝非
   `/api/jobs/<id>/field_slices/<file>.png` 的地址），显示最小/最大/均值与单位；`not_sampled`/
-  `disabled`/`unavailable` 及 STAR 未接入均显示明确原因，不显示占位图。中英文文案齐备。
+  `disabled`/`unavailable` 及 STAR 暂无终态切片记录（旧任务待显式回填、新运行终态导出待完成）均显示明确原因，不显示占位图。中英文文案齐备。
 - 面板只读：不提供采样/重算按钮，不发起 POST。相关 UI 契约/无头浏览器测试为
   `tests/test_field_focus_ui.py`（与用户确认关注指标共用）与
   `tests/test_public_workbench_ui.py`。

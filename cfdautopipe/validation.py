@@ -308,12 +308,32 @@ def _iter_fluid(cfg: SimulationConfig) -> Iterable[ValidationIssue]:
     temperature = fluid.temperature
     if temperature is not None and temperature <= 0:
         yield _err("fluid.temperature_abs", f"温度必须为绝对温度且为正: {temperature}", "fluid.temperature", "温度单位应为 K")
-    if bool(fluid.radiation):
-        yield _note("fluid.radiation", "已启用辐射模型", "fluid.radiation")
+    rad_model = str(getattr(fluid, "radiation_model", "none") or "none").strip().lower()
+    if bool(fluid.radiation) or rad_model not in ("none", ""):
+        yield _err(
+            "fluid.radiation",
+            "辐射模型尚未在 Fluent 执行链中实施，不能执行；请设 fluid.radiation=false 且 "
+            "radiation_model=none，或等待后续实现",
+            "fluid.radiation",
+        )
     yield from _enum_findings(cfg, _ENUM_BY_PATH["fluid.radiation_model"])
-    if bool(fluid.radiation) and fluid.radiation_model == "none":
+    if bool(fluid.radiation) and rad_model == "none":
         yield _warn("fluid.radiation_none", "radiation=True 但 radiation_model=none，请选择 p1/do/s2s/rosseland", "fluid.radiation_model")
     yield from _enum_findings(cfg, _ENUM_BY_PATH["fluid.multiphase"])
+    multiphase = str(getattr(fluid, "multiphase", "none") or "none").strip().lower()
+    if multiphase not in ("none", ""):
+        yield _err(
+            "fluid.multiphase",
+            f"多相流（{multiphase}）尚未在 Fluent 执行链中实施，不能执行；当前仅支持 "
+            "fluid.multiphase=none，VOF/Eulerian 只能用于隔离研究原型",
+            "fluid.multiphase",
+        )
+    if bool(getattr(fluid, "acoustics_fwh", False)):
+        yield _err(
+            "fluid.acoustics_fwh",
+            "声学 FWH 尚未在 Fluent 执行链中实施，不能执行；请设 fluid.acoustics_fwh=false",
+            "fluid.acoustics_fwh",
+        )
 
 
 def _iter_boundary_params(name: str, kind: Optional[str], spec: Dict[str, Any]) -> Iterable[ValidationIssue]:

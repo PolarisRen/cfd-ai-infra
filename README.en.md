@@ -27,7 +27,7 @@ The run completed to `t = 90 s`, but its continuity residual never fell below th
 | **Update or plan STAR-CCM+** | [Safe updating guide](docs/UPDATING.en.md) ([简体中文](docs/UPDATING.md)) and the [STAR-CCM+ 2306 offline adapter plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) ([简体中文](docs/STARCCM_2306_ADAPTER_PLAN.md)). |
 | **Try the built-in STAR-CCM+ sphere case** | [Sphere config example](examples/starccm_sphere_3d.yaml) (`solver: starccm`, fixed 6,964-cell coarse mesh, engineering-path smoke only, not validation-grade; requires explicit user approval and a local licence). |
 | **Read V&V methodology and read-only inspection** | [CFD V&V methodology references](docs/CFD_VV_METHODOLOGY.md) and the [read-only case inspection MVP](docs/只读案例信息读回_MVP.md) (Chinese). |
-| **Read 2027-01-01 research status (not validation-grade)** | [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md), [2D VOF pilot status](docs/vof_pilot_status.md) and [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the 2027-01-01 VOF 500-step pilot fixed the top-backflow phase but CDx is still rising and the free surface passes the probe; STAR URANS at 40 s shows no periodic shedding but is still an asymmetric near-steady solution and not statistically stationary. No version or knowledge-base count changes. |
+| **Read 2027-01-01 project and research status (not validation-grade)** | [Public project status](docs/project_status_20270101.md) (current public version v1.7.4, pending review/commit; baseline `main=a44ba88`, historical release tag `v1.7.3=68ab52a`, public test record and 8/10/44 knowledge-base boundaries), [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md), [2D VOF pilot status](docs/vof_pilot_status.md) and [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the 2027-01-01 VOF 500-step pilot fixed the top-backflow phase but CDx is still rising and the free surface passes the probe; STAR URANS at 40 s shows no periodic shedding but is still an asymmetric near-steady solution and not statistically stationary. v1.7.4 is a source-hardening patch (no new validation-grade claim) and keeps public knowledge-base counts at 8/10/44. |
 
 > **Sharing the demo?** The figures and GIFs are CC-BY-4.0 (*CFDAutoPipe contributors, maintainer: PolarisRen*); keep the limits with them. The [promotion kit](docs/PROMOTION.en.md) ([简体中文](docs/PROMOTION.md)) has asset links, short/long post drafts and safe wording.
 
@@ -188,7 +188,7 @@ direction, execution/approval/evidence chain and extension rules.
   `velocity-magnitude` and `pressure` PNG/JSON artifacts into the run summary,
   progress projection and read-only `/api/jobs/<id>`. Missing data is reported
   honestly as `unavailable`/`partial` with reasons, never as a fabricated PNG
-  or field; STAR-CCM+ reports `not_sampled` / `unsupported_starccm_field_slices`.
+  or field. Older runs/paths without sampling report `not_sampled`; STAR-CCM+ runs can be exported/backfilled read-only at run end (v1.7.2+; generic/auto hook), while disabled/readback/failed cases report explicit `not_sampled`/`unavailable` reasons; a run with no terminal record is not shown as a placeholder image (v1.7.4 help copy).
   See [FieldSlices doc](docs/默认场切片_FieldSlices.md) (Chinese).
 - **User-confirmed focus metrics (v1.7.0)**: 22 registered metrics (including
   `lift_to_drag`, `reattachment_length_ratio`, `max_mach`, `shock_position_xc`);
@@ -227,11 +227,17 @@ direction, execution/approval/evidence chain and extension rules.
 - **v1.7.3 help-drawer about guard (V172-02)**: opening the narrow help drawer now unconditionally calls `setHelpRef({id:'about'})` in `toggleHelpDrawer`, independent of any `helpRef` left by prior hover/focus. During the roughly 90 ms/first-frame opening transition, `focusin`/`pointerover` events from that same transition are ignored so the title is not overwritten by a real control (such as the close button); after the transition normal hover/focus switches to concrete entries again. Alt locking and close/Escape focus restoration are preserved. `tests/test_ui_feedback.py` grows to 27 headless-Edge checks (prior hover elsewhere then open still shows about; transition events do not overwrite; later hover works; Tab/focus restore).
 - **v1.7.3 STAR near-zero plane label (V172-03)**: public `fieldSlicePlaneLabel` renders a plane position with `abs(position) < 1e-9` as `0` while keeping the unit (`法向 Z=0 m`), avoiding STAR floating-point normal-coordinate noise such as `e-17`/`-0.0000`; genuine small coordinates such as `0.0001`/`0.001`, raw API data and full grids are unchanged. Node assertions in `test_ui_feedback.py` cover zero/near-zero/small coordinates, and `test_field_focus_ui.py` adds a synthetic near-zero plane rendering assertion.
 
-## Status (2026-12-27)
+- **v1.7.4 P0 fail-closed physics validation**: `_iter_fluid` in `cfdautopipe/validation.py` now emits ERROR `fluid.radiation` for `fluid.radiation=True` or `fluid.radiation_model != none`, ERROR `fluid.multiphase` for a multiphase value other than `none`/empty, and ERROR `fluid.acoustics_fwh` for `fluid.acoustics_fwh=True`. Data-driven enum warnings and the existing `radiation_none` notice are retained; VOF/Eulerian, radiation and FWH are not implemented in the Fluent execution chain, so validation no longer treats them as harmless notes and unsupported physics cannot pass validation or run silently.
+- **v1.7.4 previous STAR sphere template preflight fail-closed**: `starccm_sphere.preflight` now rejects `fluid.multiphase != none`, `fluid.gravity_enabled=True`, `fluid.radiation=True` or `radiation_model != none`, and `fluid.acoustics_fwh=True` after the energy check (Chinese error text; the template is fixed single-phase steady SST). On preflight failure `run_case` returns `preflight_failed` with `heavy_started=false`, registers no run and starts no solver. The public tree keeps `_KNOWN_INSTALLS=()` and the offline fake launcher/licence test adaptation; no private install path is included.
+- **v1.7.4 STAR field-slice help copy**: public `client.js` updates `fieldSlicesNotSampled`/`fieldSlicesStarNotWired` and the STAR field-slice help body (Chinese/English), removing the old "STAR 尚未接入/not wired yet" wording. Copy now says older runs need an explicit backfill and new runs export read-only at run end (not live during solve), with no placeholder image when no record exists; logic is unchanged in this copy update.
+- **v1.7.4 docs/release-governance record**: new public-safe [public project status](docs/project_status_20270101.md) linked from README records current public version v1.7.4 (pending commit), the historical release tag `v1.7.3=68ab52a`, baseline `main=a44ba88`, evidence/product-scope boundaries, the public test timing and 8/10/44 knowledge-base counts; it contains no private paths, real run IDs, internal knowledge-base counts or validation-grade claims. `tests/test_validation_rewrite.py` (9 checks) and `tests/test_starccm_user_path.py` (10 checks) add fail-closed regressions for unimplemented physics; public client passes `node --check`.
 
-This public **v1.7.3** tree passes the offline regression suite: **185 passed,
-1 explicit skip (real-solver layer not selected), 0 failed, 0 timed out**
-(2026-12-27 09:54:30, 100.4 s, 186 collected; recorded in `output/test_run.json`,
+## Status (2027-01-01)
+
+This public **v1.7.4** work tree (pending review/commit) passes the offline
+regression suite: **185 passed, 1 explicit skip (real-solver layer
+not selected), 0 failed, 0 timed out**
+(2027-01-01 15:00:37, 101.8 s, 186 collected; recorded in `output/test_run.json`,
 ignored by Git). The isolated headless-Edge public UI scenario passes
 **75 checks, 0 failures** with 5 screenshots when a local React runtime is
 supplied; the isolated field-slice/focus-confirmation scenario (20 checks),
@@ -245,7 +251,7 @@ launcher/licence environments, fake sessions, fake readback and fake export,
 and never start a real solver.
 
 - **Research records (2026-12-29 / 2027-01-01, not product features and not validation-grade)**:
-  NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
+  See [public project status](docs/project_status_20270101.md) for the public baseline/test timing and boundaries (public v1.7.4 pending review/commit, historical release tag `v1.7.3=68ab52a`, baseline `main=a44ba88`, 2027-01-01 15:00:37 public record: 186 collected / 185 passed / 1 explicit skip / 101.8 s; public knowledge base remains 8 problem cards / 10 recipe cards / 44 verified evidence IDs; no internal knowledge-base count or private content is included). NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
   continuity window max 7.56e-5 > 1e-5; **no formal three-grid GCI, no sign-off,
   non-asymptotic**; R2 remains accurate but R3 was not successful). 2D VOF
   rectangular-cylinder pilot: `pilot_long_001` (250 steps / 0.25 s) is the earlier
@@ -268,7 +274,7 @@ and never start a real solver.
   [NACA 0012 R3 final status](docs/naca0012_r3_status.md),
   [2D VOF pilot status](docs/vof_pilot_status.md) and
   [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese).
-  Version remains v1.7.3; public test numbers and public knowledge-base counts (8/10/44) are unchanged.
+  Public version is updated to **v1.7.4** (P0 hardening pending review/commit); public test numbers are above and public knowledge-base counts remain 8/10/44 (unchanged).
 
 See [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md) for public V&V
 methodology reading notes (DOIs/links only, no PDF originals, not a claim that

@@ -175,7 +175,33 @@ def test_check_methods_chain_and_run_all_logs():
     for issue in result.issues:
         assert str(issue) in logged
     assert f"校验完成: {result.summary()}" in logged
-    assert any(level == logging.ERROR for level, _msg in records) is False
+    # radiation/radiation_model are reserved but not implemented by the Fluent
+    # execution path: validation must surface an error, not a harmless note.
+    assert any(level == logging.ERROR for level, _msg in records) is True
+
+
+def test_unimplemented_physics_rejected_fail_closed():
+    cases = [
+        {"multiphase": "vof"},
+        {"multiphase": "mixture"},
+        {"multiphase": "eulerian"},
+        {"radiation": True, "radiation_model": "p1"},
+        {"radiation": False, "radiation_model": "p1"},
+        {"acoustics_fwh": True},
+    ]
+    for overrides in cases:
+        result = V.validate_config(_cfg(fluid=overrides))
+        codes = _codes(result)
+        assert result.ok is False, (overrides, codes)
+        if "multiphase" in overrides:
+            assert "fluid.multiphase" in codes, (overrides, codes)
+        if "radiation" in overrides or "radiation_model" in overrides:
+            assert "fluid.radiation" in codes, (overrides, codes)
+        if overrides.get("acoustics_fwh"):
+            assert "fluid.acoustics_fwh" in codes, (overrides, codes)
+    clean = V.validate_config(_cfg())
+    clean_codes = _codes(clean)
+    assert not ({"fluid.multiphase", "fluid.radiation", "fluid.acoustics_fwh"} & set(clean_codes)), clean_codes
 
 
 def test_boundary_matrix_and_visible_declarations():

@@ -204,7 +204,7 @@ def _field_slice_node_out(client_path: Path, *, public: bool) -> dict:
         "fieldSlicesPlaneYZ": "YZ 面", "fieldSlicesPlaneZX": "ZX 面",
         "fieldSlicesNormal": "法向", "fieldSlicesShow": "展开查看", "fieldSlicesHide": "收起",
         "fieldSlicesNotSampled": "该运行未采样默认速度/压力场；不显示占位图。",
-        "fieldSlicesStarNotWired": "该 STAR-CCM+ 运行未采样默认场切片（STAR 侧尚未接入）；不显示占位图。",
+        "fieldSlicesStarNotWired": "该 STAR-CCM+ 运行没有默认终态场切片记录（旧任务需显式回填；新运行在终态后只读导出，不是求解期实时）；不显示占位图。",
         "fieldSlicesDisabled": "默认场切片已在配置中关闭。",
         "fieldSlicesUnavailable": "默认场切片采样不可用",
         "fieldSlicesMin": "最小", "fieldSlicesMax": "最大", "fieldSlicesMean": "均值",
@@ -385,7 +385,7 @@ def test_node_field_slices_models_and_rendering_public_client():
         assert rs["states"] == ["ok"], (label, rs)
         assert len(rs["sliceCards"]) == 3 and len(rs["figures"]) == 6 and len(rs["imgs"]) == 6, (label, rs)
         assert all(i["src"].startswith("http://127.0.0.1:8765/api/jobs/jstar/field_slices/") for i in rs["imgs"]), (label, rs)
-        assert "未接入" not in rs["text"], (label, rs["text"][:160])
+        assert "未接入" not in rs["text"] and "尚未接入" not in rs["text"], (label, rs["text"][:160])
 
         for key in ("not", "disabled", "unavailable", "badslice"):
             assert out["render"][key]["imgs"] == [], (label, key, out["render"][key])
@@ -579,8 +579,8 @@ def _make_field_focus_ui_fixtures(td: Path) -> dict:
     assert w.field_slices(summary3d, ts=iso(20)) is not None
     finish(w, ts)
 
-    # STAR-CCM+ (not wired to field-slice sampling) and a plain legacy-style job.
-    w, ts = seed(ids["star"], "starccm_sphere_3d", "QA STAR-CCM+ 默认场切片（尚未接入）",
+    # STAR-CCM+ (no terminal slice record yet) and a plain older-style job.
+    w, ts = seed(ids["star"], "starccm_sphere_3d", "QA STAR-CCM+ 默认场切片（旧任务待显式回填）",
                  solver="starccm")
     finish(w, ts)
     w, ts = seed(ids["plain"], "qa_study_plain", "QA 旧任务（无切片事件）")
@@ -1022,10 +1022,12 @@ try {
   // ---- STAR-CCM+ and plain legacy jobs: explicit empty state, no images ----
   await gotoJob(JSTAR);
   const star = await ev(SLICE_QUERY);
-  check('starccm_field_slices_explicit_not_wired_no_fake_image',
+  check('starccm_field_slices_explicit_empty_state_no_fake_image',
     star.present && star.state === 'not_sampled' && star.sliceEmpty === 1 &&
     star.cards === 0 && star.imgs.length === 0 && star.summary.includes('未采样') &&
-    star.text.includes('STAR-CCM+') && star.text.includes('尚未接入') && star.text.includes('不显示占位图'), star);
+    star.text.includes('STAR-CCM+') && star.text.includes('没有默认终态场切片记录') &&
+    star.text.includes('旧任务需显式回填') && star.text.includes('只读导出') &&
+    !star.text.includes('未接入') && !star.text.includes('尚未接入') && star.text.includes('不显示占位图'), star);
   await gotoJob(JPLAIN);
   const plain = await ev(SLICE_QUERY);
   check('legacy_job_field_slices_explicit_not_sampled_no_fake_image',
@@ -1217,7 +1219,7 @@ def test_browser_headless_edge_field_slices_and_focus_confirm_isolated():
                     "focus_panel_caps_selection_at_four_and_disables_more",
                     "focus_post_failure_is_explicit_and_keeps_unconfirmed_state",
                     "focus_failure_cancel_returns_to_placeholder",
-                    "starccm_field_slices_explicit_not_wired_no_fake_image",
+                    "starccm_field_slices_explicit_empty_state_no_fake_image",
                     "legacy_job_field_slices_explicit_not_sampled_no_fake_image",
                     "mobile_390_field_slices_no_horizontal_overflow",
                     "network_only_loopback_and_only_expected_focus_posts",
