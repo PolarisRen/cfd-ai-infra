@@ -27,7 +27,7 @@ The run completed to `t = 90 s`, but its continuity residual never fell below th
 | **Update or plan STAR-CCM+** | [Safe updating guide](docs/UPDATING.en.md) ([简体中文](docs/UPDATING.md)) and the [STAR-CCM+ 2306 offline adapter plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) ([简体中文](docs/STARCCM_2306_ADAPTER_PLAN.md)). |
 | **Try the built-in STAR-CCM+ sphere case** | [Sphere config example](examples/starccm_sphere_3d.yaml) (`solver: starccm`, fixed 6,964-cell coarse mesh, engineering-path smoke only, not validation-grade; requires explicit user approval and a local licence). |
 | **Read V&V methodology and read-only inspection** | [CFD V&V methodology references](docs/CFD_VV_METHODOLOGY.md) and the [read-only case inspection MVP](docs/只读案例信息读回_MVP.md) (Chinese). |
-| **Read 2027-01-01 project and research status (not validation-grade)** | [Public project status](docs/project_status_20270101.md) (current public version v1.7.4, pending review/commit; baseline `main=a44ba88`, historical release tag `v1.7.3=68ab52a`, public test record and 8/10/44 knowledge-base boundaries), [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md), [2D VOF pilot status](docs/vof_pilot_status.md) and [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the 2027-01-01 VOF 500-step pilot fixed the top-backflow phase but CDx is still rising and the free surface passes the probe; STAR URANS at 40 s shows no periodic shedding but is still an asymmetric near-steady solution and not statistically stationary. v1.7.4 is a source-hardening patch (no new validation-grade claim) and keeps public knowledge-base counts at 8/10/44. |
+| **Read 2027-01-01 project and research status (not validation-grade)** | [Public project status](docs/project_status_20270101.md) (current public version v1.7.4, historical baseline `main=a44ba88`, historical release tag `v1.7.3=68ab52a`, public test record and 8/10/44 knowledge-base boundaries), [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md), [2D VOF pilot status](docs/vof_pilot_status.md) and [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the 2027-01-01 VOF 500-step pilot fixed the top-backflow phase but CDx is still rising and the free surface passes the probe; STAR URANS at 40 s shows no periodic shedding but is still an asymmetric near-steady solution and not statistically stationary. v1.7.4 is a source-hardening patch (no new validation-grade claim) and keeps public knowledge-base counts at 8/10/44. |
 
 > **Sharing the demo?** The figures and GIFs are CC-BY-4.0 (*CFDAutoPipe contributors, maintainer: PolarisRen*); keep the limits with them. The [promotion kit](docs/PROMOTION.en.md) ([简体中文](docs/PROMOTION.md)) has asset links, short/long post drafts and safe wording.
 
@@ -234,7 +234,7 @@ direction, execution/approval/evidence chain and extension rules.
 
 ## Status (2027-01-01)
 
-This public **v1.7.4** work tree (pending review/commit) passes the offline
+This public **v1.7.4** release passes the offline
 regression suite: **185 passed, 1 explicit skip (real-solver layer
 not selected), 0 failed, 0 timed out**
 (2027-01-01 15:00:37, 101.8 s, 186 collected; recorded in `output/test_run.json`,
@@ -251,7 +251,7 @@ launcher/licence environments, fake sessions, fake readback and fake export,
 and never start a real solver.
 
 - **Research records (2026-12-29 / 2027-01-01, not product features and not validation-grade)**:
-  See [public project status](docs/project_status_20270101.md) for the public baseline/test timing and boundaries (public v1.7.4 pending review/commit, historical release tag `v1.7.3=68ab52a`, baseline `main=a44ba88`, 2027-01-01 15:00:37 public record: 186 collected / 185 passed / 1 explicit skip / 101.8 s; public knowledge base remains 8 problem cards / 10 recipe cards / 44 verified evidence IDs; no internal knowledge-base count or private content is included). NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
+  See [public project status](docs/project_status_20270101.md) for the public baseline/test timing and boundaries (public v1.7.4, historical release tag `v1.7.3=68ab52a`, baseline `main=a44ba88`, 2027-01-01 15:00:37 public record: 186 collected / 185 passed / 1 explicit skip / 101.8 s; public knowledge base remains 8 problem cards / 10 recipe cards / 44 verified evidence IDs; no internal knowledge-base count or private content is included). NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
   continuity window max 7.56e-5 > 1e-5; **no formal three-grid GCI, no sign-off,
   non-asymptotic**; R2 remains accurate but R3 was not successful). 2D VOF
   rectangular-cylinder pilot: `pilot_long_001` (250 steps / 0.25 s) is the earlier
@@ -274,7 +274,7 @@ and never start a real solver.
   [NACA 0012 R3 final status](docs/naca0012_r3_status.md),
   [2D VOF pilot status](docs/vof_pilot_status.md) and
   [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese).
-  Public version is updated to **v1.7.4** (P0 hardening pending review/commit); public test numbers are above and public knowledge-base counts remain 8/10/44 (unchanged).
+  Public version is updated to **v1.7.4** (P0 hardening); public test numbers are above and public knowledge-base counts remain 8/10/44 (unchanged).
 
 See [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md) for public V&V
 methodology reading notes (DOIs/links only, no PDF originals, not a claim that
