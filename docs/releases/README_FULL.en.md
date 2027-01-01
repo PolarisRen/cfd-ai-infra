@@ -1,4 +1,6 @@
 > **Archive note (2027-01-01):** this is the full v1.7.7 root README, including all version/hash/audit history and historical test records, moved to `docs/releases/` by the documentation-entry refactor. Facts and historical wording are unchanged; only relative links were corrected for the new location. Current entry: [root README](../../README.en.md), [current capabilities and limits](../current_capabilities_and_limits.md), and [status index](../status/README.md).
+>
+> **Historical-positioning note:** old slogans such as “evidence and verification platform” in the original are historical promotional wording and are superseded; the current positioning is “evidence-recording and workflow platform”. There is no validation-grade result yet; 2D laminar cylinder Re=100 validation is the next mainline (unfinished; no pass is pre-written).
 
 # CFDAutoPipe
 

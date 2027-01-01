@@ -6,14 +6,14 @@
 
 ## 你可以在哪一层贡献
 
-CFDAutoPipe 是本地 CFD 工作流、证据与验证平台，不是单一宿主插件。贡献者可以按自己擅长的层选择：
+CFDAutoPipe 是本地 CFD **证据记录与工作流平台**（Fluent/STAR 的本地执行、逐次审批、证据与只读工作台层），不是单一宿主插件；它不生成通用算例、不内置 LLM/AI 模型、不是求解器替代品。**当前无验证级结果；2D 层流圆柱 Re=100 验证是下一主线（未完成，不预写通过）。** 贡献者可以按自己擅长的层选择：
 
 | 层 | 目录/入口 | 典型贡献 |
 |---|---|---|
 | 核心库 | `cfdautopipe/` | 校验、规划、求解适配、证据/审批、报告、文档规范化 |
 | CLI / 批处理 | `cfdautopipe/cli.py`、`batch_run.py`、`scripts/` | 命令行工作流、离线校验、批量安全执行 |
 | MCP | `cfdautopipe/mcp_server.py` | 只读/受限工具、资源、提示词 |
-| WebUI / 工作台 | `webui/`、公开前端资源 | 本地工作台与只读进度/结果/知识/产物查看界面 |
+| 工作台 | 当前主工作台：`cfdautopipe/workbench_api.py` + `integrations/dsh/...`（含公开只读 UI 适配器）；`webui/` 是旧 NiceGUI 原型（`legacy`） | 只读进度/结果/知识/产物/方案 B 研究资产视图；旧原型仅作备用/功能对照 |
 | 知识库 | `knowledge/problems/`、`knowledge/recipes/`、`docs/` | 物理问题、解法/配方、证据综述、文档 |
 | 宿主适配器（可选） | `integrations/` | DSH 等工作台/UI 集成；不是项目核心，也不要求所有贡献者写插件 |
 
@@ -27,6 +27,7 @@ CFDAutoPipe 是本地 CFD 工作流、证据与验证平台，不是单一宿主
 - [社区问题库](knowledge/problems/README.md)（问题是什么：`knowledge/problems/cards/*.yaml`）
 - [社区配方/解法库](knowledge/recipes/README.md)（怎么求解：`knowledge/recipes/cards/*.yaml`，同一问题可有多张配方）
 - [报告语言规范](docs/REPORT_STYLE_GUIDE.md)（面向用户的报告、README 与界面文字应使用的平实语言、状态用词和禁用项；[English](docs/REPORT_STYLE_GUIDE.en.md)）
+- [外部复现指南](docs/external_replication_guide.md)（离线可复现流程、环境要求、如何提交复现结果；真实求解需本机商业许可与审批，离线/fake 可无许可）与[复现报告 Issue 表单](.github/ISSUE_TEMPLATE/reproduction_report.yml)
 
 ## 最短路径
 
@@ -54,6 +55,11 @@ Issue 表单（问题/配方/基准/缺陷/功能）
 3. **如实标注状态**：`proposed` / `draft` / `diagnostic_only` / `reviewed` / `verified` / `deprecated` 的定义见两份 README 与 [评审清单](knowledge/REVIEW_CHECKLIST.md)。**未验证贡献不得标 `verified`**；仅跑过但未收敛/未过验收只能 `diagnostic_only` 或 `draft`；`reviewed` 需非作者独立评审，`verified` 需双人复核与冻结证据，作者不能自评。
 4. **审查与合并**：维护者会检查内容是否可公开、引用/证据是否真实、状态是否过吹、与 `cases/` 和 EV-ID 的链接是否一致；由领域志愿者按 [评审清单](knowledge/REVIEW_CHECKLIST.md) 复核技术内容与利益冲突。作者可申请撤回/降级；维护者可依规降级/标 `deprecated`。合并后按贡献记录 credit/署名。
 
+## 外部复现与报告
+
+- 按 [外部复现指南](docs/external_replication_guide.md) 运行离线/fake 流程（无需许可），或在本机有商业许可并完成逐次审批时做真实求解复现；使用 [复现报告 Issue 表单](.github/ISSUE_TEMPLATE/reproduction_report.yml) 提交公开可复现摘要。
+- **复现报告不是自评验证**：不会自动改变 `verified` 状态，也不能声称验证级、正式/签收级 GCI、收敛/网格无关、“已被独立验证”或“AI 已验证”。外部独立复现目前尚无人完成；真实求解需 Fluent/STAR-CCM+ 本机许可与审批，离线/fake 只验证编排/数据契约。
+
 ## 内容边界（务必阅读）
 
 - **可以**：自己的问题描述/总结、物理模型与无量纲参数、自己的（可公开）网格/方法步骤、DOI/arXiv/出版社/机构公开链接、引用 `knowledge/evidence/` 的已核验 EV-ID、公开基准的少量必要数值和 caveat。
@@ -73,6 +79,7 @@ Issue 表单（问题/配方/基准/缺陷/功能）
 - 维护者与领域审查志愿者名单/资格确认、种子卡署名（当前 `authors: PolarisRen`）与评审人确认（`reviewed_by` 仍为空）；
 - GitHub 仓库正式发布/迁移后的 URL 同步（当前已知 `https://github.com/PolarisRen/cfd-ai-infra`，Issue 表单 `config.yml` 的 `contact_links` 指向该仓库主页与 Issues）、标签创建与 `config.yml` 复核；
 - 是否强制 DCO（本仓库先建议）、是否要求独立复现才能 `verified`；离线校验 CI 已启用（固定 action commit SHA 与 PyYAML 哈希锁，见 [.github/workflows/README.md](.github/workflows/README.md)），组织/仓库 Actions 策略与 runner 可用性仍需在 push 后确认；
+- 外部独立复现的受理与复核流程、是否/如何据此调整卡片或项目声明尚待明确；**当前尚无人完成外部独立复现，不得自行标为“已验证”**；
 - 后续公开数据仓库/第三方材料的单独许可方案（如出现不宜 CC-BY 的卡则保留 `pending` 并说明）。
 
 详细说明、模板字段、状态对照和审查清单见 [docs/贡献指南_问题与解法.md](docs/贡献指南_问题与解法.md)。

@@ -377,6 +377,10 @@ paths; only standard PNG image data and end chunks are present.
 仅作初步证据；小字号标注以原始 PNG 和本说明为准。该卡按 CC-BY-4.0 共享，
 署名 *CFDAutoPipe contributors（维护者：PolarisRen）*，再编辑请注明修改。
 
+> **历史口径提示（2027-01-01）**：该 v1.5.0 社交预览图内烘焙的副标题“确定性本地 CFD 工作流、证据与验证平台”是当时的宣传口径，已过时；当前定位为“证据记录与工作流平台”，当前无验证级结果，2D 层流圆柱 Re=100 验证是下一主线（未完成，不预写通过）。在重生成素材前，转发该卡时应同时保留本说明与原有非验证级限制。
+>
+> **Historical-positioning note (2027-01-01):** the baked subtitle on this v1.5.0 social card uses the old "workflow, evidence and verification platform" slogan and is superseded. The current positioning is "evidence-recording and workflow platform"; no validation-grade result exists yet, and 2D laminar cylinder Re=100 validation is the next mainline (unfinished; no pass is pre-written). Keep this note and the original non-validation limits with the card until it is regenerated.
+
 ---
 
 ## 7. Public read-only workbench UI screenshots (QA sample data) / 公开只读工作台界面截图（QA 示例数据）

@@ -6,14 +6,14 @@ Thank you for helping make the CFD problem library and solution library better! 
 
 ## Where you can contribute
 
-CFDAutoPipe is a local CFD workflow, evidence and verification platform, not a single-host plugin. Contributors can choose the layer that suits them:
+CFDAutoPipe is a local CFD **evidence-recording and workflow platform** (a local execution, per-run approval, evidence and read-only workbench layer for Fluent/STAR), not a single-host plugin; it does not generate general-purpose cases, does not embed an LLM/AI model and is not a solver replacement. **There is currently no validation-grade result; 2D laminar cylinder Re=100 validation is the next mainline (unfinished; no pass is pre-written).** Contributors can choose the layer that suits them:
 
 | Layer | Directory/entry | Typical contributions |
 |---|---|---|
 | Core library | `cfdautopipe/` | Validation, planning, solver adapters, evidence/approval, reports, document normalization |
 | CLI / batch | `cfdautopipe/cli.py`, `batch_run.py`, `scripts/` | Command-line workflows, offline validation, safe batch execution |
 | MCP | `cfdautopipe/mcp_server.py` | Read-only/gated tools, resources, prompts |
-| WebUI / workbench | `webui/`, public frontend assets | Local workbench and read-only views for progress/results/knowledge/artifacts |
+| Workbench | Current main workbench: `cfdautopipe/workbench_api.py` + `integrations/dsh/...` (including the public read-only UI adapter); `webui/` is the older NiceGUI prototype (`legacy`) | Read-only progress/results/knowledge/artifacts/Plan B research-asset views; the older prototype is backup/feature comparison only |
 | Knowledge base | `knowledge/problems/`, `knowledge/recipes/`, `docs/` | Physics problems, solution methods/recipes, evidence reviews, documentation |
 | Host adapters (optional) | `integrations/` | DSH and other workbench/UI integrations; not the project core, and contributors are not required to write plugins |
 
@@ -27,6 +27,7 @@ If you come from a Web, CFD, HPC or AI-assistant background, pick a layer from t
 - [Community problem library](knowledge/problems/README.md) (Chinese; what the problem is: `knowledge/problems/cards/*.yaml`)
 - [Community recipe/solution library](knowledge/recipes/README.md) (Chinese; how to solve it: `knowledge/recipes/cards/*.yaml`, multiple recipes per problem are allowed)
 - [Report language style guide](docs/REPORT_STYLE_GUIDE.en.md) (plain-language rules, status vocabulary and prohibited wording for reports, README files and UI text; [中文](docs/REPORT_STYLE_GUIDE.md))
+- [External replication guide](docs/external_replication_guide.md) (reproducible offline flow, environment requirements, how to submit a reproduction; real solving needs a local commercial licence and approval, offline/fake runs do not) and the [reproduction report issue form](.github/ISSUE_TEMPLATE/reproduction_report.yml)
 
 ## Shortest path
 
@@ -54,6 +55,11 @@ Issue form (problem/recipe/benchmark/bug/feature)
 3. **State the status truthfully**: definitions of `proposed` / `draft` / `diagnostic_only` / `reviewed` / `verified` / `deprecated` are in the two READMEs and the [review checklist](knowledge/REVIEW_CHECKLIST.en.md). **Unverified contributions must not be marked `verified`**; if you only ran something but it did not converge or did not pass acceptance, it can only be `diagnostic_only` or `draft`; `reviewed` requires independent review by a non-author, and `verified` requires two-person review and frozen evidence; authors cannot self-assess.
 4. **Review and merge**: maintainers check whether the content is public-safe, whether citations/evidence are real, whether the status is overstated, and whether links to `cases/` and EV-IDs are consistent; domain volunteers verify the technical content and conflicts of interest against the [review checklist](knowledge/REVIEW_CHECKLIST.en.md). Authors may request retraction/downgrade; maintainers may downgrade or mark `deprecated` according to the rules. After merge, credit/attribution is recorded according to the contribution.
 
+## External reproduction and reports
+
+- Follow the [external replication guide](docs/external_replication_guide.md) for the offline/fake flow (no licence needed), or reproduce with a real solver when a local commercial licence and per-run approval are available; submit a public-safe reproducible summary through the [reproduction report issue form](.github/ISSUE_TEMPLATE/reproduction_report.yml).
+- **A reproduction report is not self-certification**: it does not change `verified` status and cannot claim validation-grade, formal/signed-off GCI, convergence/grid independence, "independently validated" or "AI-validated". External independent reproduction has not yet been performed; real solving needs a licensed Fluent/STAR-CCM+ local installation and approval, while offline/fake tests verify orchestration/data contracts only.
+
 ## Content boundaries (must read)
 
 - **Allowed**: your own problem descriptions/summaries, physical models and dimensionless parameters, your own (public-safe) mesh/method steps, DOI/arXiv/publisher/institution public links, verified EV-IDs from `knowledge/evidence/`, and a small amount of necessary values and caveats from public benchmarks.
@@ -73,6 +79,7 @@ Issue form (problem/recipe/benchmark/bug/feature)
 - Confirmation of the maintainer and domain-review volunteer list/qualifications, seed-card attribution (currently `authors: PolarisRen`) and reviewer confirmation (`reviewed_by` is still empty);
 - URL synchronization after official GitHub repository publication/migration (currently known as `https://github.com/PolarisRen/cfd-ai-infra`; the Issue forms' `config.yml` `contact_links` point to that repository home page and Issues), label creation and `config.yml` re-check;
 - Whether DCO is mandatory (currently recommended in this repository), whether independent reproduction is required for `verified`; offline validation CI is enabled (fixed action commit SHA and PyYAML hash lock, see [.github/workflows/README.md](.github/workflows/README.md)); organization/repository Actions policies and runner availability still need confirmation after push;
+- The intake and review process for external independent reproduction, and whether/how it affects cards or project statements, still needs definition; **no external independent reproduction has yet been performed, and it must not be self-labelled "validated"**;
 - Separate licensing scheme for future public data repositories/third-party material (if a card unsuitable for CC-BY appears, keep `pending` and explain).
 
 For detailed explanations, template fields, status mapping and review checklist, see [docs/CONTRIBUTING_GUIDE.en.md](docs/CONTRIBUTING_GUIDE.en.md).

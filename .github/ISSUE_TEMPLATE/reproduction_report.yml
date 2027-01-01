@@ -1,0 +1,86 @@
+name: "复现报告 / Reproduction report"
+description: "提交离线/fake 流程或已获许可真实求解的公开安全复现摘要（不是自评验证，不上传受限材料）"
+title: "[Reproduction] "
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢帮忙复现！请先阅读 `docs/external_replication_guide.md` 与 `docs/current_capabilities_and_limits.md`。本项目当前无验证级结果；**复现报告不会自动把卡片/项目标为 `verified` 或验证级**，也不是“已被独立验证”的声明。外部独立复现目前尚无人完成。离线/fake 流程不需要 ANSYS/STAR 许可；真实求解需要本机商业许可与逐次审批。只提交公开安全信息：**不要粘贴许可证、真实密钥/令牌、私有路径、私有日志、受限求解器输出、客户数据或未授权材料**。
+  - type: input
+    id: version_commit
+    attributes:
+      label: 版本 / tag / 提交
+      description: 公开可引用的版本与提交标识（不要写私有仓库地址或本机路径）
+      placeholder: "v1.7.7 或公开 tag/commit"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      description: 操作系统、Python 版本、安装 extras（dev/report 等）与可选运行时（Node/Edge/React 是否可用）
+      placeholder: "例如 Windows 11 / Python 3.11 / pip install -e .[dev,report] / 无浏览器运行时"
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 复现范围
+      options:
+        - "离线 / fake 流程（无需 ANSYS/STAR 许可）"
+        - "只读工作台 / Workbench API"
+        - "真实 Fluent 求解（已获许可并完成逐次审批）"
+        - "真实 STAR-CCM+ 求解（已获许可并完成逐次审批）"
+        - "文档 / 安装 / 环境问题"
+        - "其他 / 不确定"
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: 执行的命令
+      description: 可直接复制的公开命令；若命令涉及本地 YAML/案例，只写公开安全的路径或占位符，不要附私有文件
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: 预期结果与实际结果
+      description: 请说明与哪份文档/版本说明比较，以及任何不一致或失败
+    validations:
+      required: true
+  - type: textarea
+    id: test_summary
+    attributes:
+      label: 离线摘要（如运行了完整回归）
+      description: 请贴 output/test_run.json 的公开摘要字段：when、total、pass、fail、timeout、skip、elapsed 与非通过文件；不要上传私有日志
+      placeholder: "when=...; total=...; pass=...; fail=...; timeout=...; skip=...; elapsed=...; 非通过文件=..."
+    validations:
+      required: false
+  - type: textarea
+    id: real_solver
+    attributes:
+      label: 真实求解信息（仅在已获许可并审批时填写）
+      description: 求解器与版本、公开可披露的工况/设置摘要、审批是否按流程完成及限制；不要填写许可证、密钥、私有路径、客户数据或受限输出。没有真实求解可留空。
+    validations:
+      required: false
+  - type: textarea
+    id: limitations
+    attributes:
+      label: 限制与备注
+      description: 哪些条件未复现、哪些依赖/许可不可公开、是否存在假阳性/假阴性或环境差异
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety_and_limits
+    attributes:
+      label: 公开安全与边界自查（必须勾选）
+      options:
+        - label: "我确认只提交公开安全信息，不上传许可证、密钥、私有路径、私有日志、客户数据、未授权材料或受限求解器输出。"
+          required: true
+        - label: "我理解这是复现报告/问题线索，不是自评验证；不会据此宣称 verified、验证级、正式/签收级 GCI、收敛/网格无关或“已被独立验证”。"
+          required: true
+        - label: "我理解离线/fake 流程只验证编排与数据契约；真实求解需要本机商业许可与逐次审批，且当前外部独立复现尚无人完成。"
+          required: true

@@ -2,6 +2,8 @@
 
 [简体中文](PROMOTION.md) | [English](PROMOTION.en.md) · [README](../README.md)
 
+
+> **当前定位（2027-01-01，v1.7.7）：** 本页是 v1.5.0 的**历史推广素材与样稿**（保留供追溯，版本号、发布链接、CI 与测试数字属于当时）。原文中的“证据与验证平台/验证平台”等口号已过时，本次将样稿中的定位措辞替换为当前的**“证据记录与工作流平台”**；当前定位还明确：不生成通用算例、不内置 LLM/AI 模型、不是求解器替代品，是 Fluent/STAR 的本地执行、逐次审批、证据与只读工作台层。**当前无验证级结果，2D 层流圆柱 Re=100 验证是下一主线（未完成，不预写通过）。** 请勿把本页 v1.5.0 的版本/CI/测试记录当作当前状态；当前状态见 [README](../README.md)、[当前能力与边界](current_capabilities_and_limits.md)、[项目状态](project_status_20270101.md) 与 [CI 说明](../.github/workflows/README.md)。
 > **用途与边界。** 本页是维护者与贡献者可直接使用的发布素材包，不是“项目已验证、可生产使用或可替代工程判断”的声明。下面的事实均可在这个仓库、图源说明与公开 Release 中核对。推广图与动图是派生素材，不是新的求解运行，也不是验证级证据。
 
 ## 1. 发布链接与统一口径
@@ -10,11 +12,11 @@
 - **v1.5.0 Release**：<https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0>
 - **10 分钟离线快速上手**：[简体中文](tutorials/quickstart_offline_workflow.md) · [English](tutorials/quickstart_offline_workflow.en.md)
 - **图源、哈希与限制**：[docs/images/README.md](images/README.md)
-- **一句话**：CFDAutoPipe 是一个确定性的本地 CFD 工作流、证据与验证平台；Python API、CLI、MCP、本地工作台与可选只读工作台 UI 适配器共用同一套显式工作流，核心不内嵌 LLM 或聊天服务，重计算需要用户显式批准。
+- **一句话**：CFDAutoPipe 是一个确定性的本地 CFD 证据记录与工作流平台（Fluent/STAR 的本地执行、逐次审批、证据与只读工作台层）；Python API、CLI、MCP 与只读工作台 UI 适配器共用同一套显式工作流。核心不内嵌 LLM/AI 模型或聊天服务，不生成通用算例、不是求解器替代品；重计算需要用户显式批准。当前主工作台是 DSH 只读工作台，旧 NiceGUI 原型仅作历史/备用。
 
 必须同时说明的身份与边界：
 
-- 本项目**不是 Ansys 或 Siemens 的官方项目**，与两家公司没有隶属或背书关系；“验证平台”指组织和保留验证证据的工具，不代表内置结果已经通过验证。
+- 本项目**不是 Ansys 或 Siemens 的官方项目**，与两家公司没有隶属或背书关系；“证据记录与工作流平台”指组织、记录、保留审批/运行证据/报告/引用的工具，不代表“验证通过”；**当前无验证级结果，2D 层流圆柱 Re=100 验证是下一主线（未完成，不预写通过）**。
 - 真实网格划分或求解仍需要本机已授权的 ANSYS 安装与用户明确批准。离线演示、fake/mock 后端与社区草案卡都不是真实求解结果。
 - fake/mock 后端只能显式启用，`auto` 永远不选 fake；模拟结果统一标记 `simulated`。
 - Re=100 圆柱算例是真实的初步记录：单网格、单时间步、连续性残差从未低于 `1e-5`（记录 `not_converged`），**不是验证级结果**，不能作为设计输入。
@@ -23,7 +25,7 @@
 
 | 素材 | 内容与规格 | 链接 |
 |---|---|---|
-| `docs/images/social_preview.png` | **社交预览图**：1280×640 RGB PNG。深色背景上使用真实 Re=100 力历史图，加标题、副标题“确定性本地 CFD 工作流、证据与验证平台”、三项特点及“非验证级/残差未达 1e-5”限制条。**派生素材，不是新数据或验证证据。** | [PNG](images/social_preview.png) |
+| `docs/images/social_preview.png` | **v1.5.0 社交预览图（历史素材）**：1280×640 RGB PNG。深色背景上使用真实 Re=100 力历史图，加标题、v1.5.0 徽标、历史副标题“确定性本地 CFD 证据记录与工作流平台”（旧口号，已过时；当前定位为“证据记录与工作流平台”）、三项特点及限制条。**图片尚未重生成；作为当前主视觉使用前需重生成/替换并附当前非验证级说明。派生素材，不是新数据或验证证据。** | [PNG](images/social_preview.png) |
 | `docs/images/cylinder_re100_evidence.gif` | 真实 Re=100 运行动图：力历史 → 主双周期窗 → 限制说明卡。1280×840，3 帧，无限循环。 | [GIF](images/cylinder_re100_evidence.gif) |
 | `docs/images/cylinder_re100_force_history.png` | 力历史原图（真实运行记录，未改动）。3214×1864。 | [PNG](images/cylinder_re100_force_history.png) |
 | `docs/images/cylinder_re100_primary_window.png` | 主双周期窗原图。3154×1684。 | [PNG](images/cylinder_re100_primary_window.png) |
@@ -42,21 +44,21 @@
 
 ### 3.1 中文短帖（微博 / 朋友圈 / 群，约 150 字）
 
-> CFDAutoPipe v1.5.0：确定性本地 CFD 工作流、证据与验证平台。STAR-CCM+ 2306 离线部分新增 Java macro 仅预览生成器与离线日志解析器；公开只读工作台支持通用 Alt（左/右/AltGraph）锁定，更新器加强稳定版本回退与重试校验。仍不启动真实求解器；Re=100 仍非验证级。
+> CFDAutoPipe v1.5.0：确定性本地 CFD 证据记录与工作流平台。STAR-CCM+ 2306 离线部分新增 Java macro 仅预览生成器与离线日志解析器；公开只读工作台支持通用 Alt（左/右/AltGraph）锁定，更新器加强稳定版本回退与重试校验。仍不启动真实求解器；Re=100 仍非验证级。
 
-发布时附：<https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0> 与仓库链接；配图优先用 `docs/images/social_preview.png` 或 `docs/images/cylinder_re100_evidence.gif`。
+发布时附：<https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0> 与仓库链接；配图优先用 `docs/images/cylinder_re100_evidence.gif`（或在重生成后使用社交卡；旧 `docs/images/social_preview.png` 含已过时口号，需同时附当前定位/限制说明）。
 
 ### 3.2 英文 short post（X / LinkedIn / Reddit，约 80 words）
 
-> CFDAutoPipe v1.5.0 is out: a deterministic local CFD workflow, evidence and verification toolkit. STAR-CCM+ 2306 adds P2 offline pieces: a Java-macro preview generator and an offline log parser. The public read-only workbench locks help with Alt (left/right/AltGraph), and the safe updater handles stable-tag fallback and verification retries. No real solver is started; the Re = 100 cylinder record remains preliminary, not validation-grade. Not affiliated with Ansys or Siemens.
+> CFDAutoPipe v1.5.0 is out: a deterministic local CFD evidence-recording and workflow toolkit. STAR-CCM+ 2306 adds P2 offline pieces: a Java-macro preview generator and an offline log parser. The public read-only workbench locks help with Alt (left/right/AltGraph), and the safe updater handles stable-tag fallback and verification retries. No real solver is started; the Re = 100 cylinder record remains preliminary, not validation-grade. Not affiliated with Ansys or Siemens.
 
-Link: <https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0> · attach `docs/images/social_preview.png` or `docs/images/cylinder_re100_evidence.gif` with its limits caption.
+Link: <https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0> · prefer `docs/images/cylinder_re100_evidence.gif` (or a regenerated social card; the existing `docs/images/social_preview.png` has an outdated slogan) with its limits caption.
 
 ## 4. 中文长帖（知乎 / 公众号 / CSDN）
 
 ### 标题：给 CFD 自动化补上审批、证据与边界——CFDAutoPipe v1.5.0
 
-CFD 自动化的难点，不只是把脚本串起来，而是事后能答清楚：批准了什么、实际跑了什么、结果允许支撑什么结论。CFDAutoPipe v1.5.0 已发布，它是一个确定性的本地 CFD 工作流、证据与验证平台，重点就是把这三点做成可检查、可复现的流程。需要先说明：它不是 Ansys 或 Siemens 的官方项目，也不宣称“替代 Fluent”或“全自动 CFD”。
+CFD 自动化的难点，不只是把脚本串起来，而是事后能答清楚：批准了什么、实际跑了什么、结果允许支撑什么结论。CFDAutoPipe v1.5.0 已发布，它是一个确定性的本地 CFD 证据记录与工作流平台，重点就是把这三点做成可检查、可复现的流程。需要先说明：它不是 Ansys 或 Siemens 的官方项目，也不宣称“替代 Fluent”或“全自动 CFD”。
 
 它的做法很朴素：先校验 YAML 并预览方案，需要重计算时由用户显式批准并留下审批记录，之后才可能启动求解器；运行后保留残差、力历史等记录，再导出结构化结果、报告与饱和统计。入口包括 Python API、CLI、MCP（默认只读，重计算工具需显式批准）、本地工作台与可选的只读工作台 UI 适配器；核心不内嵌 LLM 或聊天服务。真实网格划分或求解仍需要本机已授权的 ANSYS 安装与用户批准。
 
@@ -85,11 +87,11 @@ v1.4.0 引入的显式 fake/mock 后端、只读批量进度、报告可选饱�
 
 **Show HN:** `Show HN: CFDAutoPipe – a deterministic local CFD workflow toolkit (v1.5.0)`
 
-**Reddit alternative:** `CFDAutoPipe v1.5.0 – open-source deterministic local CFD workflow, evidence and verification toolkit`
+**Reddit alternative:** `CFDAutoPipe v1.5.0 – open-source deterministic local CFD evidence-recording and workflow toolkit`
 
 ### Body
 
-Hi HN / r/CFD — I maintain CFDAutoPipe, an open-source (GPL-3.0-or-later) deterministic local CFD workflow, evidence and verification platform. Version 1.5.0 is out: <https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0>. It is not an official Ansys or Siemens project, not a Fluent replacement, and not a fully automatic CFD system.
+Hi HN / r/CFD — I maintain CFDAutoPipe, an open-source (GPL-3.0-or-later) deterministic local CFD evidence-recording and workflow platform. Version 1.5.0 is out: <https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0>. It is not an official Ansys or Siemens project, not a Fluent replacement, and not a fully automatic CFD system.
 
 What it does: validate YAML → preview a plan → write an explicit approval record → run only after approval → record what actually ran → export structured results and reports. Entry points are a Python API, CLI, MCP server (read-only by default; heavy tools require explicit approval), local WebUI and an optional read-only workbench UI adapter. The core embeds no LLM or chat service. Real meshing or solving still requires a licensed local ANSYS installation and the user's explicit approval.
 
@@ -118,7 +120,7 @@ Feedback and contributions are welcome; the project is under active development.
 
 | 有仓库依据的说法 | 避免 |
 |---|---|
-| “确定性的本地 CFD 工作流、证据与验证平台；不是官方 Ansys/Siemens 项目” | “Ansys/Siemens 官方项目”“Fluent 替代品”“全自动 CFD”“AI 替代 CFD 工程师” |
+| “确定性的本地 CFD 证据记录与工作流平台（Fluent/STAR 本地执行、审批、证据与只读工作台层）；不是官方 Ansys/Siemens 项目” | “验证平台/已验证平台”“Ansys/Siemens 官方项目”“Fluent 替代品”“通用算例生成器”“内置 AI/LLM 模型”“全自动 CFD”“AI 替代 CFD 工程师” |
 | “真实运行记录；单网格、单时间步、初步证据、非验证级” | “已验证”“已收敛”“网格无关”“与实验一致”“可作为设计输入或验收依据” |
 | “连续性残差从未低于 1e-5，记录为 `not_converged`” | 只引用力系数或升力平台而不带残差与单网格限制 |
 | “显式启用的 fake/mock 后端；auto 永不选 fake，结果标记 simulated” | “免 ANSYS 也能得到真实求解结果”“fake 精度已校准”“auto 会自动改用 mock” |
@@ -139,8 +141,8 @@ Feedback and contributions are welcome; the project is under active development.
 
 - [ ] **Release 已真正公开。** 核对 <https://github.com/PolarisRen/cfd-ai-infra/releases/tag/v1.5.0> 可访问，不是 draft 或 prerelease；标题、tag 与正文一致。若地址或 tag 变更，先改文案和本页链接再发。
 - [ ] **README 与双语入口。** 确认 `README.md` 仍是中文默认、`README.en.md` 为英文对应，首屏语言切换、Demo 限制说明、`PROMOTION.md` / `PROMOTION.en.md` 链接均有效；英文对应文件继续使用 `.en.md` 命名。`docs/tutorials/README.md` 与中英教程的版本号、命令和本地链接与 v1.5.0 一致。
-- [ ] **社交预览与配图。** 在 GitHub 仓库 Settings → Social preview 上传 `docs/images/social_preview.png`（1280×640）；转发时优先附社交图或 `cylinder_re100_evidence.gif`，并保留“真实运行记录、单网格、单时间步、残差未达 1e-5、非验证级”的说明。不要把派生的社交图当作新的独立证据。
-- [ ] **CI 与验证范围。** 确认 `main` 上 `ci` 与 `validate-problem-library` 工作流为成功状态；`ci` 只安装核心与 `dev`/`report` extras，覆盖静态检查、离线 smoke（含 STAR-CCM+ P1/P2 离线测试）与问题库校验，不安装 ANSYS。`real-solver-contract.yml` 是可选的自托管真实求解器任务，没有相应 runner 或许可时不得宣称它已运行。Release 说明中的离线回归结果（2026-12-23：收集 166 项、165 通过、1 项未选择的 `real-solver` 层跳过、0 失败、0 超时，68.2 s；公开 UI 69 checks）与真实 Fluent 点探针检查是两件不同的事，不能混写为“全量真实求解已验证”。
+- [ ] **社交预览与配图。** 在 GitHub 仓库 Settings → Social preview 上传/更新预览图；现有 `docs/images/social_preview.png` 是 v1.5.0 旧素材、含已过时口号，使用前应重生成/替换，或优先用 `docs/images/cylinder_re100_evidence.gif`；保留“真实运行记录、单网格、单时间步、残差未达 1e-5、非验证级”的说明。不要把派生的社交图当作新的独立证据。
+- [ ] **CI 与验证范围。** v1.5.0 当时的 CI/测试数字是历史记录，见 [版本归档](releases/README.md)；当前 `ci` 工作流在静态检查、离线 smoke 与问题库校验之外，还运行完整离线回归（unit + fake-integration，不安装 ANSYS、不跑真实 solver），实际 GitHub Actions 结果需 push 后在 Actions 页面确认（见 [.github/workflows/README.md](../.github/workflows/README.md)）。当前本地公开测试记录见 [项目状态](project_status_20270101.md) 与 [README](../README.md)；`real-solver-contract.yml` 仍是可选自托管真实求解器任务，无相应 runner/许可时不得宣称已运行。历史离线记录、真实 Fluent 点探针检查与真实求解复验不能混写为“全量真实求解已验证”。
 - [ ] **安装路径可用。** `install.ps1 -DryRun`（Windows PowerShell）与 `bash install.sh -n` 只打印计划命令，不改文件；默认一键安装创建或复用 `.venv`，以可编辑模式安装默认 extras `mcp,report,viz`，随后运行版本检查与离线知识库校验。脚本不启动 Fluent/ANSYS、不配置许可证、不批准运行；`-WithAnsys` / `--with-ansys` 也只增加 Python 客户端包，本机仍需已授权的 ANSYS 安装。
 - [ ] **许可证与署名。** 代码/脚本为 GPL-3.0-or-later；文档、图源、模板、问题/配方卡等为 CC-BY-4.0（第三方材料另有说明的除外）。转载图与 GIF 时署名 *CFDAutoPipe contributors（维护者：PolarisRen）*，注明是否修改并保留限制；不要使用 Ansys 或 Siemens 的标识暗示官方关系。
 - [ ] **依赖安全警报如实记录。** 2026-12-23 核对仓库依赖安全警报：`requirements-lock.txt` 最小 pin 更新后，原 55 条中 50 条为 `fixed`、0 条 `open`；其余 5 条因上游尚无已发布修复版而逐条 `dismiss` 为 `tolerable_risk`（orjson 4 条：1 critical、2 high、1 medium；Pillow 1 条：medium），备注为本地回环/可信输入、负责人 PolarisRen、复查日期 2027-01-15。**dismiss 不等于修复**：不要写“零漏洞”或“全部已修复”，也不要整包忽略；复查日前跟踪 `orjson > 3.13.0`、`Pillow > 13.0.0` 的修复发布并回归。
@@ -150,6 +152,6 @@ Feedback and contributions are welcome; the project is under active development.
 ## 8. 建议发布顺序（发布当天）
 
 1. 确认 Release、`main` CI 与文档链接已就绪；如 README 还需要加社交图预览或 Release 链接，先用小 PR 合并并重跑链接检查。
-2. 在 GitHub 仓库 Settings → Social preview 上传 `docs/images/social_preview.png`，打开 Release 页面核对横幅与链接。
+2. 在 GitHub 仓库 Settings → Social preview 上传/更新预览图（现有旧图口号已过时，需重生成/替换，或优先使用 GIF），打开 Release 页面核对横幅与链接。
 3. 先发仓库动态/Release 与短帖（中文朋友圈/群、英文 X/LinkedIn/Reddit），附限制说明；随后在知乎/公众号/CSDN 发中文长帖，在 Show HN/Reddit 发英文长帖，按平台调整标题长度与图片上传方式。
 4. 评论或 Issue 中引用结果时，先复述限制再给数字；一周内记录实际提问与反馈，必要时更新本页文案，但不要删除原有边界说明。

@@ -8,6 +8,8 @@
 - [2027-01-01 项目状态](../project_status_20270101.md)：当前版本 v1.7.7、公开测试记录、知识库与历史快照边界。
 - [研究资产与证据引用说明](../research_assets_and_evidence_citations.md)：`GET /api/research`（方案 B）、工作台研究/验证资产卡、报告 verified-EV 引用及安全规则。
 - [版本与归档索引](../releases/README.md)：完整历史 README、版本/发布记录与归档入口。
+- [与厂商 MCP、MetaOpenFOAM/Foam-Agent 的定位区别](../differentiation_vs_vendor_mcp.md)：不卖通用自动生成算例/AI 改设置，定位为跨 Fluent+STAR 的工程证据与治理层。
+- [外部复现指南](../external_replication_guide.md)：离线可复现流程、环境要求、如何提交复现报告；真实求解需许可，离线/fake 可无许可运行。
 
 ## 研究线状态（Current research notes；均为非验证级）
 
@@ -25,6 +27,6 @@
 
 ## English summary
 
-Current entry points are the [current capabilities and limits](../current_capabilities_and_limits.md), the [2027-01-01 project status](../project_status_20270101.md), the [research assets and evidence citations](../research_assets_and_evidence_citations.md) page and the [release/archive index](../releases/README.md). Historical status snapshots and the full archived README are retained as written; old counts and version numbers are historical, not current. Research notes are non-validation-grade.
+Current entry points are the [current capabilities and limits](../current_capabilities_and_limits.md), the [2027-01-01 project status](../project_status_20270101.md), the [research assets and evidence citations](../research_assets_and_evidence_citations.md) page, the [differentiation note](../differentiation_vs_vendor_mcp.md), the [external replication guide](../external_replication_guide.md) and the [release/archive index](../releases/README.md). Historical status snapshots and the full archived README are retained as written; old counts, slogans and version numbers are historical, not current. Research notes are non-validation-grade.
 
 [Back to README](../../README.en.md) · [返回中文 README](../../README.md)

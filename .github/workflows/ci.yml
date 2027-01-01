@@ -1,8 +1,8 @@
-# CFDAutoPipe offline smoke CI (core + explicit fake backend only; NO ANSYS/licence needed).
+# CFDAutoPipe offline CI (core + explicit fake backend only; NO ANSYS/licence needed).
 # Action pins are commit SHAs (verify/update deliberately when upgrading actions).
-# This workflow intentionally runs a small, cross-platform offline smoke set.
-# The full local regression suite is run by maintainers before releases; real
-# solver contract tests are in real-solver-contract.yml and require a licensed runner.
+# Runs static/library checks, an offline smoke set and the full offline regression
+# (unit + fake-integration) on Windows/Ubuntu; no real solver is started. Real-solver
+# contract tests are in real-solver-contract.yml and require a licensed runner.
 name: ci
 
 on:
@@ -63,3 +63,5 @@ jobs:
           python tests/test_cli.py
           python tests/test_starccm_2306_adapter.py
           python tests/test_starccm_p2_offline.py
+      - name: Full offline regression (unit + fake-integration)
+        run: python -u scripts/run_all_tests.py --layers unit,fake-integration --jobs 4
