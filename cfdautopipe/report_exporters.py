@@ -6,6 +6,13 @@ legacy ``report.py``.  It is pure standard library and consumes only a
 equivalent legacy 1.0 context).  Rendering is deterministic for a given
 context (the export timestamp is only recorded in the manifest).
 
+With the default ``include_evidence=True`` both built-in exporters append a
+verified knowledge-base evidence reference appendix.  If the context already
+carries ``evidence_matches``/``evidence_citations`` they are rendered as-is;
+otherwise :mod:`cfdautopipe.report_evidence` assembles them read-only from the
+KB catalog/evidence files.  Missing/unavailable KB data produces an explicit
+no-match statement, never a fabricated citation.
+
 The explicit export function writes only to a caller-supplied output path (and
 optional manifest path), returns a ``report_manifest`` dictionary even on
 failure, and never changes solver/run state or the context object.
@@ -1280,7 +1287,54 @@ def _simulated_cases(ctx: Mapping[str, Any]) -> List[Mapping[str, Any]]:
                  or str(c.get("backend") or "") == "fake")]
 
 
-def _render_markdown_en(ctx: Mapping[str, Any], language: str) -> str:
+def _evidence_appendix_lines(
+    ctx: Mapping[str, Any],
+    *,
+    language: str,
+    include_evidence: bool,
+    kb_dir: Any = None,
+    loader: Any = None,
+    max_citations: Any = None,
+) -> List[str]:
+    """Render verified-KB citations (fail-closed, never mutates ``ctx``)."""
+    if not include_evidence:
+        return []
+    try:
+        from cfdautopipe import report_evidence as _rev
+        block = _rev.ensure_report_evidence(
+            ctx, include_evidence=True, kb_dir=kb_dir, loader=loader,
+            max_citations=(_rev.DEFAULT_MAX_CITATIONS
+                           if max_citations is None else max_citations))
+        if block is None:
+            return []
+        return _rev.render_evidence_appendix(block, language=language)
+    except Exception:
+        try:
+            from cfdautopipe import report_evidence as _rev
+            block = _rev.unavailable_block(
+                "evidence_assembler_unavailable",
+                max_citations=(_rev.DEFAULT_MAX_CITATIONS
+                               if max_citations is None else max_citations),
+                warning="report evidence assembler unavailable; no verified evidence cited",
+            )
+            return _rev.render_evidence_appendix(block, language=language)
+        except Exception:
+            if str(language or "").lower().startswith("en"):
+                return [
+                    "## Knowledge-base evidence references", "",
+                    "No verified knowledge-base evidence matched (no citation was fabricated).",
+                    "",
+                ]
+            return [
+                "## 知识库证据引用", "",
+                "未匹配到已核验知识库证据（不自动补造引用）。", "",
+            ]
+
+
+def _render_markdown_en(ctx: Mapping[str, Any], language: str, *,
+                        include_evidence: bool = True,
+                        kb_dir: Any = None, loader: Any = None,
+                        max_citations: Any = None) -> str:
     meta = ctx.get("meta") if isinstance(ctx.get("meta"), Mapping) else {}
     lines: List[str] = []
     title_id = ctx.get("case_id") or "report-context"
@@ -1329,6 +1383,9 @@ def _render_markdown_en(ctx: Mapping[str, Any], language: str) -> str:
             lines.append("")
             lines.append(_en_message(v) if v is not None else "NOT_RUN")
             lines.append("")
+    lines.extend(_evidence_appendix_lines(
+        ctx, language="en", include_evidence=include_evidence,
+        kb_dir=kb_dir, loader=loader, max_citations=max_citations))
     lines.append("---")
     lines.append("_No external links, new dependencies, or LLM used; this file was rendered by the "
                  "built-in Markdown exporter from a read-only ReportContext._")
@@ -1336,12 +1393,18 @@ def _render_markdown_en(ctx: Mapping[str, Any], language: str) -> str:
     return "\n".join(lines)
 
 
-def render_markdown(context: Mapping[str, Any], language: Optional[str] = None) -> str:
+def render_markdown(context: Mapping[str, Any], language: Optional[str] = None, *,
+                    include_evidence: bool = True,
+                    kb_dir: Any = None, loader: Any = None,
+                    max_citations: Any = None) -> str:
     """Render a deterministic human-readable Markdown study summary.
 
-    Pure function over context content; no files/network/solver access and no
-    mutation of ``context``.  Raises ``ValueError`` for a structurally invalid
-    context (export_report catches and records it in the manifest).
+    Pure function over context content; no network/solver access and no
+    mutation of ``context``.  With ``include_evidence=True`` (default) it may
+    read the local read-only verified knowledge base to assemble the evidence
+    appendix (unless the context already records ``evidence_matches``).
+    Raises ``ValueError`` for a structurally invalid context (export_report
+    catches and records it in the manifest).
     """
     ctx, problems = _infer_context(context)
     if ctx is None:
@@ -1349,7 +1412,9 @@ def render_markdown(context: Mapping[str, Any], language: Optional[str] = None) 
     meta = ctx.get("meta") if isinstance(ctx.get("meta"), Mapping) else {}
     selected = pick_language(explicit=language, metadata=meta.get("lang"), default="zh")
     if selected == "en":
-        return _render_markdown_en(ctx, selected)
+        return _render_markdown_en(
+            ctx, selected, include_evidence=include_evidence, kb_dir=kb_dir,
+            loader=loader, max_citations=max_citations)
     lines: List[str] = []
     title_id = ctx.get("case_id") or "report-context"
     lines.append(f"# CFD 研究报告摘要：{title_id}")
@@ -1397,6 +1462,9 @@ def render_markdown(context: Mapping[str, Any], language: Optional[str] = None) 
             lines.append("")
             lines.append(str(v) if v is not None else "NOT_RUN")
             lines.append("")
+    lines.extend(_evidence_appendix_lines(
+        ctx, language="zh", include_evidence=include_evidence,
+        kb_dir=kb_dir, loader=loader, max_citations=max_citations))
     lines.append("---")
     lines.append("_无外链、无新依赖、无 LLM；本文件由内置 Markdown exporter 从只读 ReportContext 渲染。_")
     lines.append("")
@@ -1411,8 +1479,12 @@ class MarkdownExporter:
     output_format = EXPORTER_FORMAT
     media_type = EXPORTER_MEDIA_TYPE
 
-    def render(self, context: Mapping[str, Any], *, language: Optional[str] = None) -> str:
-        return render_markdown(context, language=language)
+    def render(self, context: Mapping[str, Any], *, language: Optional[str] = None,
+               include_evidence: bool = True, kb_dir: Any = None,
+               loader: Any = None, max_citations: Any = None) -> str:
+        return render_markdown(
+            context, language=language, include_evidence=include_evidence,
+            kb_dir=kb_dir, loader=loader, max_citations=max_citations)
 
     def describe(self) -> Dict[str, Any]:
         return {
@@ -1789,7 +1861,10 @@ def _normalize_docx_zip(data: bytes) -> bytes:
 
 def _render_docx_bundle(context: Mapping[str, Any], *, language: Optional[str] = None,
                         embed_figures: bool = False,
-                        figure_base_dir: Optional[str | os.PathLike[str]] = None
+                        figure_base_dir: Optional[str | os.PathLike[str]] = None,
+                        include_evidence: bool = True,
+                        kb_dir: Any = None, loader: Any = None,
+                        max_citations: Any = None,
                         ) -> Tuple[bytes, Dict[str, Any]]:
     """Render deterministic DOCX bytes plus a figure-embedding audit record."""
     ctx, problems = _infer_context(context)
@@ -1797,7 +1872,9 @@ def _render_docx_bundle(context: Mapping[str, Any], *, language: Optional[str] =
         raise ValueError("; ".join(problems))
     meta = ctx.get("meta") if isinstance(ctx.get("meta"), Mapping) else {}
     selected = pick_language(explicit=language, metadata=meta.get("lang"), default="zh")
-    markdown = render_markdown(ctx, language=selected)
+    markdown = render_markdown(
+        ctx, language=selected, include_evidence=include_evidence,
+        kb_dir=kb_dir, loader=loader, max_citations=max_citations)
     if selected == "en":
         markdown = markdown.replace(
             "this file was rendered by the built-in Markdown exporter from a read-only ReportContext.",
@@ -1975,11 +2052,17 @@ def _render_docx_bundle(context: Mapping[str, Any], *, language: Optional[str] =
 
 def render_docx_bytes(context: Mapping[str, Any], *, language: Optional[str] = None,
                       embed_figures: bool = False,
-                      figure_base_dir: Optional[str | os.PathLike[str]] = None) -> bytes:
+                      figure_base_dir: Optional[str | os.PathLike[str]] = None,
+                      include_evidence: bool = True,
+                      kb_dir: Any = None, loader: Any = None,
+                      max_citations: Any = None) -> bytes:
     """Render a read-only ReportContext to deterministic DOCX bytes.
 
-    By default no files are read and no figures are embedded (pure rendering
-    of the context, byte-stable for a given context).  With
+    By default no figure files are read and no figures are embedded; the
+    verified-KB evidence appendix may be assembled read-only unless the
+    context already carries ``evidence_matches`` or
+    ``include_evidence=False``.  Output is byte-stable for a given context and
+    KB state.  With
     ``embed_figures=True`` figures declared in the context are validated
     (regular local raster file, size limit, declared SHA-256 match when
     present) and embedded with a numbered caption directly after each image.
@@ -1988,7 +2071,8 @@ def render_docx_bytes(context: Mapping[str, Any], *, language: Optional[str] = N
     """
     data, _info = _render_docx_bundle(
         context, language=language, embed_figures=embed_figures,
-        figure_base_dir=figure_base_dir)
+        figure_base_dir=figure_base_dir, include_evidence=include_evidence,
+        kb_dir=kb_dir, loader=loader, max_citations=max_citations)
     return data
 
 
@@ -2003,20 +2087,28 @@ class DocxExporter:
 
     def render_bytes(self, context: Mapping[str, Any], *, language: Optional[str] = None,
                      embed_figures: bool = False,
-                     figure_base_dir: Optional[str | os.PathLike[str]] = None) -> bytes:
+                     figure_base_dir: Optional[str | os.PathLike[str]] = None,
+                     include_evidence: bool = True,
+                     kb_dir: Any = None, loader: Any = None,
+                     max_citations: Any = None) -> bytes:
         return render_docx_bytes(
             context, language=language, embed_figures=embed_figures,
-            figure_base_dir=figure_base_dir)
+            figure_base_dir=figure_base_dir, include_evidence=include_evidence,
+            kb_dir=kb_dir, loader=loader, max_citations=max_citations)
 
     def render_bytes_with_info(self, context: Mapping[str, Any], *,
                                language: Optional[str] = None,
                                embed_figures: bool = False,
-                               figure_base_dir: Optional[str | os.PathLike[str]] = None
+                               figure_base_dir: Optional[str | os.PathLike[str]] = None,
+                               include_evidence: bool = True,
+                               kb_dir: Any = None, loader: Any = None,
+                               max_citations: Any = None,
                                ) -> Tuple[bytes, Dict[str, Any]]:
         """Variant used by :func:`export_report` to record figure audit info."""
         return _render_docx_bundle(
             context, language=language, embed_figures=embed_figures,
-            figure_base_dir=figure_base_dir)
+            figure_base_dir=figure_base_dir, include_evidence=include_evidence,
+            kb_dir=kb_dir, loader=loader, max_citations=max_citations)
 
     def describe(self) -> Dict[str, Any]:
         return {
@@ -2097,6 +2189,8 @@ def export_report(
     language: Optional[str] = None,
     embed_figures: bool = False,
     figure_base_dir: Optional[str | os.PathLike[str]] = None,
+    include_evidence: bool = True,
+    kb_dir: Any = None,
 ) -> Dict[str, Any]:
     """Explicitly render and write a report; always returns a manifest dict.
 
@@ -2106,6 +2200,10 @@ def export_report(
     instead of raising / mutating solver state.  On success the manifest's
     ``output`` records exact bytes and sha256; when ``manifest_path`` is given
     the same manifest is also written there (explicitly requested).
+
+    ``include_evidence`` (default True) attaches verified-KB citations to the
+    render copy only and records a path-free ``evidence`` summary in the
+    manifest; it never changes context verdict/status or numeric fields.
     """
     export_time = generated_at or _now_iso()
     manifest: Dict[str, Any] = {
@@ -2138,6 +2236,13 @@ def export_report(
         "errors": [],
         "warnings": [],
         "figure_embedding": {"requested": bool(embed_figures), "embedded": [], "skipped": []},
+        "evidence": {
+            "enabled": bool(include_evidence),
+            "status": "not_evaluated",
+            "count": 0,
+            "evidence_ids": [],
+            "warnings": [],
+        },
         "manifest_path": str(manifest_path) if manifest_path is not None else None,
         "manifest_written": False,
         "context_modified": False,
@@ -2258,6 +2363,61 @@ def export_report(
     render_meta: Dict[str, Any] = dict(ctx.get("meta") or {}) if isinstance(ctx.get("meta"), Mapping) else {}
     render_meta["lang"] = selected_language
     render_ctx["meta"] = render_meta
+    # Assemble/attach verified-KB citations to the render copy only.  The
+    # caller's context and its declared/computed context_hash are untouched.
+    # Evidence warnings stay in manifest["evidence"], never in the quality
+    # status/verdict or the top-level warning list.
+    try:
+        from cfdautopipe import report_evidence as _rev
+        if include_evidence:
+            block = _rev.ensure_report_evidence(
+                ctx, include_evidence=True, kb_dir=kb_dir)
+            if block is None:
+                block = _rev.disabled_block()
+        else:
+            block = _rev.disabled_block()
+        render_ctx["evidence_matches"] = block
+        render_ctx["evidence_citations"] = [
+            dict(card) for card in (block.get("matches") or [])
+        ]
+        manifest["evidence"] = _rev.evidence_summary(block)
+    except Exception:
+        # A missing/broken evidence adapter must not fail report export and
+        # must never fabricate a citation.  Record an explicit unavailable
+        # marker instead (no exception text: it may contain local paths).
+        try:
+            from cfdautopipe import report_evidence as _rev
+            block = _rev.unavailable_block(
+                "evidence_assembler_unavailable",
+                warning="report evidence assembler unavailable; no verified evidence cited",
+            )
+            render_ctx["evidence_matches"] = block
+            render_ctx["evidence_citations"] = []
+            manifest["evidence"] = _rev.evidence_summary(block)
+        except Exception:
+            render_ctx["evidence_matches"] = {
+                "schema_version": "cfdautopipe.report.evidence_citations.v1",
+                "enabled": True,
+                "status": "unavailable",
+                "count": 0,
+                "max_citations": 10,
+                "matches": [],
+                "evidence_ids": [],
+                "no_match_reason": "evidence_assembler_unavailable",
+                "warnings": [
+                    "report evidence assembler unavailable; no verified evidence cited"
+                ],
+                "evidence_scope": "literature_or_source_evidence_not_local_validation",
+            }
+            render_ctx["evidence_citations"] = []
+            manifest["evidence"] = {
+                "enabled": True,
+                "status": "unavailable",
+                "count": 0,
+                "evidence_ids": [],
+                "warnings": list(render_ctx["evidence_matches"]["warnings"]),
+                "no_match_reason": "evidence_assembler_unavailable",
+            }
     # Text exporters return str; binary exporters (DOCX) return bytes via
     # render_bytes(context). Both go through the same atomic write/manifest.
     try:

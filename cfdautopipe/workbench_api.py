@@ -205,6 +205,50 @@ def examples() -> Dict[str, Any]:
     return {"ok": True, "root": str(ROOT), "examples": rows}
 
 
+def research_archive(*, data_root: Path | None = None,
+                     catalog_path: Path | str | None = None) -> Dict[str, Any]:
+    """Read-only research/validation asset catalog.
+
+    The catalog is built in shared code (public-safe study records) plus an
+    optional fixed-path private overlay.  No request parameter reaches this
+    function, no directory is scanned and no file contents are returned.  The
+    only lookups against ``data_root`` are read-only job-existence checks for
+    ids already present in the catalog; they drive ``linked_jobs[].available``.
+    """
+    from cfdautopipe.research_catalog import (
+        empty_research_payload,
+        decorate_job_availability,
+        list_research,
+    )
+
+    try:
+        payload = list_research(catalog_path=catalog_path)
+    except Exception:  # noqa: BLE001 - never leak host paths/tracebacks
+        return empty_research_payload()
+    ids: List[str] = []
+    for entry in payload.get("entries") or []:
+        if isinstance(entry, dict):
+            ids.extend(str(x) for x in entry.get("linked_job_ids") or [])
+    available: set[str] = set()
+    if ids:
+        try:
+            from cfdautopipe.job_progress import JobStore, validate_job_id
+
+            store = JobStore(data_root=data_root or _central_data_root())
+            for job_id in sorted(set(ids)):
+                if not validate_job_id(job_id):
+                    continue
+                try:
+                    result = store.get_job(job_id)
+                except Exception:  # noqa: BLE001 - one bad store entry is not fatal
+                    result = None
+                if isinstance(result, dict) and result.get("ok") is True:
+                    available.add(job_id)
+        except Exception:  # noqa: BLE001 - link availability degrades to false
+            available = set()
+    return decorate_job_availability(payload, available)
+
+
 def _ansr_runs_root() -> Path:
     env = os.environ.get("CFDAUTOPIPE_ANS_RUNS_DIR")
     if env:
@@ -3456,6 +3500,16 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     n = 12
                 self._send(_artifacts_overview(n))
+            elif path == "/api/research":
+                # Read-only research/validation asset catalog (fixed built-in
+                # records + optional fixed-path private overlay; no request path).
+                try:
+                    result = research_archive()
+                except Exception:  # noqa: BLE001 - structured, path-free failure
+                    from cfdautopipe.research_catalog import empty_research_payload
+
+                    result = empty_research_payload()
+                self._send(result, 200 if result.get("ok") is True else 503)
             elif re.match(r"^/api/jobs/[^/]+/field_slices/[^/]+$", path):
                 try:
                     parts = path.split("/")

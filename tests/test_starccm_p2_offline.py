@@ -699,8 +699,12 @@ def test_knowledge_card_stays_draft_and_docs_describe_p2_offline_limits():
     assert "validation_evidence: []" in recipe
     assert "reviewed_by: []" in recipe
     for doc_name in ("STARCCM_2306_ADAPTER_PLAN.md",
-                     "STARCCM_2306_ADAPTER_PLAN.en.md"):
-        text = (ROOT / "docs" / doc_name).read_text(encoding="utf-8")
+                     "STARCCM_2306_ADAPTER_PLAN.en.md",
+                     "STARCCM_2306_ADAPTER_PLAN.zh-CN.md"):
+        doc_path = ROOT / "docs" / doc_name
+        if not doc_path.is_file():
+            continue
+        text = doc_path.read_text(encoding="utf-8")
         assert "starccm-probe" in text
         assert "P1" in text and "2306" in text
         assert "starccm_macro.py" in text

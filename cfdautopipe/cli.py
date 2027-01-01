@@ -517,6 +517,10 @@ def cmd_report_export(args: argparse.Namespace) -> int:
         export_kwargs["embed_figures"] = True
     if getattr(args, "figure_base_dir", None):
         export_kwargs["figure_base_dir"] = getattr(args, "figure_base_dir")
+    if bool(getattr(args, "no_evidence", False)):
+        export_kwargs["include_evidence"] = False
+    if getattr(args, "kb_dir", None):
+        export_kwargs["kb_dir"] = getattr(args, "kb_dir")
     requested_language = getattr(args, "language", None)
     if requested_language is None:
         requested_language = getattr(args, "lang", None)
@@ -981,6 +985,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_report_export.add_argument(
         "--figure-base-dir", default=None,
         help="base directory used to resolve relative figure paths when embedding")
+    p_report_export.add_argument(
+        "--no-evidence", action="store_true",
+        help="do not auto-assemble verified knowledge-base evidence citations")
+    p_report_export.add_argument(
+        "--kb-dir", default=None,
+        help="optional read-only knowledge base directory (catalog.yaml + evidence/)")
     p_report_export.set_defaults(func=cmd_report_export)
 
     p_orphans = sub.add_parser(

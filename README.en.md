@@ -27,7 +27,8 @@ The run completed to `t = 90 s`, but its continuity residual never fell below th
 | **Update or plan STAR-CCM+** | [Safe updating guide](docs/UPDATING.en.md) ([简体中文](docs/UPDATING.md)) and the [STAR-CCM+ 2306 offline adapter plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) ([简体中文](docs/STARCCM_2306_ADAPTER_PLAN.md)). |
 | **Try the built-in STAR-CCM+ sphere case** | [Sphere config example](examples/starccm_sphere_3d.yaml) (`solver: starccm`, fixed 6,964-cell coarse mesh, engineering-path smoke only, not validation-grade; requires explicit user approval and a local licence). |
 | **Read V&V methodology and read-only inspection** | [CFD V&V methodology references](docs/CFD_VV_METHODOLOGY.md) and the [read-only case inspection MVP](docs/只读案例信息读回_MVP.md) (Chinese). |
-| **Read 2027-01-01 project and research status (not validation-grade)** | [Public project status](docs/project_status_20270101.md) (current public version v1.7.5, historical baseline `main=a3957f3`, historical release tags `v1.7.4=4398591` and `v1.7.3=68ab52a`), public test record and 8/10/44 knowledge-base boundaries), [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md), [2D VOF pilot status](docs/vof_pilot_status.md) and [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the 2027-01-01 VOF 500-step pilot fixed the top-backflow phase but CDx is still rising and the free surface passes the probe; STAR URANS at 40 s shows no periodic shedding but is still an asymmetric near-steady solution and not statistically stationary. v1.7.5 is a VOF terminal-field display patch (it adds no multiphase solve implementation or validation-grade claim) and keeps public knowledge-base counts at 8/10/44. |
+| **Read 2027-01-01 project and research status (not validation-grade)** | [Public project status](docs/project_status_20270101.md) (public v1.7.6 release; previous public baseline `39eecc5`, tag `v1.7.5` annotated object `8864500` pointing to commit `39eecc5`, v1.7.6 tag not yet created; historical tags `v1.7.4=4398591` and `v1.7.3=68ab52a`; 2027-01-01 17:45:00 public test record and 8/10/44 knowledge-base boundaries), [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md), [2D VOF pilot status](docs/vof_pilot_status.md) and [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the 2027-01-01 VOF 500-step pilot fixed the top-backflow phase but CDx is still rising and the free surface passes the probe; STAR URANS at 40 s shows no periodic shedding but is still an asymmetric near-steady solution and not statistically stationary. v1.7.5 is a VOF terminal-field display patch (it adds no multiphase solve implementation or validation-grade claim); v1.7.6 adds a read-only research-asset catalog and report EV citations without changing the validation boundary, and keeps public knowledge-base counts at 8/10/44. |
+| **v1.7.6: research assets and evidence citations** | [Research assets and evidence citations](docs/research_assets_and_evidence_citations.md) (public-safe): read-only `GET /api/research` catalog and UI research/historical distinctions, report EV citations with source-verified/hash-checked rules and explicit no-match behaviour, single-source 110-module parity, and non-validation boundaries. |
 
 > **Sharing the demo?** The figures and GIFs are CC-BY-4.0 (*CFDAutoPipe contributors, maintainer: PolarisRen*); keep the limits with them. The [promotion kit](docs/PROMOTION.en.md) ([简体中文](docs/PROMOTION.md)) has asset links, short/long post drafts and safe wording.
 
@@ -237,26 +238,29 @@ direction, execution/approval/evidence chain and extension rules.
 - **v1.7.5 VOF terminal-field-image verification and public boundary**: in non-public workbench real-machine verification (records/images are not distributed in this repository), two existing isolated VOF research jobs were read-only terminal-exported and the workbench could show real water-phase fraction α (`water-volume-fraction`, dimensionless), velocity-magnitude and pressure PNGs. Other old jobs can still use explicit backfill; jobs without a record, failed exports or unsampled jobs remain `not_sampled`/explicitly unavailable with no placeholder image. Public clients/tests use only synthetic VOF variable and surface-name fixtures; no real VOF scans, trajectories, images, run IDs, old cases or private counts are included, and the public proof is the public full suite measured below.
 - **v1.7.5 tests**: `tests/test_field_slices.py` adds `test_vof_water_volume_fraction_variable_aliases` (covers `normalize_slice_config`, `normalize_watch_config` and `WATCH_VARIABLES` field `phase-2-vof`), 16 tests pass; `tests/test_field_watch_live.py` passes 10 tests. Public knowledge base remains **8 problem cards / 10 recipe cards / 44 evidence IDs**.
 
+- **v1.7.6 Plan B: read-only research asset catalog**: `GET /api/research` is read-only (no compute/write, no recursive directory scanning, no path query parameter). The internal built-in catalog covers Bull/RAE/NACA/STAR/VOF/URANS and only uses `not_validated`, `diagnostic_only` and `not_signoff_gci`; `validation_passed` does not exist. An internal overlay not shipped in this repository can add real VOF job IDs and relative report assets; it is never shipped publicly. The public built-in catalog contains only public-safe summaries. The UI adds a "Research/validation assets" card at the top of the validation archive (non-green grades, limitations, field-slice coverage, local job links when available, report index), keeps earlier ANSR A below as "Historical validation archive", distinguishes current KB counts from the historical v0.1.3 map snapshot (14 sources/104 EV/6 questions/8 recipes, not regenerated), and adds a read-only research asset index to the artifacts/environment page. Five tabs, first screen, help and focus metrics remain; the public client is synchronized. See [Research assets and evidence citations](docs/research_assets_and_evidence_citations.md); public `tests/test_research_catalog.py` has 5 tests and the public headless-Edge workbench UI scenario passes 82 checks.
+- **v1.7.6 report EV citations (enabled by default)**: `cfdautopipe/report_evidence.py` reads only the catalog and verified evidence YAML; both source and item must be `verified`, source-file hashes/missing files fail closed, and draft/unregistered items are excluded. Conservative deterministic rules (GCI→Celik, wall/RL→Bull, VOF→Zhong, V&V→Celik scope, etc.) emit at most 10 citations by default (cap 12, at most 4 per source), ordered deterministically. Outputs are EV ID, citation_short, year, DOI, locator, quote (≤600 chars), caveats, topics and support, with no absolute paths. No match is stated explicitly, never fabricated. Integrated into ReportContext, Markdown, DOCX, report_service and CLI `report-export` (default on; `--no-evidence` disables, `--kb-dir` injects a read-only KB directory); the public default without an internal catalog returns unavailable/no_match. EV is source evidence and **never changes the report verdict or upgrades validation grade**; the earlier `cfdautopipe.report` is unchanged. Public `tests/test_report_evidence.py` has 5 tests; public report tests record 86 pass + 4 skip (internal 91 pass).
+- **v1.7.6 single-source parity**: internal source baseline commit `b69d2ed`; current `cfdautopipe/**/*.py` is **110/110 byte-identical** across public/internal. The 4 public-only fake/testing modules and 10 scenarios were copied into the internal tree; of 184 shared tests, 173 are byte-identical and 11 retain intentional public-redaction/internal-real-data differences. The public working tree carries Plan B, report EV and 3 small test-robustness edits and awaits maintainer review/commit; public `HEAD/main=39eecc5`, tag `v1.7.5` annotated object `8864500` pointing to `39eecc5`, and the v1.7.6 tag will be created by the maintainer after review. Public knowledge base remains **8 problem cards / 10 recipe cards / 44 evidence IDs**; research boundaries are unchanged.
+
 ## Status (2027-01-01)
 
-This public **v1.7.5** release passes the offline
-regression suite: **185 passed, 1 explicit skip (real-solver layer
-not selected), 0 failed, 0 timed out**
-(2027-01-01 15:44:01, 100.1 s, 186 collected; recorded in `output/test_run.json`,
-ignored by Git). The isolated headless-Edge public UI scenario passes
-**75 checks, 0 failures** with 5 screenshots when a local React runtime is
-supplied; the isolated field-slice/focus-confirmation scenario (20 checks),
-focus-overview scenario (16 checks) and UI feedback/AFTER-02/V172 scenario
-(27 checks / 7 screenshots) also pass. Without the browser runtime or optional
-dependencies the affected browser/optional tests are explicitly skipped while
-static and Node-semantics tests still run. No real Fluent/Ansys/STAR solver is
-started by the tests or by planning/approval/runtime-estimate helpers;
-STAR-CCM+ generic/entry/field-slice tests use temporary placeholder
-launcher/licence environments, fake sessions, fake readback and fake export,
-and never start a real solver.
+The public **v1.7.6** release records
+**188 collected, 187 passed, 1 explicit skip (`test_real_solver_contract.py`,
+real-solver layer not selected), 0 failed, 0 timed out**
+(2027-01-01 17:45:00, 82.4 s; recorded in `output/test_run.json`, ignored by
+Git). This worktree adds `tests/test_research_catalog.py` (5 tests) and
+`tests/test_report_evidence.py` (5 tests); the public read-only workbench UI
+isolated headless-Edge scenario passes **82 checks, 0 failures**. The v1.7.5
+record (186 collected / 185 passed / 1 skip / 100.1 s; 75 checks) remains
+historical. Without the browser runtime or optional dependencies the affected
+browser/optional tests are explicitly skipped while static and Node-semantics
+tests still run. No real Fluent/Ansys/STAR solver is started by the tests or by
+planning/approval/runtime-estimate helpers; STAR-CCM+ generic/entry/field-slice
+tests use temporary placeholder launcher/licence environments, fake sessions,
+fake readback and fake export, and never start a real solver.
 
 - **Research records (2026-12-29 / 2027-01-01, not product features and not validation-grade)**:
-  See [public project status](docs/project_status_20270101.md) for the public baseline/test timing and boundaries (public v1.7.5, historical release tags `v1.7.4=4398591` and `v1.7.3=68ab52a`, baseline `main=a3957f3`, 2027-01-01 15:44:01 public record: 186 collected / 185 passed / 1 explicit skip / 100.1 s; public knowledge base remains 8 problem cards / 10 recipe cards / 44 verified evidence IDs; no internal knowledge-base count or private content is included). NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
+  See [public project status](docs/project_status_20270101.md) for the public baseline/test timing and boundaries (public v1.7.6 release; previous baseline `39eecc5`, historical tag `v1.7.5` annotated object `8864500` pointing to commit `39eecc5`, historical release tags `v1.7.4=4398591` and `v1.7.3=68ab52a`; 2027-01-01 17:45:00 public record: 188 collected / 187 passed / 1 explicit skip / 82.4 s; public knowledge base remains 8 problem cards / 10 recipe cards / 44 verified evidence IDs; no internal knowledge-base count or private content is included; see [Research assets and evidence citations](docs/research_assets_and_evidence_citations.md) for the public-safe Plan B and report EV description). NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
   continuity window max 7.56e-5 > 1e-5; **no formal three-grid GCI, no sign-off,
   non-asymptotic**; R2 remains accurate but R3 was not successful). 2D VOF
   rectangular-cylinder pilot: `pilot_long_001` (250 steps / 0.25 s) is the earlier
@@ -279,7 +283,7 @@ and never start a real solver.
   [NACA 0012 R3 final status](docs/naca0012_r3_status.md),
   [2D VOF pilot status](docs/vof_pilot_status.md) and
   [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese).
-  Public version is updated to **v1.7.5** (VOF terminal-field display patch); public test numbers are above and public knowledge-base counts remain 8/10/44 (unchanged).
+  Public version is updated to **v1.7.6** (research asset catalog and report EV citations); public test numbers are above and public knowledge-base counts remain 8/10/44 (unchanged); v1.7.5 remains the VOF terminal-field display patch and v1.7.6 does not change research/validation boundaries.
 
 See [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md) for public V&V
 methodology reading notes (DOIs/links only, no PDF originals, not a claim that

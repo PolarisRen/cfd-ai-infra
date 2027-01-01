@@ -1255,7 +1255,8 @@ def test_browser_edge_live_field_section_real_react():
     from datetime import datetime, timedelta, timezone
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-    with tempfile.TemporaryDirectory(prefix="cfdwb_fields_qa_") as td:
+    with tempfile.TemporaryDirectory(prefix="cfdwb_fields_qa_",
+                                     ignore_cleanup_errors=True) as td:
         tmp = Path(td)
         store = tmp / "store"
         data = tmp / "data"

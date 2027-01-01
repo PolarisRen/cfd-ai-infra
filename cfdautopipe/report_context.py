@@ -724,6 +724,8 @@ def build_report_context(
     language: Optional[str] = None,
     context_case_id: Optional[str] = None,
     options: Optional[Mapping[str, Any]] = None,
+    include_evidence: bool = True,
+    kb_dir: Any = None,
 ) -> Dict[str, Any]:
     """Build a deterministic, read-only study-level ReportContext mapping.
 
@@ -761,6 +763,10 @@ def build_report_context(
             option_language = options.get("language", options.get("lang"))
             if context_case_id is None and options.get("context_case_id") is not None:
                 context_case_id = str(options.get("context_case_id"))
+            if include_evidence is True and options.get("include_evidence") is False:
+                include_evidence = False
+            if kb_dir is None and options.get("kb_dir") is not None:
+                kb_dir = options.get("kb_dir")
         else:
             issues.append(_issue("options_invalid_type",
                                  f"options must be a mapping when supplied; got {type(options).__name__}",
@@ -1906,6 +1912,70 @@ def build_report_context(
     if saturation_block is not None:
         context["context_meta"]["input_count"]["saturation"] = True
         context["saturation"] = saturation_block
+
+    # Verified knowledge-base citations are assembled from read-only KB files
+    # (catalog + evidence YAML, with source hash checks when declared).  They
+    # are literature/source evidence only and never alter status/errors/
+    # warnings or any numerical/verdict field above.  Fail-closed: an
+    # unavailable adapter yields an explicit no-match/unavailable block.
+    if include_evidence:
+        try:
+            from cfdautopipe import report_evidence as _rev
+            evidence_block = _rev.assemble_report_evidence(context, kb_dir=kb_dir)
+        except Exception:
+            try:
+                from cfdautopipe import report_evidence as _rev
+                evidence_block = _rev.unavailable_block(
+                    "evidence_assembler_unavailable",
+                    warning="report evidence assembler unavailable; no verified evidence cited",
+                )
+            except Exception:
+                evidence_block = {
+                    "schema_version": "cfdautopipe.report.evidence_citations.v1",
+                    "enabled": True,
+                    "status": "unavailable",
+                    "count": 0,
+                    "max_citations": 10,
+                    "matches": [],
+                    "evidence_ids": [],
+                    "no_match_reason": "evidence_assembler_unavailable",
+                    "warnings": [
+                        "report evidence assembler unavailable; no verified evidence cited"
+                    ],
+                    "evidence_scope": "literature_or_source_evidence_not_local_validation",
+                    "disclaimer": (
+                        "Knowledge-base evidence items are literature/source "
+                        "evidence only, not a validation-grade conclusion for "
+                        "the local CFD case."
+                    ),
+                }
+    else:
+        try:
+            from cfdautopipe import report_evidence as _rev
+            evidence_block = _rev.disabled_block()
+        except Exception:
+            evidence_block = {
+                "schema_version": "cfdautopipe.report.evidence_citations.v1",
+                "enabled": False,
+                "status": "disabled",
+                "count": 0,
+                "max_citations": 10,
+                "matches": [],
+                "evidence_ids": [],
+                "no_match_reason": "disabled",
+                "warnings": [],
+                "evidence_scope": "literature_or_source_evidence_not_local_validation",
+                "disclaimer": (
+                    "Knowledge-base evidence items are literature/source "
+                    "evidence only, not a validation-grade conclusion for "
+                    "the local CFD case."
+                ),
+            }
+    block_copy = _json_copy(evidence_block)
+    context["evidence_citations"] = [
+        _json_copy(card) for card in (block_copy.get("matches") or [])
+    ]
+    context["evidence_matches"] = block_copy
     context["context_hash"] = compute_context_hash(context)
     return context
 

@@ -442,12 +442,49 @@ async function run() {
   await viewport(1360, 900);
   const tabLabels = await ev(`[...document.querySelectorAll('.cfdwb-tab')].map(x => x.textContent.trim())`);
   check('generic_tabs_present', Array.isArray(tabLabels) && tabLabels.length === 5 && tabLabels.join('|').indexOf('运行进度') >= 0 && tabLabels.join('|').indexOf('验证归档') >= 0 && tabLabels.join('|').indexOf('知识与预检') >= 0 && tabLabels.join('|').indexOf('知识地图') >= 0 && tabLabels.join('|').indexOf('产物与环境') >= 0, tabLabels);
+  await ev(`(() => { document.getElementById('cfdwb-tab-archive').click(); return true; })()`);
+  await waitFor("!document.getElementById('cfdwb-panel-archive').hidden && !!document.querySelector('#cfdwb-panel-archive [data-research-entry]')", 8000);
+  const researchInfo = await ev(`(() => {
+    const p = document.getElementById('cfdwb-panel-archive');
+    const cards = [...p.querySelectorAll('[data-research-entry]')];
+    const grades = [...p.querySelectorAll('.cfdwb-research-grade')];
+    const txt = (p.textContent || '').replace(/\\s+/g, ' ');
+    const green = grades.filter(g => {
+      const cls = String(g.className || '');
+      const bg = String(getComputedStyle(g).backgroundColor || '');
+      const color = String(getComputedStyle(g).color || '');
+      return /pass|ok|green/i.test(cls) || /rgb\\(\\s*0,\\s*1[0-9]{2},\\s*0/.test(bg) || /rgb\\(\\s*0,\\s*1[0-9]{2},\\s*0/.test(color);
+    }).length;
+    return {
+      cards: cards.length,
+      gradeAttrs: grades.map(g => g.getAttribute('data-research-grade')),
+      gradeText: grades.map(g => (g.textContent || '').trim()).join('|'),
+      green,
+      hasTitle: txt.indexOf('公开示例研究') >= 0,
+      hasLimits: txt.indexOf('非验证级，不能作签收依据') >= 0,
+      hasMissing: txt.indexOf('当前目录没有关联运行记录') >= 0,
+      legacySeparated: !!p.querySelector('[data-research-legacy]'),
+      hasJobButton: !!p.querySelector('button[data-research-job="qa_run_1"]'),
+      missingJobShown: txt.indexOf('qa_public_missing') >= 0 && txt.indexOf('此数据目录中未找到该运行记录') >= 0,
+    };
+  })()`);
+  check('research_archive_cards_show_non_green_grades_and_limits', researchInfo.cards >= 1 && researchInfo.gradeAttrs.indexOf('diagnostic_only') >= 0 && researchInfo.gradeText.indexOf('仅诊断') >= 0 && researchInfo.green === 0 && researchInfo.hasTitle && researchInfo.hasLimits, researchInfo);
+  check('research_archive_does_not_fabricate_linked_jobs', researchInfo.missingJobShown && researchInfo.legacySeparated, researchInfo);
+  check('research_archive_has_clickable_available_job', researchInfo.hasJobButton, researchInfo);
+  await clickSel('#cfdwb-panel-archive button[data-research-job="qa_run_1"]');
+  await waitFor("document.getElementById('cfdwb-tab-tasks').getAttribute('aria-selected') === 'true' && !document.getElementById('cfdwb-panel-tasks').hidden && !!document.querySelector('#cfdwb-panel-tasks .cfdwb-detail-title')", 8000);
+  const linkedJob = await ev(`(() => ({ tab: document.getElementById('cfdwb-tab-tasks').getAttribute('aria-selected'), detailTitle: (document.querySelector('#cfdwb-panel-tasks .cfdwb-detail-title') || {}).innerText || '', jobRequests: (window.__QA_REQUESTS__ || []).filter(r => r.path.indexOf('/api/jobs/qa_run_1') === 0).length }))()`);
+  check('research_archive_job_link_opens_run_detail', linkedJob.tab === 'true' && linkedJob.detailTitle.length > 0 && linkedJob.jobRequests >= 1, linkedJob);
+  await ev(`(() => { document.getElementById('cfdwb-tab-archive').click(); return true; })()`);
+  await sleep(150);
   const legacyDom = await ev(`(() => { const rootEl = document.querySelector('.cfdwb-root'); const txt = ((rootEl && rootEl.textContent) || '').replace(/\\s+/g, ' '); const m = txt.match(/(^|[^A-Za-z0-9])(ANSR|ansr|ARL|arl4929|arl_runs|ansr_sb)([^A-Za-z0-9]|$)/) || txt.match(/(^|[^A-Za-z0-9])A[0-3]([^A-Za-z0-9]|$)/); const i = (m && m.index) || 0; const hasCn = txt.indexOf('军软') >= 0 || txt.indexOf('软著') >= 0 || txt.indexOf('路线 A') >= 0 || txt.indexOf('路线A') >= 0; return { hit: !!m || hasCn, match: m ? m[0] : '', snippet: m ? txt.slice(Math.max(0, i - 40), i + 60) : '', arlNodes: document.querySelectorAll('[data-arl-section]').length, arlClass: document.querySelectorAll('[class*="cfdwb-arl"]').length }; })()`);
   check('no_legacy_terms_in_rendered_dom', legacyDom && legacyDom.hit === false && legacyDom.arlNodes === 0 && legacyDom.arlClass === 0, legacyDom);
   await ev(`(() => { document.getElementById('cfdwb-tab-knowledge').click(); return true; })()`);
   await waitFor("!document.getElementById('cfdwb-panel-knowledge').hidden && !!document.querySelector('#cfdwb-panel-knowledge input[type=search]')");
   const knowledgeInfo = await ev(`(() => { const p = document.getElementById('cfdwb-panel-knowledge'); const txt = p.textContent || ''; return { visible: !p.hidden, hasSearch: !!p.querySelector('input[type=search]'), hasPreflight: txt.indexOf('YAML') >= 0 || txt.toLowerCase().indexOf('preflight') >= 0, hasEvidence: txt.indexOf('证据') >= 0 || txt.toLowerCase().indexOf('evidence') >= 0 }; })()`);
   check('knowledge_tab_renders_search_and_preflight', knowledgeInfo.visible && knowledgeInfo.hasSearch && knowledgeInfo.hasPreflight && knowledgeInfo.hasEvidence, knowledgeInfo);
+  const kbHistory = await ev(`(() => { const p = document.getElementById('cfdwb-panel-knowledge'); const el = p ? p.querySelector('[data-kb-historical]') : null; const txt = el ? (el.textContent || '') : ''; return { present: !!el, hasVersion: txt.indexOf('v0.1.3') >= 0, hasHistoricalCounts: txt.indexOf('14 来源') >= 0 && txt.indexOf('104 EV') >= 0, hasCurrentCounts: txt.indexOf('当前知识库') >= 0 || txt.toLowerCase().indexOf('current knowledge base') >= 0 }; })()`);
+  check('knowledge_tab_marks_current_vs_history', kbHistory.present && kbHistory.hasVersion && kbHistory.hasHistoricalCounts && kbHistory.hasCurrentCounts, kbHistory);
   await ev(`(() => { document.getElementById('cfdwb-tab-maps').click(); return true; })()`);
   await waitFor("!document.getElementById('cfdwb-panel-maps').hidden");
   await sleep(300);
@@ -458,12 +495,16 @@ async function run() {
   await waitFor("!!document.querySelector('#cfdwb-panel-maps section[aria-label=\\\"节点详情\\\"]')", 5000);
   const mapSurface = await ev(`(() => { const p = document.getElementById('cfdwb-panel-maps'); const txt = p ? (p.textContent || '') : ''; const badMarkers = ['qa_private', 'PRIVATE_MAP_MARKER', 'docs/private/secret.md']; return { hasPublicNode: txt.indexOf('公开节点') >= 0, hasSafeSource: txt.indexOf('knowledge/problems/demo.md') >= 0, hasRedactedPath: txt.indexOf('[hidden]') >= 0, bad: badMarkers.filter(x => txt.indexOf(x) >= 0) }; })()`);
   check('knowledge_map_public_allowlist_and_path_redaction', mapSurface && mapSurface.hasPublicNode && mapSurface.hasSafeSource && mapSurface.hasRedactedPath && mapSurface.bad.length === 0, mapSurface);
+  const mapsSnapshot = await ev(`(() => { const p = document.getElementById('cfdwb-panel-maps'); const el = p ? p.querySelector('[data-km-snapshot-note]') : null; const txt = el ? (el.textContent || '') : ''; return { present: !!el, marksSnapshot: txt.indexOf('离线快照') >= 0 && txt.indexOf('当前知识库') >= 0 }; })()`);
+  check('knowledge_map_marks_snapshot_not_current_counts', mapsSnapshot.present && mapsSnapshot.marksSnapshot, mapsSnapshot);
   const badMapReq = report.apiRequests.filter((r) => /\/api\/knowledge\/maps\/[^?]+/.test(r.url) && !/\/api\/knowledge\/maps\/public_/.test(r.url));
   check('no_non_public_map_requests', badMapReq.length === 0, badMapReq);
   await ev(`(() => { document.getElementById('cfdwb-tab-assets').click(); return true; })()`);
   await waitFor("!document.getElementById('cfdwb-panel-assets').hidden && (document.getElementById('cfdwb-panel-assets').textContent || '').indexOf('qa/public_demo_result') >= 0");
   const assetsInfo = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const txt = p.textContent || ''; return { visible: !p.hidden, hasArtifact: txt.indexOf('qa/public_demo_result') >= 0, hasMetrics: txt.indexOf('CD=0.315') >= 0, hasEnv: txt.indexOf('ANSYS') >= 0 || txt.indexOf('环境') >= 0 }; })()`);
   check('artifacts_environment_tab_renders_catalog', assetsInfo.visible && assetsInfo.hasArtifact && assetsInfo.hasMetrics && assetsInfo.hasEnv, assetsInfo);
+  const researchAssetsInfo = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const el = p ? p.querySelector('[data-research-assets]') : null; const items = el ? [...el.querySelectorAll('[data-research-asset]')] : []; const txt = el ? (el.textContent || '') : ''; return { present: !!el, rows: items.length, names: items.map(x => x.getAttribute('data-research-asset')), hasDesc: txt.indexOf('公开安全报告索引') >= 0, hasNoPrivate: ['qa_private', 'PRIVATE_'].filter(x => txt.indexOf(x) >= 0).length === 0 }; })()`);
+  check('research_assets_section_renders_public_safe_index', researchAssetsInfo.present && researchAssetsInfo.rows >= 1 && researchAssetsInfo.names.indexOf('docs/public_demo_note.md') >= 0 && researchAssetsInfo.hasDesc && researchAssetsInfo.hasNoPrivate, researchAssetsInfo);
   const assetsPrivate = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const txt = p ? (p.textContent || '') : ''; const badMarkers = ['qa_private', 'PRIVATE_RECORD_MARKER', 'PRIVATE_TOPIC_MARKER', 'private_value', 'private_value2', 'private_flag', 'private_status']; return { bad: badMarkers.filter(x => txt.indexOf(x) >= 0), hasHiddenPath: txt.indexOf('本地路径已隐藏') >= 0, hasRecorded: txt.indexOf('已记录') >= 0 }; })()`);
   check('overview_artifacts_hide_private_records_and_local_paths', assetsPrivate && assetsPrivate.bad.length === 0 && assetsPrivate.hasHiddenPath && assetsPrivate.hasRecorded, assetsPrivate);
   const onbAssets = await ev(`(() => { const p = document.getElementById('cfdwb-panel-assets'); const g = document.querySelector('[data-onb-guide="assets"]'); const folds = [...p.querySelectorAll('details')]; const plains = [...p.querySelectorAll('.cfdwb-artifact .cfdwb-onb-plain')].map(x => x.textContent.trim()); const envFold = p.querySelector('details[data-onb-fold="env"]'); return { guide: !!g, text: g ? g.textContent : '', allClosed: folds.length > 0 && folds.every(x => !x.open), envClosed: !envFold || !envFold.open, plainsLen: plains.length, plainsOk: plains.length > 0 && plains.every(x => x.length > 8) }; })()`);

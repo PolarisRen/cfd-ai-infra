@@ -81,6 +81,7 @@ GENERIC_ENDPOINTS = [
     "/api/knowledge?limit=5&q=",
     "/api/overview",
     "/api/preflight",
+    "/api/research",
 ]
 REQUIRED_BROWSER_CHECKS = (
     "panel_exists_with_semantics",
@@ -130,6 +131,7 @@ REQUIRED_BROWSER_CHECKS = (
     "generic_tabs_present",
     "no_legacy_terms_in_rendered_dom",
     "knowledge_tab_renders_search_and_preflight",
+    "knowledge_tab_marks_current_vs_history",
     "knowledge_map_tab_renders_without_error",
     "knowledge_map_public_allowlist_and_path_redaction",
     "no_non_public_map_requests",
@@ -158,6 +160,11 @@ REQUIRED_BROWSER_CHECKS = (
     "onboarding_assets_guide_and_default_folds",
     "english_onboarding_guide_renders",
     "onboarding_every_tab_has_guide_and_collapsed_faq",
+    "research_archive_cards_show_non_green_grades_and_limits",
+    "research_archive_does_not_fabricate_linked_jobs",
+    "research_archive_job_link_opens_run_detail",
+    "knowledge_map_marks_snapshot_not_current_counts",
+    "research_assets_section_renders_public_safe_index",
 )
 
 
@@ -288,6 +295,12 @@ def test_public_client_static_contract():
         "function JobDetailViewV2(", "data-help': 'fieldWatch'", "data-cfd-theme",
         "const data = await getJson('/api/knowledge?limit=5&q=' + encodeURIComponent(q));",
         "getJson('/api/jobs?status=all&limit=50&order='", "getJson('/api/artifacts?limit=' + artifactsLimit)",
+        "getJson('/api/research')", "function ResearchPanel(", "function ResearchAssetsPanel(",
+        "function ResearchGradeBadge(", "function researchPick(",
+        "'data-research-panel': 'true'", "'data-research-assets': 'true'",
+        "'data-research-entry': entry.id", "'data-research-grade': grade",
+        "'data-kb-historical': 'v0.1.3'", "'data-km-snapshot-note': 'true'",
+        "T.researchEmpty", "T.researchAssetsEmpty", "T.researchLegacyTitle",
     ):
         assert token in src, token
     # Generic Alt lock copy: no right-only wording or legacy variable remains.
@@ -676,6 +689,18 @@ _HARNESS_HTML = r"""<!doctype html>
         { id: 'qa_artifact_2', path: 'E:/qa_private/runs/secret_run', modified: 'not-a-path', status: 'private_status',
           file_counts: { validation: 1 }, files: [{ name: 'E:/qa_private/secret_summary.json', kind: 'validation', size_bytes: 45 }],
           metrics: { CD: 0.5, private_ignored: 'private_value2' } }] };
+    if (path.indexOf('/api/research') === 0) return { ok: true, schema_version: 'cfdautopipe.research_catalog.v1', read_only: true, catalog_source: 'builtin', overlay_present: false, count: 1, warnings: [],
+      entries: [{ id: 'qa_public_study', title: { zh: '公开示例研究', en: 'Public example study' }, study_id: 'qa_public_study',
+        category: 'example', category_label: { zh: '示例', en: 'Example' }, solver: 'fluent', status: 'diagnostic_fixture',
+        status_label: { zh: '仅诊断示例', en: 'Diagnostic example' }, validation_grade: 'diagnostic_only',
+        grade_label: { zh: '仅诊断', en: 'Diagnostic only' },
+        summary: { zh: '仅用于隔离界面验证的公开安全研究条目，不代表真实算例。', en: 'Public-safe research entry for isolated UI QA only; it is not a real case.' },
+        limitations: [{ zh: '仅用于界面帮助验证；非验证级，不能作签收依据。', en: 'UI help verification only; not validation-grade and not a sign-off basis.' }],
+        linked_job_ids: ['qa_run_1', 'qa_public_missing'], linked_jobs: [{ job_id: 'qa_run_1', available: true }, { job_id: 'qa_public_missing', available: false }], evidence_dates: ['2027-01-01'],
+        report_links: [{ name: 'docs/public_demo_note.md', label: { zh: '公开安全报告索引', en: 'Public-safe report index' }, kind: 'report', date: '2027-01-01', description: { zh: '只读相对路径元数据', en: 'Read-only relative-path metadata' }, available: true }],
+        field_slice_coverage: { status: 'not_recorded', status_label: { zh: '未记录', en: 'Not recorded' }, sampled_job_ids: [], note: { zh: '公开目录不记录私有场切片。', en: 'Private field slices are not recorded in the public catalog.' } },
+        artifacts: [] }],
+      assets: [{ entry_id: 'qa_public_study', study_id: 'qa_public_study', name: 'docs/public_demo_note.md', kind: 'report', date: '2027-01-01', description: { zh: '公开安全报告索引', en: 'Public-safe report index' }, label: { zh: '公开安全报告索引', en: 'Public-safe report index' }, available: true }] };
     if (path === '/api/knowledge/maps') return { ok: true, maps: [
       { id: 'public_demo', short_title: '公开示例地图', node_count: 1, edge_count: 0, available: true },
       { id: 'private_demo', short_title: 'PRIVATE_MAP_MARKER', node_count: 5, edge_count: 5, available: true }] };

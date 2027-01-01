@@ -120,6 +120,7 @@ def _summary_base() -> Dict[str, Any]:
         "warnings": [],
         "context_errors": [],
         "context_warnings": [],
+        "evidence": None,
     }
 
 
@@ -295,6 +296,8 @@ def export_report_files(
     snapshot_errors: Any = None,
     embed_figures: bool = False,
     figure_base_dir: Any = None,
+    include_evidence: bool = True,
+    kb_dir: Any = None,
 ) -> Dict[str, Any]:
     """Build a ReportContext from supplied inputs and export a report + manifest.
 
@@ -340,6 +343,8 @@ def export_report_files(
             snapshot_errors=snapshot_errors,
             embed_figures=bool(embed_figures),
             figure_base_dir=figure_base_dir,
+            include_evidence=bool(include_evidence),
+            kb_dir=kb_dir,
         )
     except Exception as exc:  # noqa: BLE001 - facade must stay structured/non-throwing
         summary = _summary_base()
@@ -370,6 +375,8 @@ def _export_report_files_impl(
     snapshot_errors: Any,
     embed_figures: bool = False,
     figure_base_dir: Any = None,
+    include_evidence: bool = True,
+    kb_dir: Any = None,
 ) -> Dict[str, Any]:
     summary = _summary_base()
     entries, base_dirs = _expand_snapshot_inputs(snapshots, run_dir=run_dir)
@@ -405,7 +412,8 @@ def _export_report_files_impl(
             saturation_evidence=saturation_evidence,
             aggregates=aggregates, snapshot_errors=snapshot_errors,
             generated_at=generated_at, lang=lang,
-            context_case_id=context_case_id)
+            context_case_id=context_case_id,
+            include_evidence=include_evidence, kb_dir=kb_dir)
     except Exception as exc:  # noqa: BLE001
         summary["errors"].append(_err(
             "context_build_failed",
@@ -472,7 +480,8 @@ def _export_report_files_impl(
                 exporter=exporter,
                 generated_at=generated_at,
                 embed_figures=embed_figures,
-                figure_base_dir=figure_base_dir)
+                figure_base_dir=figure_base_dir,
+                include_evidence=include_evidence, kb_dir=kb_dir)
         except Exception as exc:  # noqa: BLE001 - exporter normally returns a manifest
             _remove_empty_placeholder(out_reserved)
             _remove_empty_placeholder(man_reserved)
@@ -531,6 +540,7 @@ def _export_report_files_impl(
         summary["output_sha256"] = manifest_obj.get("output_sha256")
         summary["output_bytes"] = manifest_obj.get("output_bytes")
         summary["manifest_path"] = manifest_path_out
+        summary["evidence"] = manifest_obj.get("evidence")
         context_errs = summary.get("context_errors") or []
         context_warns = summary.get("context_warnings") or []
         summary["errors"] = list(manifest_obj.get("errors") or []) + list(context_errs)

@@ -1658,6 +1658,96 @@ window.__ModuleLoader__.load({
       "onbDetailsClose": "Collapse",
       "onbMapsPilotNote": "The public knowledge map shows nodes, links and reading routes only; it does not include an internal timeline or lessons."
     });
+    Object.assign(ZH, {
+      archiveSubtitle: '研究资产与历史验证档案：上方为只读研究/验证资产目录（证据等级不使用绿色“验证通过”），下方保留历史验证归档说明。本页只读，不追加迭代或启动求解。',
+      knowledgeSubtitle: '先查当前知识库中已经核验过的证据，再决定下一步。检索只读，不会修改知识库；知识地图是离线历史快照，不代表当前知识库计数。',
+      assetsSubtitle: '研究资产/产物索引、生成的运行/产物目录、ANSYS 环境、知识库水位与运行记录汇总。仅只读列出白名单元数据，不提供文件下载或计算操作。',
+      mapsSubtitle: '浏览知识地图离线快照（含 v0.1.3 历史快照）：分层网络、节点依据、阅读路线、时间线与复盘教训。地图不代表当前知识库计数，不是实时系统，也不提供编辑。',
+      researchTitle: '研究/验证资产（只读研究目录）',
+      researchSubtitle: '证据等级、状态、限制、关联运行与报告索引；等级徽章不使用绿色“验证通过”。',
+      researchEmpty: '研究目录为空或暂不可用：没有可展示的研究资产。不会用历史归档或示例数据填充。',
+      researchUnavailable: '研究目录暂不可用：不显示历史归档数据。',
+      researchGradeLabel: '证据等级',
+      researchStatusLabel: '状态',
+      researchLimitsLabel: '限制与不适用范围',
+      researchEvidenceDates: '证据日期',
+      researchFieldSlices: '场切片覆盖',
+      researchLinkedJobs: '关联运行记录',
+      researchNoLinkedJobs: '当前目录没有关联运行记录（公开目录不伪造私有运行 ID）。',
+      researchLinkedJobMissing: '此数据目录中未找到该运行记录（只读，不伪造）',
+      researchOpenJob: '打开运行详情：{job} →',
+      researchReportsTitle: '报告/产物索引（只读）',
+      researchNoReports: '此研究目录未提供公开安全的报告/产物链接。',
+      researchReportIndexOnly: '只读索引，不提供下载',
+      researchLegacyTitle: '历史验证档案（保留只读）',
+      researchLegacyNote: '原有工程归档/示例仅作历史参考；不属于上方研究资产目录，也不代表当前研究。',
+      researchAssetsTitle: '研究资产/产物（只读索引）',
+      researchAssetsNote: '来自只读研究目录的白名单相对路径元数据；不扫描任意目录、不读取文件内容、不提供下载。',
+      researchAssetsEmpty: '研究目录暂无报告/图/脚本索引；公开或未配置的目录保持空态，不伪造。',
+      researchAssetsUnavailable: '研究资产索引暂不可用。',
+      researchAssetKindReport: '报告',
+      researchAssetKindFigure: '图',
+      researchAssetKindData: '数据',
+      researchAssetKindScript: '脚本',
+      researchAssetKindSummary: '摘要',
+      researchAssetKindCase: '算例',
+      researchAssetKindOther: '其他',
+      researchFileMissing: '索引存在但当前工作树未找到该文件',
+      researchStudyLabel: '研究',
+      kbCurrentVsHistoryTitle: '当前知识库 vs 历史知识地图快照',
+      kbCurrentCounts: '当前知识库（来自 API 实时计数）：已核验来源 {vs} / 总来源 {s}；已核验证据 {ve} / 总证据 {e}；主题 {t}。',
+      kbHistoricalNotice: '历史知识地图 v0.1.3（数据截止 2026-12-23，旧图）：当时口径为 14 来源 / 104 EV / 6 问题 / 8 配方，不代表当前知识库计数；整图未重生成。',
+      kbOpenHistoricalMap: '打开历史快照 v0.1.3 →',
+      kmHistoricalBadge: '历史快照 v0.1.3（旧图）',
+      kmHistoricalNote: '本知识地图是 v0.1.3 历史快照（数据截止 2026-12-23）：图中 14 来源 / 104 EV / 6 问题 / 8 配方为当时口径，不代表当前知识库计数；当前计数以知识检索/产物页的 API 值为准，整图未重生成。',
+      kmSnapshotVsCurrent: '离线快照不替代当前知识库检索计数；旧图可能早于当前证据库。',
+      publicArchiveGeneralTitle: '通用验证归档说明（历史/其他）',
+    });
+    Object.assign(EN, {
+      archiveSubtitle: 'Research assets and historical verification archive: the upper section is a read-only research/validation asset catalog (evidence badges never use green "validation passed"); the historical verification-archive note stays below. Read-only: no extra iterations or solver launch.',
+      knowledgeSubtitle: 'Search currently verified evidence first, then decide the next step. Search is read-only and never edits the knowledge base; knowledge maps are offline historical snapshots, not current KB counts.',
+      assetsSubtitle: 'Research asset/artifact index, generated run/artifact directories, ANSYS environment, knowledge-base counters and run-record digest. Only whitelisted read-only metadata is listed; no downloads or compute controls.',
+      mapsSubtitle: 'Browse offline knowledge-map snapshots (including the v0.1.3 historical snapshot): layered graph, node evidence, reading paths, timeline and lessons. Maps are not current KB counts, not a live system and not editable.',
+      researchTitle: 'Research / validation assets (read-only research catalog)',
+      researchSubtitle: 'Evidence grade, status, limitations, linked runs and report index; grade badges never use green "validation passed".',
+      researchEmpty: 'The research catalog is empty or unavailable: no research assets to show. Historical archives or sample data are never used to fill it.',
+      researchUnavailable: 'The research catalog is temporarily unavailable: historical archive data is not shown here.',
+      researchGradeLabel: 'Evidence grade',
+      researchStatusLabel: 'Status',
+      researchLimitsLabel: 'Limitations and out-of-scope use',
+      researchEvidenceDates: 'Evidence dates',
+      researchFieldSlices: 'Field-slice coverage',
+      researchLinkedJobs: 'Linked run records',
+      researchNoLinkedJobs: 'No linked run records in this catalog (private run IDs are never fabricated in the public catalog).',
+      researchLinkedJobMissing: 'This data root does not contain that run record (read-only; nothing is fabricated)',
+      researchOpenJob: 'Open run detail: {job} ->',
+      researchReportsTitle: 'Report / artifact index (read-only)',
+      researchNoReports: 'This research catalog provides no public-safe report/artifact links.',
+      researchReportIndexOnly: 'Read-only index, no downloads',
+      researchLegacyTitle: 'Historical verification archive (retained read-only)',
+      researchLegacyNote: 'The earlier engineering archive/sample is historical reference only; it is not part of the research asset catalog above and does not represent current research.',
+      researchAssetsTitle: 'Research assets / artifacts (read-only index)',
+      researchAssetsNote: 'Whitelisted relative-path metadata from the read-only research catalog; no arbitrary directory scan, no file contents and no downloads.',
+      researchAssetsEmpty: 'The research catalog has no report/figure/script index; public or unconfigured catalogs stay explicitly empty and are never fabricated.',
+      researchAssetsUnavailable: 'The research asset index is temporarily unavailable.',
+      researchAssetKindReport: 'Report',
+      researchAssetKindFigure: 'Figure',
+      researchAssetKindData: 'Data',
+      researchAssetKindScript: 'Script',
+      researchAssetKindSummary: 'Summary',
+      researchAssetKindCase: 'Case',
+      researchAssetKindOther: 'Other',
+      researchFileMissing: 'Indexed but not found in the current working tree',
+      researchStudyLabel: 'Study',
+      kbCurrentVsHistoryTitle: 'Current knowledge base vs historical map snapshot',
+      kbCurrentCounts: 'Current knowledge base (live API counts): verified sources {vs} / all sources {s}; verified evidence {ve} / all evidence {e}; topics {t}.',
+      kbHistoricalNotice: 'Historical knowledge map v0.1.3 (data cut 2026-12-23, old map): its counts at that time were 14 sources / 104 EV / 6 questions / 8 recipes and do not represent current KB counts; the map was not regenerated.',
+      kbOpenHistoricalMap: 'Open historical snapshot v0.1.3 ->',
+      kmHistoricalBadge: 'Historical snapshot v0.1.3 (old map)',
+      kmHistoricalNote: 'This knowledge map is a v0.1.3 historical snapshot (data cut 2026-12-23): its 14 sources / 104 EV / 6 questions / 8 recipes are counts at that time and do not represent current KB counts. Use the API counts in Knowledge search / Artifacts for current numbers; the map was not regenerated.',
+      kmSnapshotVsCurrent: 'An offline snapshot does not replace current knowledge-base search counts; an old map may predate current evidence.',
+      publicArchiveGeneralTitle: 'General verification-archive note (historical/other)',
+    });
 
     const dictFor = (lang) => /^zh/i.test(String(lang || '')) ? ZH : EN;
     const activeLocaleId = (locale) => {
@@ -6111,7 +6201,7 @@ window.__ModuleLoader__.load({
       try { window.scrollTo(snapshot.x || 0, snapshot.y || 0); } catch (e) { /* ignore */ }
       (snapshot.els || []).forEach(item => { try { if (item && item.el) item.el.scrollTop = item.top || 0; } catch (e) { /* ignore */ } });
     }
-    function JobsPanel({ T, active, onHealth, refreshTick }) {
+    function JobsPanel({ T, active, onHealth, refreshTick, openJobRequest }) {
       const [payload, setPayload] = React.useState(null);
       const [loading, setLoading] = React.useState(false);
       const [jobsError, setJobsError] = React.useState('');
@@ -6282,6 +6372,11 @@ window.__ModuleLoader__.load({
         setDetail(null); setDetailError(''); setDetail404(false);
         scrollPageToTop();
       };
+      React.useEffect(() => {
+        const wanted = openJobRequest && openJobRequest.jobId ? String(openJobRequest.jobId) : '';
+        if (!wanted) return;
+        openJob(wanted);
+      }, [openJobRequest && openJobRequest.tick, openJobRequest && openJobRequest.jobId]);
       const back = () => {
         setSelectedJobId(''); storageSet('cfdwb_selected_job', ''); writeHashState({ job: '' });
         setDetail(null); setDetailError(''); setDetail404(false);
@@ -7530,6 +7625,7 @@ window.__ModuleLoader__.load({
           Array.isArray(data.warnings) && data.warnings.length ? h('div', { className: 'cfdwb-km-callout amber' },
             h('div', { className: 'km-callout-title' }, '▲ ' + T.kmMapWarning),
             h('div', { className: 'cfdwb-km-warn-list' }, T.kmWarningsNote.replace('{list}', data.warnings.join(', ')))) : null,
+          h('p', { className: 'cfdwb-km-note', 'data-km-snapshot-note': 'true' }, T.kmSnapshotVsCurrent),
           h('p', { className: 'cfdwb-km-note' }, T.onbMapsPilotNote),
           h('details', { className: 'cfdwb-onb-faq', 'data-onb-faq': 'map' },
             h('summary', null, T.onbFaqFoldQ + ' · ' + T.onbLegendFold),
@@ -7664,6 +7760,145 @@ window.__ModuleLoader__.load({
           headerCard, subNavCard, body));
     }
 
+    /* ---------- Research / validation assets (read-only /api/research) ---------- */
+    function researchPick(value, zh) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const preferred = zh ? (value.zh != null ? value.zh : value['zh-CN']) : (value.en != null ? value.en : value['en-US']);
+        const fallback = zh ? value.en : value.zh;
+        return String(preferred != null ? preferred : (fallback != null ? fallback : ''));
+      }
+      return value == null ? '' : String(value);
+    }
+    function researchKindLabel(kind, T) {
+      const map = {
+        report: T.researchAssetKindReport, figure: T.researchAssetKindFigure, data: T.researchAssetKindData,
+        script: T.researchAssetKindScript, summary: T.researchAssetKindSummary, case: T.researchAssetKindCase,
+      };
+      return map[kind] || T.researchAssetKindOther;
+    }
+    function researchGradeStyle(grade) {
+      const danger = grade === 'not_signoff_gci';
+      return {
+        display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 9px', borderRadius: '999px',
+        border: '1px solid ' + (danger ? 'var(--dsw-alias-state-error-primary)' : 'var(--cfd-amber-line)'),
+        background: danger ? 'var(--cfd-surface-2)' : 'var(--cfd-amber-soft)',
+        color: danger ? 'var(--dsw-alias-state-error-primary)' : 'var(--cfd-amber-ink)',
+        fontSize: '11.5px', fontWeight: 650, lineHeight: 1.45, whiteSpace: 'normal',
+      };
+    }
+    function ResearchGradeBadge({ entry, zh }) {
+      const grade = String((entry && entry.validation_grade) || '');
+      const label = researchPick(entry && entry.grade_label, zh) || grade || '\u2014';
+      return h('span', {
+        className: 'cfdwb-research-grade tone-' + (grade === 'not_signoff_gci' ? 'danger' : 'warn'),
+        'data-research-grade': grade, style: researchGradeStyle(grade), title: label,
+      }, h('span', { 'aria-hidden': true }, grade === 'not_signoff_gci' ? '!' : '\u25b2'), h('span', null, label));
+    }
+    function ResearchCard({ entry, T, zh, onOpenJob }) {
+      const limits = Array.isArray(entry.limitations) ? entry.limitations : [];
+      const jobs = Array.isArray(entry.linked_jobs) ? entry.linked_jobs : [];
+      const reports = Array.isArray(entry.report_links) ? entry.report_links : [];
+      const artifacts = Array.isArray(entry.artifacts) ? entry.artifacts : [];
+      const fc = entry.field_slice_coverage && typeof entry.field_slice_coverage === 'object' ? entry.field_slice_coverage : {};
+      const fcLabel = researchPick(fc.status_label, zh) || String(fc.status || '') || '\u2014';
+      const fcNote = researchPick(fc.note, zh);
+      const dates = Array.isArray(entry.evidence_dates) ? entry.evidence_dates : [];
+      const meta = [String(entry.study_id || ''), researchPick(entry.category_label, zh) || String(entry.category || ''), String(entry.solver || '')].filter(Boolean).join(' \u00b7 ');
+      const fileItems = reports.concat(artifacts);
+      return h('article', {
+        className: 'cfdwb-research-card', 'data-research-entry': entry.id,
+        style: { background: 'var(--cfd-surface-2)', border: '1px solid var(--cfd-line)', borderRadius: '14px', padding: '12px 13px', minWidth: 0, boxSizing: 'border-box', display: 'grid', gap: '7px' },
+      },
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '7px' } },
+          h('h4', { style: { margin: 0, fontSize: '14px', fontWeight: 650, color: 'var(--cfd-ink)', lineHeight: 1.4, overflowWrap: 'anywhere' } }, researchPick(entry.title, zh) || entry.id),
+          h(ResearchGradeBadge, { entry, zh })),
+        h('div', { style: { ...muted, fontSize: '12px', overflowWrap: 'anywhere' } }, meta),
+        h('div', { className: 'cfdwb-jobs-pill', style: { justifySelf: 'start', maxWidth: '100%', whiteSpace: 'normal' }, title: T.researchStatusLabel }, researchPick(entry.status_label, zh) || String(entry.status || '')),
+        researchPick(entry.summary, zh) ? h('p', { style: { margin: 0, fontSize: '12.5px', lineHeight: 1.6, color: 'var(--cfd-ink-2)', overflowWrap: 'anywhere' } }, researchPick(entry.summary, zh)) : null,
+        limits.length ? h('div', null,
+          h('div', { style: { ...muted, fontWeight: 650, marginBottom: '2px' } }, T.researchLimitsLabel),
+          h('ul', { style: { margin: 0, paddingLeft: '18px', fontSize: '12.5px', lineHeight: 1.55, color: 'var(--cfd-amber-ink)', overflowWrap: 'anywhere' } },
+            limits.map((x, i) => h('li', { key: i }, researchPick(x, zh))))) : null,
+        h('div', { style: { ...muted, overflowWrap: 'anywhere' } },
+          h('strong', null, T.researchFieldSlices + ': '), fcLabel + (fcNote ? ' \u00b7 ' + fcNote : '')),
+        dates.length ? h('div', { style: { ...muted, overflowWrap: 'anywhere' } }, T.researchEvidenceDates + ': ' + dates.join(' \u00b7 ')) : null,
+        h('div', { style: { display: 'grid', gap: '4px' } },
+          h('div', { style: { ...muted, fontWeight: 650 } }, T.researchLinkedJobs),
+          jobs.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } }, jobs.map(j => {
+            const jid = String((j && j.job_id) || '');
+            if (!jid) return null;
+            if (j.available === true) {
+              return h('button', {
+                key: jid, type: 'button', className: 'cfdwb-jobs-btn cfdwb-jobs-btn-small cfdwb-research-job', 'data-research-job': jid,
+                style: { ...btn, padding: '4px 8px', fontSize: '12px', whiteSpace: 'normal' },
+                onClick: () => { if (typeof onOpenJob === 'function') onOpenJob(jid); },
+              }, T.researchOpenJob.replace('{job}', jid));
+            }
+            return h('span', { key: jid, 'data-research-job-missing': jid, style: { ...muted, fontSize: '12px', overflowWrap: 'anywhere' } },
+              jid + ' \u00b7 ' + T.researchLinkedJobMissing);
+          })) : h('div', { style: { ...muted, fontSize: '12px' } }, T.researchNoLinkedJobs)),
+        fileItems.length ? h('div', { style: { display: 'grid', gap: '4px' } },
+          h('div', { style: { ...muted, fontWeight: 650 } }, T.researchReportsTitle),
+          h('div', { style: { ...muted, fontSize: '11.5px' } }, T.researchReportIndexOnly),
+          fileItems.map((f, i) => {
+            const name = String((f && f.name) || '');
+            if (!name) return null;
+            const label = researchPick(f && f.label, zh) || researchPick(f && f.description, zh) || name;
+            return h('div', { key: i, 'data-research-file': name, style: { fontSize: '12px', lineHeight: 1.5, overflowWrap: 'anywhere', color: 'var(--cfd-ink-2)' } },
+              h('span', { style: { ...muted, fontSize: '11px', marginRight: '4px' } }, researchKindLabel(f && f.kind, T)),
+              h('span', null, label + ' \u00b7 ' + name),
+              f && f.available === false ? h('div', { style: { ...muted, fontSize: '11px', color: 'var(--cfd-amber-ink)' } }, T.researchFileMissing) : null);
+          })) : h('div', { style: { ...muted, fontSize: '12px' } }, T.researchNoReports)
+      );
+    }
+    function ResearchPanel({ T, data, loading, error, onOpenJob }) {
+      const zh = isZhDict(T);
+      const entries = data && Array.isArray(data.entries) ? data.entries : [];
+      const loaded = !!data;
+      return h('section', { className: 'cfdwb-card cfdwb-research-panel', 'data-research-panel': 'true', 'data-help': 'archive', style: { ...card } },
+        h('div', { className: 'cfdwb-card-head' },
+          h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'book', size: 16 }), h('span', null, T.researchTitle)),
+          h('span', { className: 'cfdwb-card-sub' }, T.researchSubtitle)),
+        (loading && !loaded) ? h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.loading) :
+          (error && !loaded) ? h('div', { className: 'cfdwb-jobs-warnbox', role: 'alert', 'data-research-empty': 'error' }, T.researchUnavailable + (error ? ' \u00b7 ' + error : '')) :
+            !entries.length ? h('div', { className: 'cfdwb-jobs-empty', role: 'status', 'data-research-empty': 'empty' },
+              h('div', { className: 'empty-ico', 'aria-hidden': true }, '\u25cc'), h('div', null, T.researchEmpty)) :
+              h(React.Fragment, null,
+                error ? h('div', { className: 'cfdwb-jobs-warnbox', role: 'alert', style: { marginBottom: '8px' } }, T.tasksCachedNotice + ' ' + error) : null,
+                h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', alignItems: 'start' } },
+                  entries.map(e => h(ResearchCard, { key: e.id, entry: e, T, zh, onOpenJob })))));
+    }
+    function ResearchAssetsPanel({ T, data, loading, error }) {
+      const zh = isZhDict(T);
+      const assets = data && Array.isArray(data.assets) ? data.assets : [];
+      const loaded = !!data;
+      return h('section', { className: 'cfdwb-card cfdwb-research-assets', 'data-research-assets': 'true', 'data-help': 'artifacts', style: { ...card } },
+        h('div', { className: 'cfdwb-card-head' },
+          h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'cubebox', size: 16 }), h('span', null, T.researchAssetsTitle)),
+          h('span', { className: 'cfdwb-card-sub' }, T.researchAssetsNote)),
+        (loading && !loaded) ? h('div', { className: 'cfdwb-jobs-muted', role: 'status' }, T.loading) :
+          (error && !loaded) ? h('div', { className: 'cfdwb-jobs-errorbox', role: 'alert', 'data-research-assets-empty': 'error' }, T.researchAssetsUnavailable + (error ? ' \u00b7 ' + error : '')) :
+            !assets.length ? h('div', { className: 'cfdwb-jobs-empty', role: 'status', 'data-research-assets-empty': 'empty' },
+              h('div', { className: 'empty-ico', 'aria-hidden': true }, '\u25cc'), h('div', null, T.researchAssetsEmpty)) :
+              h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '8px', alignItems: 'start' } },
+                assets.map((a, i) => {
+                  const name = String(a.name || '');
+                  if (!name) return null;
+                  const desc = researchPick(a.description, zh);
+                  return h('article', {
+                    key: String(a.entry_id || '') + ':' + name + ':' + i, className: 'cfdwb-research-asset', 'data-research-asset': name,
+                    style: { background: 'var(--cfd-surface-2)', border: '1px solid var(--cfd-line)', borderRadius: '12px', padding: '9px 10px', minWidth: 0, boxSizing: 'border-box', display: 'grid', gap: '3px' },
+                  },
+                    h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' } },
+                      h('span', { className: 'cfdwb-jobs-pill', style: { fontSize: '11px' } }, researchKindLabel(a.kind, T)),
+                      a.date ? h('span', { style: { ...muted, fontSize: '11px' } }, String(a.date)) : null,
+                      a.study_id ? h('span', { style: { ...muted, fontSize: '11px' } }, T.researchStudyLabel + ': ' + String(a.study_id)) : null),
+                    h('div', { style: { fontSize: '12px', lineHeight: 1.5, color: 'var(--cfd-ink)', overflowWrap: 'anywhere' } }, name),
+                    desc ? h('div', { style: { ...muted, fontSize: '12px', overflowWrap: 'anywhere' } }, desc) : null,
+                    a.available === false ? h('div', { style: { ...muted, fontSize: '11px', color: 'var(--cfd-amber-ink)' } }, T.researchFileMissing) : null);
+                })));
+    }
+
     function CfdWorkbench({ lang, onLangChange }) {
       const T = dictFor(lang);
       const zhUi = isZhDict(T);
@@ -7694,6 +7929,10 @@ window.__ModuleLoader__.load({
       const [examplesError, setExamplesError] = React.useState('');
       const [artifacts, setArtifacts] = React.useState(null);
       const [artifactsError, setArtifactsError] = React.useState('');
+      const [research, setResearch] = React.useState(null);
+      const [researchError, setResearchError] = React.useState('');
+      const [researchLoaded, setResearchLoaded] = React.useState(false);
+      const [openJobRequest, setOpenJobRequest] = React.useState(null);
       const [loading, setLoading] = React.useState(true);
       const [query, setQuery] = React.useState('');
       const [kb, setKb] = React.useState(null);
@@ -7881,9 +8120,9 @@ window.__ModuleLoader__.load({
       const refresh = React.useCallback(async (fromTopbar) => {
         if (fromTopbar === true) setJobsRefreshTick(v => v + 1);
         setLoading(true); setLoadError(''); setExamplesError(''); setArtifactsError('');
-        const [ovRes, exRes, artRes] = await Promise.allSettled([
+        const [ovRes, exRes, artRes, resRes] = await Promise.allSettled([
           getJson('/api/overview'), getJson('/api/examples'),
-          getJson('/api/artifacts?limit=' + artifactsLimit),
+          getJson('/api/artifacts?limit=' + artifactsLimit), getJson('/api/research'),
         ]);
         if (ovRes.status === 'fulfilled' && ovRes.value && ovRes.value.ok !== false) {
           setOverview(ovRes.value); setOverviewLoaded(true); setLastOverviewAt(new Date());
@@ -7913,8 +8152,16 @@ window.__ModuleLoader__.load({
             : ((artRes.value && (artRes.value.error || artRes.value.message)) || T.artsError);
           setArtifactsError(publicScrubText(msg) || T.artsError);
         }
+        if (resRes.status === 'fulfilled' && resRes.value && resRes.value.ok !== false) {
+          setResearch(resRes.value); setResearchLoaded(true); setResearchError('');
+        } else {
+          const msg = resRes.status === 'rejected'
+            ? friendlyErr(resRes.reason, T)
+            : ((resRes.value && (resRes.value.error || resRes.value.message)) || T.researchUnavailable);
+          setResearchError(publicScrubText(msg) || T.researchUnavailable);
+        }
         setLoading(false);
-      }, [T.examplesError, T.error, artifactsLimit]);
+      }, [T.examplesError, T.error, T.researchUnavailable, artifactsLimit]);
       React.useEffect(() => { refresh(); }, [refresh]);
 
       const selectTab = (id, focus) => {
@@ -7923,6 +8170,12 @@ window.__ModuleLoader__.load({
         if (focus && typeof document !== 'undefined') {
           try { requestAnimationFrame(() => { const el = document.getElementById('cfdwb-tab-' + id); if (el) el.focus(); }); } catch (e) { /* ignore */ }
         }
+      };
+      const openResearchJob = (jobId) => {
+        if (!jobId) return;
+        const wanted = String(jobId);
+        setOpenJobRequest(prev => ({ jobId: wanted, tick: (prev && prev.tick ? prev.tick : 0) + 1 }));
+        selectTab('tasks');
       };
       const onTabKeyDown = (e, idx) => {
         let next = idx;
@@ -8384,7 +8637,11 @@ window.__ModuleLoader__.load({
         id: 'cfdwb-panel-' + id, role: 'tabpanel', 'aria-labelledby': 'cfdwb-tab-' + id,
         hidden: activeTab !== id, tabIndex: 0, className: 'cfdwb-panel-wrap',
       }, child);
-      const archivePanel = h('div', { className: 'cfdwb-panel-stack' },
+      const researchSection = h(ResearchPanel, { T, data: research, loading: loading && !researchLoaded, error: researchError, onOpenJob: openResearchJob });
+      const researchLegacyArchive = h('div', { className: 'cfdwb-research-legacy', 'data-research-legacy': 'true', style: { display: 'grid', gap: '12px' } },
+        h('div', { style: { ...card, borderColor: 'var(--cfd-line-2)' } },
+          h('h3', { style: { ...h3, marginBottom: '4px' } }, T.researchLegacyTitle),
+          h('p', { style: { ...muted, margin: 0 } }, T.publicArchiveGeneralTitle)),
         h('section', { className: 'cfdwb-verdict cfdwb-archive-verdict tone-neutral', 'aria-labelledby': 'cfdwb-archive-title', 'data-help': 'archive' },
           h('div', { className: 'cfdwb-verdict-main' },
             h('div', { className: 'cfdwb-verdict-kicker' }, h('span', { className: 'k-ico', 'aria-hidden': true }, '○'), h('span', null, T.archiveEntryKicker)),
@@ -8404,8 +8661,24 @@ window.__ModuleLoader__.load({
             h('div', { className: 'cfdwb-grade-kicker' }, T.archiveEntryKicker),
             h('div', { className: 'cfdwb-grade-title' }, T.archiveEntryTitle),
             h('div', { className: 'cfdwb-grade-foot' }, T.archiveEntryNextText))));
-      const knowledgePanel = h('div', { className: 'cfdwb-panel-stack' }, kbSection, pfSection);
+      const archivePanel = h('div', { className: 'cfdwb-panel-stack' }, researchSection, researchLegacyArchive);
+      const kbCurrentLine = T.kbCurrentCounts
+        .replace('{vs}', String(kbInfo.verified_sources ?? '—')).replace('{s}', String(kbInfo.sources ?? '—'))
+        .replace('{ve}', String(kbInfo.verified_evidence ?? '—')).replace('{e}', String(kbInfo.evidence ?? '—'))
+        .replace('{t}', String(topics.length));
+      const kbHistoricalNotice = h('section', {
+        className: 'cfdwb-card cfdwb-kb-history-note', 'data-kb-historical': 'v0.1.3', 'aria-label': T.kbCurrentVsHistoryTitle,
+        style: { ...card, borderColor: 'var(--cfd-amber-line)' },
+      },
+        h('div', { className: 'cfdwb-card-head' },
+          h('h3', { className: 'cfdwb-card-title' }, h(Icon, { name: 'clock', size: 16 }), h('span', null, T.kbCurrentVsHistoryTitle))),
+        h('p', { className: 'cfdwb-onb-summary', style: { margin: '0 0 6px' } }, kbCurrentLine),
+        h('p', { style: { ...muted, margin: '0 0 8px', color: 'var(--cfd-amber-ink)' } }, T.kbHistoricalNotice),
+        h('button', { type: 'button', className: 'cfdwb-btn', style: { ...btn, padding: '5px 10px' }, onClick: () => selectTab('maps') }, T.kbOpenHistoricalMap));
+      const knowledgePanel = h('div', { className: 'cfdwb-panel-stack' }, kbHistoricalNotice, kbSection, pfSection);
+      const researchAssetsSection = h(ResearchAssetsPanel, { T, data: research, loading: loading && !researchLoaded, error: researchError });
       const assetsPanel = h('div', { className: 'cfdwb-panel-stack' },
+        researchAssetsSection,
         artifactsSection,
         h('div', { style: grid3 }, envCard, kbCard, policyCard));
       const pageTitle = activeTab === 'archive' ? T.tabArchive : (activeTab === 'knowledge' ? T.tabKnowledge : (activeTab === 'maps' ? T.tabMaps : (activeTab === 'assets' ? T.tabAssets : T.tabTasks)));
@@ -8434,7 +8707,7 @@ window.__ModuleLoader__.load({
             startCard, offlineBox, partialBanner, tabsBar,
             h('div', { className: 'cfdwb-panels' },
               panel('tasks', h('div', { className: 'cfdwb-panel-stack' },
-                h(JobsPanel, { T, active: activeTab === 'tasks', onHealth: setJobsHealth, refreshTick: jobsRefreshTick }))),
+                h(JobsPanel, { T, active: activeTab === 'tasks', onHealth: setJobsHealth, refreshTick: jobsRefreshTick, openJobRequest }))),
               panel('archive', archivePanel),
               panel('knowledge', knowledgePanel),
               panel('maps', h(KnowledgeMapPanel, { T, active: activeTab === 'maps' })),
