@@ -27,7 +27,7 @@ The run completed to `t = 90 s`, but its continuity residual never fell below th
 | **Update or plan STAR-CCM+** | [Safe updating guide](docs/UPDATING.en.md) ([简体中文](docs/UPDATING.md)) and the [STAR-CCM+ 2306 offline adapter plan](docs/STARCCM_2306_ADAPTER_PLAN.en.md) ([简体中文](docs/STARCCM_2306_ADAPTER_PLAN.md)). |
 | **Try the built-in STAR-CCM+ sphere case** | [Sphere config example](examples/starccm_sphere_3d.yaml) (`solver: starccm`, fixed 6,964-cell coarse mesh, engineering-path smoke only, not validation-grade; requires explicit user approval and a local licence). |
 | **Read V&V methodology and read-only inspection** | [CFD V&V methodology references](docs/CFD_VV_METHODOLOGY.md) and the [read-only case inspection MVP](docs/只读案例信息读回_MVP.md) (Chinese). |
-| **Read 2026-12-29 research status (not validation-grade)** | [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md) and [2D VOF pilot status](docs/vof_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the VOF 250-step run is a mechanical/trend pilot only. No version or knowledge-base count changes. |
+| **Read 2027-01-01 research status (not validation-grade)** | [GCI method and current status](docs/gci_method_celik2008.md), [NACA 0012 R3 final status](docs/naca0012_r3_status.md), [2D VOF pilot status](docs/vof_pilot_status.md) and [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese). R3 did not establish a formal GCI; the 2027-01-01 VOF 500-step pilot fixed the top-backflow phase but CDx is still rising and the free surface passes the probe; STAR URANS at 40 s shows no periodic shedding but is still an asymmetric near-steady solution and not statistically stationary. No version or knowledge-base count changes. |
 
 > **Sharing the demo?** The figures and GIFs are CC-BY-4.0 (*CFDAutoPipe contributors, maintainer: PolarisRen*); keep the limits with them. The [promotion kit](docs/PROMOTION.en.md) ([简体中文](docs/PROMOTION.md)) has asset links, short/long post drafts and safe wording.
 
@@ -244,18 +244,31 @@ STAR-CCM+ generic/entry/field-slice tests use temporary placeholder
 launcher/licence environments, fake sessions, fake readback and fake export,
 and never start a real solver.
 
-- **Research records (2026-12-29, not product features and not validation-grade)**:
+- **Research records (2026-12-29 / 2027-01-01, not product features and not validation-grade)**:
   NACA 0012 R3 (medium/fine strict; coarse never strict, 11,500 cumulative steps,
   continuity window max 7.56e-5 > 1e-5; **no formal three-grid GCI, no sign-off,
-  non-asymptotic**; R2 remains accurate but R3 was not successful) and the 2D VOF
-  rectangular-cylinder pilot (250 steps / 0.25 s, 67,158 triangles; CDx still
-  drifting, persistent top-outlet backflow, first-step Fx pulse remains; **not
-  statistically converged, not validation-grade**, registered only as an ordinary
-  run record, not a verification archive entry): see
+  non-asymptotic**; R2 remains accurate but R3 was not successful). 2D VOF
+  rectangular-cylinder pilot: `pilot_long_001` (250 steps / 0.25 s) is the earlier
+  baseline; the **2027-01-01 `pilot_long_002` (500 steps / 0.5 s)** fixed the top
+  backflow phase (active `phase-2`/water set to `Backflow Volume Fraction` alpha=0,
+  read back; top zone 9 only 50 startup warnings, none in production) and a 50-step
+  cosine ramp removed the warmup_1 thousand-level Fx pulse (Fx=−6.255 N/m), but a
+  ramp hump (warmup_26 Fx 35.72 N/m, warmup_25 Fy 480.73 N/m), outlet-6 startup
+  backflow and 1,715 turbulent-limiter warnings remain; production CDx 4.0698±0.6364,
+  last 50 steps 5.1540±0.1003 still rising, `fs_above` alpha→0.99821 (free surface
+  passes y=0.505), **not statistically converged, not validation-grade**, no
+  time-averaged CD/CL_rms/St or error-below-7% claim; both VOF pilots are ordinary
+  run records, not verification archive entries. STAR URANS at 40 s (continued from
+  12 s to 2,000 steps / 40 s, dt=0.02 s, coarse 4,824 cells, 2,000/2,000 steps
+  residual ≤1e-5, readback 35/35) shows no periodic shedding/limit cycle, remains a
+  non-zero-lateral-force asymmetric near-steady solution with very small systematic
+  drift, is **not statistically stationary, not validation-grade, not sign-off-grade**,
+  single mesh/single dt, and is not a product feature. See
+  [GCI method and current status](docs/gci_method_celik2008.md),
   [NACA 0012 R3 final status](docs/naca0012_r3_status.md),
-  [2D VOF pilot status](docs/vof_pilot_status.md) (Chinese) and
-  [GCI method and current status](docs/gci_method_celik2008.md) (Chinese).
-  Version remains v1.7.3 and the public test numbers are unchanged.
+  [2D VOF pilot status](docs/vof_pilot_status.md) and
+  [STAR URANS pilot status](docs/star_urans_pilot_status.md) (Chinese).
+  Version remains v1.7.3; public test numbers and public knowledge-base counts (8/10/44) are unchanged.
 
 See [docs/CFD_VV_METHODOLOGY.md](docs/CFD_VV_METHODOLOGY.md) for public V&V
 methodology reading notes (DOIs/links only, no PDF originals, not a claim that
